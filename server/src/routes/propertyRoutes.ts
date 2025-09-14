@@ -12,7 +12,7 @@ const router = express.Router();
 // Define your manager routes here
 router.get("/", getProperties);
 
-router.put("/:id", getProperty);
+router.get("/:id", getProperty);
 
 router.post("/", authMiddleware(["manager"]), upload.array("photos"), createProperty);
 

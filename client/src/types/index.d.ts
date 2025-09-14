@@ -113,7 +113,7 @@ declare global {
 
   interface HeaderProps {
     title: string;
-    subtitle: string;
+    subTitle: string;
   }
 
   interface NavbarProps {

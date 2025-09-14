@@ -14,22 +14,24 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
 
   const [isLoading, setIsLoading] = useState(true);
 
-    useEffect(() => {
-      if (authUser) {
-        const userRole = authUser.userRole?.toLowerCase();
+  useEffect(() => {
+    if (authUser) {
+      const userRole = authUser.userRole?.toLowerCase();
 
-        if (
-          (userRole === "manager" && pathname.startsWith("/search")) ||
-          (userRole === "manager" && pathname === "/")
-        ) {
-          router.push(
-            "/managers/properties", { scroll: false }
-          );
-        } else {
-          setIsLoading(false);
-        }
+      if (
+        (userRole === "manager" && pathname.startsWith("/search")) ||
+        (userRole === "manager" && pathname === "/")
+      ) {
+        router.push(
+          "/managers/properties", { scroll: false }
+        );
+      } else {
+        setIsLoading(false);
       }
-    }, [authUser, pathname, router]);
+    } else {
+      setIsLoading(false);
+    }
+  }, [authUser, pathname, router]);
 
   if (authLoading || isLoading) return <>Loading...</>
 

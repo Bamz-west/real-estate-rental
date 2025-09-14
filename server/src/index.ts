@@ -34,7 +34,7 @@ app.use("/properties", propertyRoutes);
 
 app.use("/applications", applicationRoutes);
 
-app.use("leases", leaseRoutes);
+app.use("/leases", leaseRoutes);
 
 app.use("/tenants", authMiddleware(["tenant"]), tenantRoutes);
 
