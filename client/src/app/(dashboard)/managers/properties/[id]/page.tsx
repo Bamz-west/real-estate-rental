@@ -14,10 +14,7 @@ const PropertyTenants = () => {
     const { id } = useParams();
     const propertyId = Number(id);
 
-    const {
-        data: property,
-        isLoading: propertyLoading
-    } = useGetPropertyQuery(propertyId);
+    const { data: property, isLoading: propertyLoading } = useGetPropertyQuery(propertyId);
 
     const { data: leases, isLoading: leasesLoading } = useGetPropertyLeasesQuery(propertyId);
 

@@ -8,6 +8,7 @@ import PropertyDetails from "./PropertyDetails";
 import PropertyLocation from "./PropertyLocation";
 import { useState } from "react";
 import ContactWidget from "./ContactWidget";
+import ApplicationModal from "./ApplicationModal";
 
 const SingleListing = () => {
     const { id } = useParams();
@@ -35,6 +36,14 @@ const SingleListing = () => {
                     <ContactWidget onOpenModal={() => setIsModalOpen(true)} />
                 </div>
             </div>
+
+            {authUser && (
+                <ApplicationModal
+                    isOpen={isModalOpen}
+                    onClose={() => setIsModalOpen(false)}
+                    propertyId={propertyId}
+                />
+            )}
         </div>
     );
 }

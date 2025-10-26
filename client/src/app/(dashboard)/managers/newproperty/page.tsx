@@ -9,9 +9,12 @@ import { Form } from "@/components/ui/form";
 import { CustomFormField } from "@/components/FormField";
 import { PropertyTypeEnum, AmenityEnum, HighlightEnum } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
 
 
 const NewProperty = () => {
+
+    const router = useRouter();
 
     const [createProperty] = useCreatePropertyMutation();
     const { data: authUser } = useGetAuthUserQuery();
@@ -65,6 +68,8 @@ const NewProperty = () => {
         formData.append("managerCognitoId", authUser.cognitoInfo.userId); // Append managerId
 
         await createProperty(formData);
+
+        router.push("/managers/properties");
     };
 
     return (

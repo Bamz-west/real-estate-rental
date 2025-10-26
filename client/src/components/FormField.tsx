@@ -162,6 +162,10 @@ export const CustomFormField: React.FC<FormFieldProps> = ({
             {...field}
             disabled={disabled}
             country={"ng"}
+            inputStyle={{ width: "100%", borderRadius: "0.375rem", borderColor: "#e5e7eb" }}
+            containerClass={`react-tel-input ${inputClassName}`}
+            inputClass={`border-gray-200 p-4 ${inputClassName}`}
+            placeholder={placeholder}
           />
         );
       case "multi-input":
