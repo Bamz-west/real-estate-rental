@@ -197,23 +197,23 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
         const files = req.files as Express.Multer.File[];
         const { address, city, state, country, postalCode, managerCognitoId, ...propertyData } = req.body;
 
-        // const photoUrls = await Promise.all(
-        //     files.map(async (file) => {
-        //         const uploadParams = {
-        //             Bucket: process.env.S3_BUCKET_NAME!,
-        //             Key: `properties/${Date.now()}-${file.originalname}`, // Name the file will be saved in the S3 bucket
-        //             Body: file.buffer,
-        //             ContentType: file.mimetype
-        //         };
+        const photoUrls = await Promise.all(
+            files.map(async (file) => {
+                const uploadParams = {
+                    Bucket: process.env.S3_BUCKET_NAME!,
+                    Key: `properties/${Date.now()}-${file.originalname}`, // Name the file will be saved in the S3 bucket
+                    Body: file.buffer,
+                    ContentType: file.mimetype
+                };
 
-        //         const uploadResult = await new Upload({
-        //             client: s3Client,
-        //             params: uploadParams
-        //         }).done();
+                const uploadResult = await new Upload({
+                    client: s3Client,
+                    params: uploadParams
+                }).done();
 
-        //         return uploadResult.Location;
-        //     })
-        // );
+                return uploadResult.Location;
+            })
+        );
 
         // Converting the parameters from req.body gotton from FE into lat & lng
         const geocodingUrl = `https://nominatim.openstreetmap.org/search?${new URLSearchParams(
@@ -251,7 +251,7 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
         const newProperty = await prisma.property.create({
             data: {
                 ...propertyData,
-                // photoUrls,
+                photoUrls,
                 locationId: location.id,
                 managerCognitoId,
                 amenities: typeof propertyData.amenities === "string" ? propertyData.amenities.split(",") : [],
