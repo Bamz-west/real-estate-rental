@@ -1,0 +1,6 @@
+[
+  {"id":1,"participant1":"mgr-cog-001","participant2":"tnt-cog-001","propertyId":1,"lastMessage":"Yes the apartment is still available. When would you like to inspect?"},
+  {"id":2,"participant1":"mgr-cog-002","participant2":"tnt-cog-002","propertyId":2,"lastMessage":"The rent includes service charge for the first year."},
+  {"id":3,"participant1":"mgr-cog-005","participant2":"tnt-cog-004","propertyId":5,"lastMessage":"Thank you! We will process your move-in documents."},
+  {"id":4,"participant1":"mgr-cog-006","participant2":"tnt-cog-005","propertyId":6,"lastMessage":"The prepaid meter has been installed. You can move in anytime."}
+]

@@ -1,72 +1,12 @@
 [
-  {
-    "id": 1,
-    "cognitoId": "010be580-60a1-70ae-780e-18a6fd94ad32",
-    "name": "John Smith",
-    "email": "john.smith@example.com",
-    "phoneNumber": "+1 (555) 123-4567"
-  },
-  {
-    "id": 2,
-    "cognitoId": "us-east-2:23456789-90ab-cdef-1234-567890abcdef",
-    "name": "Sarah Johnson",
-    "email": "sarah.johnson@example.com",
-    "phoneNumber": "+1 (555) 987-6543"
-  },
-  {
-    "id": 3,
-    "cognitoId": "us-east-2:34567890-90ab-cdef-1234-567890abcdef",
-    "name": "Michael Brown",
-    "email": "michael.brown@example.com",
-    "phoneNumber": "+1 (555) 456-7890"
-  },
-  {
-    "id": 4,
-    "cognitoId": "us-east-2:45678901-90ab-cdef-1234-567890abcdef",
-    "name": "Emily Davis",
-    "email": "emily.davis@example.com",
-    "phoneNumber": "+1 (555) 234-5678"
-  },
-  {
-    "id": 5,
-    "cognitoId": "us-east-2:56789012-90ab-cdef-1234-567890abcdef",
-    "name": "Robert Wilson",
-    "email": "robert.wilson@example.com",
-    "phoneNumber": "+1 (555) 876-5432"
-  },
-  {
-    "id": 6,
-    "cognitoId": "us-east-2:67890123-90ab-cdef-1234-567890abcdef",
-    "name": "Lisa Thompson",
-    "email": "lisa.thompson@example.com",
-    "phoneNumber": "+1 (555) 345-6789"
-  },
-  {
-    "id": 7,
-    "cognitoId": "us-east-2:78901234-90ab-cdef-1234-567890abcdef",
-    "name": "Daniel Martinez",
-    "email": "daniel.martinez@example.com",
-    "phoneNumber": "+1 (555) 789-0123"
-  },
-  {
-    "id": 8,
-    "cognitoId": "us-east-2:89012345-90ab-cdef-1234-567890abcdef",
-    "name": "Olivia Garcia",
-    "email": "olivia.garcia@example.com",
-    "phoneNumber": "+1 (555) 678-9012"
-  },
-  {
-    "id": 9,
-    "cognitoId": "us-east-2:90123456-90ab-cdef-1234-567890abcdef",
-    "name": "Ethan Rodriguez",
-    "email": "ethan.rodriguez@example.com",
-    "phoneNumber": "+1 (555) 567-8901"
-  },
-  {
-    "id": 10,
-    "cognitoId": "us-east-2:01234567-90ab-cdef-1234-567890abcdef",
-    "name": "Sophia Kim",
-    "email": "sophia.kim@example.com",
-    "phoneNumber": "+1 (555) 456-7890"
-  }
+  {"id":1,"cognitoId":"mgr-cog-001","name":"Adebayo Ogunlesi","email":"adebayo@havyn.ng","phoneNumber":"+234 801 234 5678","isVerified":true,"agencyName":"Ogunlesi Properties","agencyLicense":"LP/2024/001"},
+  {"id":2,"cognitoId":"mgr-cog-002","name":"Chioma Eze","email":"chioma@havyn.ng","phoneNumber":"+234 802 345 6789","isVerified":true,"agencyName":"Eze Realty","agencyLicense":"LP/2024/002"},
+  {"id":3,"cognitoId":"mgr-cog-003","name":"Emeka Okafor","email":"emeka@havyn.ng","phoneNumber":"+234 803 456 7890","isVerified":true,"agencyName":"Okafor Homes","agencyLicense":"LP/2024/003"},
+  {"id":4,"cognitoId":"mgr-cog-004","name":"Funke Akindele","email":"funke@havyn.ng","phoneNumber":"+234 804 567 8901","isVerified":false,"agencyName":"Akindele Estates"},
+  {"id":5,"cognitoId":"mgr-cog-005","name":"Gbenga Adeyemi","email":"gbenga@havyn.ng","phoneNumber":"+234 805 678 9012","isVerified":true,"agencyName":"Adeyemi & Sons Realty","agencyLicense":"LP/2024/005"},
+  {"id":6,"cognitoId":"mgr-cog-006","name":"Halima Bello","email":"halima@havyn.ng","phoneNumber":"+234 806 789 0123","isVerified":true},
+  {"id":7,"cognitoId":"mgr-cog-007","name":"Ibrahim Yusuf","email":"ibrahim@havyn.ng","phoneNumber":"+234 807 890 1234","isVerified":false},
+  {"id":8,"cognitoId":"mgr-cog-008","name":"Jumoke Fashola","email":"jumoke@havyn.ng","phoneNumber":"+234 808 901 2345","isVerified":true,"agencyName":"Fashola Properties","agencyLicense":"LP/2024/008"},
+  {"id":9,"cognitoId":"mgr-cog-009","name":"Kunle Afolabi","email":"kunle@havyn.ng","phoneNumber":"+234 809 012 3456","isVerified":true,"agencyName":"Afolabi Realtors","agencyLicense":"LP/2024/009"},
+  {"id":10,"cognitoId":"mgr-cog-010","name":"Lara Adeoti","email":"lara@havyn.ng","phoneNumber":"+234 810 123 4567","isVerified":true,"agencyName":"Adeoti Luxury Homes","agencyLicense":"LP/2024/010"}
 ]

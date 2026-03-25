@@ -1,0 +1,8 @@
+[
+  {"tenantCognitoId":"tnt-cog-001","type":"ApplicationUpdate","title":"Application Approved","message":"Your application for \"Admiralty Towers 3BR\" has been approved.","isRead":true,"metadata":{"propertyName":"Admiralty Towers 3BR","status":"Approved"}},
+  {"tenantCognitoId":"tnt-cog-002","type":"ApplicationUpdate","title":"Application Approved","message":"Your application for \"Ikoyi Heritage Duplex\" has been approved.","isRead":true,"metadata":{"propertyName":"Ikoyi Heritage Duplex","status":"Approved"}},
+  {"tenantCognitoId":"tnt-cog-001","type":"PaymentReminder","title":"Payment Due","message":"Rent of ₦3,500,000 for \"Admiralty Towers 3BR\" is due on March 1, 2025.","isRead":false,"metadata":{"propertyName":"Admiralty Towers 3BR","amount":3500000}},
+  {"tenantCognitoId":"tnt-cog-005","type":"PaymentReminder","title":"Payment Overdue","message":"Rent of ₦250,000 for \"Surulere Self Contain\" was due on February 1, 2025. Please pay immediately.","isRead":false,"metadata":{"propertyName":"Surulere Self Contain","amount":250000}},
+  {"tenantCognitoId":"tnt-cog-010","type":"ApplicationUpdate","title":"Application Pending","message":"Your application for \"Admiralty Towers 3BR\" is being reviewed.","isRead":false},
+  {"tenantCognitoId":"tnt-cog-006","type":"NewMessage","title":"New Message","message":"You have a new message from Jumoke Fashola.","isRead":false,"metadata":{"senderName":"Jumoke Fashola"}}
+]

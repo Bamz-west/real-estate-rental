@@ -17,7 +17,7 @@ const PropertyLocation = ({ propertyId }: PropertyLocationProps) => {
 
         const map = new mapboxgl.Map({
             container: mapContainerRef.current!,
-            style: "mapbox://styles/bamz-west/cmcap8tff008j01s99h8n4ooc",
+            style: "mapbox://styles/mapbox/streets-v12",
             center: [
                 property.location.coordinates.longitude,
                 property.location.coordinates.latitude
@@ -40,7 +40,13 @@ const PropertyLocation = ({ propertyId }: PropertyLocationProps) => {
         return () => map.remove();
     }, [isLoading, isError, property]);
 
-    if (isLoading) return <>Loading...</>;
+    if (isLoading) return (
+        <div className="py-16">
+            <div className="h-[300px] rounded-lg bg-muted flex items-center justify-center">
+                <div className="w-6 h-6 border-2 border-primary-700 border-t-transparent rounded-full animate-spin" />
+            </div>
+        </div>
+    );
 
     if(isError || !property) {
         return <>Property not Found</>
@@ -52,12 +58,12 @@ const PropertyLocation = ({ propertyId }: PropertyLocationProps) => {
                 Map and Location
             </h3>
 
-            <div className="flex justify-between items-center text-sm text-primary-500 mt-2">
-                <div className="flex items-center text-gray-500">
-                    <MapPin className="w-4 h-4 mr-1 text-gray-700" />
+            <div className="flex justify-between items-center text-sm text-muted-foreground mt-2">
+                <div className="flex items-center text-muted-foreground">
+                    <MapPin className="w-4 h-4 mr-1 text-foreground" />
 
                     Property Address:
-                    <span className="ml-2 font-semibold text-gray-700">
+                    <span className="ml-2 font-semibold text-foreground">
                         {property.location?.address || "Address not available"}
                     </span>
                 </div>

@@ -1,0 +1,667 @@
+import { Request, Response } from "express";
+import { prisma } from "../lib/prisma";
+import {
+  createSubaccount,
+  createTransferRecipient,
+  resolveAccountNumber,
+  listBanks,
+  initiateTransfer,
+  createSplitGroup,
+} from "../lib/paystack";
+import crypto from "crypto";
+
+// ─── List Nigerian Banks ────────────────────────────────────
+export const getBanks = async (
+  _req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const result = await listBanks();
+    res.json(result.data);
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error fetching banks: ${error.message}` });
+  }
+};
+
+// ─── Resolve Account Number ─────────────────────────────────
+export const resolveAccount = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { accountNumber, bankCode } = req.query;
+    if (!accountNumber || !bankCode) {
+      res
+        .status(400)
+        .json({ message: "accountNumber and bankCode are required" });
+      return;
+    }
+
+    const result = await resolveAccountNumber({
+      account_number: accountNumber as string,
+      bank_code: bankCode as string,
+    });
+
+    res.json(result.data);
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error resolving account: ${error.message}` });
+  }
+};
+
+// ─── Save Payout Account ────────────────────────────────────
+export const savePayoutAccount = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const cognitoId = req.user!.id;
+    const { userType, bankName, accountNumber, accountName, bankCode } =
+      req.body;
+
+    if (!["manager", "landlord"].includes(userType)) {
+      res
+        .status(400)
+        .json({ message: "userType must be manager or landlord" });
+      return;
+    }
+
+    // Create Paystack subaccount for split payments
+    let subaccountCode: string | null = null;
+    try {
+      const subResult = await createSubaccount({
+        business_name: accountName,
+        bank_code: bankCode,
+        account_number: accountNumber,
+        percentage_charge: 0, // splits configured per-property
+      });
+      subaccountCode = subResult.data.subaccount_code;
+    } catch (err: any) {
+      console.error("Subaccount creation failed:", err.message);
+    }
+
+    // Create transfer recipient for direct transfers
+    let recipientCode: string | null = null;
+    try {
+      const recipientResult = await createTransferRecipient({
+        type: "nuban",
+        name: accountName,
+        account_number: accountNumber,
+        bank_code: bankCode,
+      });
+      recipientCode = recipientResult.data.recipient_code;
+    } catch (err: any) {
+      console.error("Recipient creation failed:", err.message);
+    }
+
+    const account = await prisma.payoutAccount.upsert({
+      where: {
+        cognitoId_userType: { cognitoId, userType },
+      },
+      update: {
+        bankName,
+        accountNumber,
+        accountName,
+        paystackSubaccountCode: subaccountCode,
+        paystackRecipientCode: recipientCode,
+        isVerified: !!subaccountCode || !!recipientCode,
+      },
+      create: {
+        cognitoId,
+        userType,
+        bankName,
+        accountNumber,
+        accountName,
+        paystackSubaccountCode: subaccountCode,
+        paystackRecipientCode: recipientCode,
+        isVerified: !!subaccountCode || !!recipientCode,
+      },
+    });
+
+    res.json(account);
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error saving payout account: ${error.message}` });
+  }
+};
+
+// ─── Get My Payout Account ──────────────────────────────────
+export const getMyPayoutAccount = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const cognitoId = req.user!.id;
+    const { userType } = req.query;
+
+    const account = await prisma.payoutAccount.findUnique({
+      where: {
+        cognitoId_userType: {
+          cognitoId,
+          userType: (userType as string) || "manager",
+        },
+      },
+    });
+
+    res.json(account);
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error fetching payout account: ${error.message}` });
+  }
+};
+
+// ─── Configure Property Payment Split ───────────────────────
+export const configurePropertySplit = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { propertyId, havynPercentage, agentPercentage } = req.body;
+
+    const property = await prisma.property.findUnique({
+      where: { id: Number(propertyId) },
+      include: { manager: true },
+    });
+
+    if (!property) {
+      res.status(404).json({ message: "Property not found" });
+      return;
+    }
+
+    const havynPct = havynPercentage ?? 3.0;
+    const agentPct = agentPercentage ?? 10.0;
+    const landlordPct = 100 - havynPct - agentPct;
+
+    if (landlordPct < 0) {
+      res
+        .status(400)
+        .json({ message: "Total percentages cannot exceed 100%" });
+      return;
+    }
+
+    // Try to create Paystack split group
+    let splitGroupCode: string | null = null;
+    const agentAccount = await prisma.payoutAccount.findFirst({
+      where: { cognitoId: property.managerCognitoId, userType: "manager" },
+    });
+
+    let landlordAccount = null;
+    if (property.landlordCognitoId) {
+      landlordAccount = await prisma.payoutAccount.findFirst({
+        where: {
+          cognitoId: property.landlordCognitoId,
+          userType: "landlord",
+        },
+      });
+    }
+
+    const subaccounts: Array<{ subaccount: string; share: number }> = [];
+    if (agentAccount?.paystackSubaccountCode) {
+      subaccounts.push({
+        subaccount: agentAccount.paystackSubaccountCode,
+        share: agentPct,
+      });
+    }
+    if (landlordAccount?.paystackSubaccountCode) {
+      subaccounts.push({
+        subaccount: landlordAccount.paystackSubaccountCode,
+        share: landlordPct,
+      });
+    }
+
+    if (subaccounts.length > 0) {
+      try {
+        const splitResult = await createSplitGroup({
+          name: `Property ${property.id} - ${property.name}`,
+          type: "percentage",
+          currency: "NGN",
+          subaccounts,
+          bearer_type: "account",
+        });
+        splitGroupCode = splitResult.data.split_code;
+      } catch (err: any) {
+        console.error("Split group creation failed:", err.message);
+      }
+    }
+
+    const split = await prisma.paymentSplit.upsert({
+      where: { propertyId: Number(propertyId) },
+      update: {
+        havynPercentage: havynPct,
+        agentPercentage: agentPct,
+        landlordPercentage: landlordPct,
+        paystackSplitGroupCode: splitGroupCode,
+      },
+      create: {
+        propertyId: Number(propertyId),
+        havynPercentage: havynPct,
+        agentPercentage: agentPct,
+        landlordPercentage: landlordPct,
+        paystackSplitGroupCode: splitGroupCode,
+      },
+    });
+
+    res.json(split);
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error configuring split: ${error.message}` });
+  }
+};
+
+// ─── Get Property Split Config ──────────────────────────────
+export const getPropertySplit = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { propertyId } = req.params;
+
+    const split = await prisma.paymentSplit.findUnique({
+      where: { propertyId: Number(propertyId) },
+    });
+
+    res.json(split);
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error fetching split: ${error.message}` });
+  }
+};
+
+// ─── Generate Move-In Invoice ───────────────────────────────
+export const generateMoveInInvoice = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { leaseId } = req.body;
+
+    const lease = await prisma.lease.findUnique({
+      where: { id: Number(leaseId) },
+      include: { property: true },
+    });
+
+    if (!lease) {
+      res.status(404).json({ message: "Lease not found" });
+      return;
+    }
+
+    // Check for existing invoice
+    const existing = await prisma.moveInInvoice.findFirst({
+      where: { leaseId: lease.id },
+    });
+
+    if (existing) {
+      res.json(existing);
+      return;
+    }
+
+    const p = lease.property;
+    const rentAmount = lease.rent;
+    const agencyFee = p.agencyFee || null;
+    const legalFee = p.legalFee || null;
+    const serviceFee = p.serviceFee || null;
+    const securityDeposit = lease.deposit;
+
+    const totalAmount =
+      rentAmount +
+      (agencyFee || 0) +
+      (legalFee || 0) +
+      (serviceFee || 0) +
+      (securityDeposit || 0);
+
+    const invoice = await prisma.moveInInvoice.create({
+      data: {
+        leaseId: lease.id,
+        tenantCognitoId: lease.tenantCognitoId,
+        rentAmount,
+        agencyFee,
+        legalFee,
+        serviceFee,
+        securityDeposit,
+        totalAmount,
+      },
+    });
+
+    res.status(201).json(invoice);
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error generating invoice: ${error.message}` });
+  }
+};
+
+// ─── Get Move-In Invoice ────────────────────────────────────
+export const getMoveInInvoice = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { leaseId } = req.params;
+
+    const invoice = await prisma.moveInInvoice.findFirst({
+      where: { leaseId: Number(leaseId) },
+      include: {
+        lease: {
+          include: {
+            property: { include: { location: true } },
+            tenant: { select: { name: true, email: true } },
+          },
+        },
+      },
+    });
+
+    if (!invoice) {
+      res.status(404).json({ message: "Invoice not found" });
+      return;
+    }
+
+    res.json(invoice);
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error fetching invoice: ${error.message}` });
+  }
+};
+
+// ─── Get My Invoices (Tenant) ───────────────────────────────
+export const getMyInvoices = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const tenantCognitoId = req.user!.id;
+
+    const invoices = await prisma.moveInInvoice.findMany({
+      where: { tenantCognitoId },
+      include: {
+        lease: {
+          include: {
+            property: { select: { name: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    res.json(invoices);
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error fetching invoices: ${error.message}` });
+  }
+};
+
+// ─── Escrow: Hold Deposit ───────────────────────────────────
+export const holdDeposit = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { leaseId, bookingId, tenantCognitoId, amount, type } = req.body;
+
+    const escrow = await prisma.escrowHold.create({
+      data: {
+        leaseId: leaseId ? Number(leaseId) : null,
+        bookingId: bookingId ? Number(bookingId) : null,
+        tenantCognitoId,
+        amount: Number(amount),
+        type: type || "SecurityDeposit",
+      },
+    });
+
+    res.status(201).json(escrow);
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error creating escrow hold: ${error.message}` });
+  }
+};
+
+// ─── Escrow: Release Deposit ────────────────────────────────
+export const releaseDeposit = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const { releasedAmount, deductionAmount, deductionReason } = req.body;
+
+    const escrow = await prisma.escrowHold.findUnique({
+      where: { id: Number(id) },
+    });
+
+    if (!escrow) {
+      res.status(404).json({ message: "Escrow hold not found" });
+      return;
+    }
+
+    if (escrow.status !== "Held") {
+      res
+        .status(400)
+        .json({ message: "Escrow is not in Held status" });
+      return;
+    }
+
+    const released = releasedAmount ? Number(releasedAmount) : escrow.amount;
+    const deducted = deductionAmount ? Number(deductionAmount) : 0;
+    const status =
+      deducted > 0 && released < escrow.amount
+        ? "PartialRelease"
+        : "Released";
+
+    const updated = await prisma.escrowHold.update({
+      where: { id: Number(id) },
+      data: {
+        status,
+        releasedAmount: released,
+        deductionAmount: deducted || null,
+        deductionReason: deductionReason || null,
+        releasedAt: new Date(),
+      },
+    });
+
+    // Queue transfer to tenant if they have a payout account
+    // For now, admin handles this manually via Paystack dashboard
+
+    res.json(updated);
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error releasing deposit: ${error.message}` });
+  }
+};
+
+// ─── Get Escrow Holds ───────────────────────────────────────
+export const getEscrowHolds = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { tenantCognitoId, status } = req.query;
+    const cognitoId = req.user!.id;
+    const userRole = req.user!.role;
+
+    const where: any = {};
+    if (userRole === "tenant") {
+      where.tenantCognitoId = cognitoId;
+    } else if (tenantCognitoId) {
+      where.tenantCognitoId = tenantCognitoId;
+    }
+    if (status) {
+      where.status = status;
+    }
+
+    const escrows = await prisma.escrowHold.findMany({
+      where,
+      include: {
+        lease: {
+          include: { property: { select: { name: true } } },
+        },
+        booking: {
+          include: { property: { select: { name: true } } },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    res.json(escrows);
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error fetching escrow holds: ${error.message}` });
+  }
+};
+
+// ─── Get Payouts ────────────────────────────────────────────
+export const getPayouts = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const cognitoId = req.user!.id;
+    const userRole = req.user!.role;
+    const { status } = req.query;
+
+    const where: any = {};
+    if (userRole !== "admin") {
+      where.recipientCognitoId = cognitoId;
+    }
+    if (status) {
+      where.status = status;
+    }
+
+    const payouts = await prisma.payout.findMany({
+      where,
+      include: {
+        payment: {
+          include: {
+            lease: {
+              include: { property: { select: { name: true } } },
+            },
+          },
+        },
+        booking: {
+          include: { property: { select: { name: true } } },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    res.json(payouts);
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error fetching payouts: ${error.message}` });
+  }
+};
+
+// ─── Trigger Payout Transfer (Admin) ────────────────────────
+export const triggerPayout = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+
+    const payout = await prisma.payout.findUnique({
+      where: { id: Number(id) },
+    });
+
+    if (!payout) {
+      res.status(404).json({ message: "Payout not found" });
+      return;
+    }
+
+    if (payout.status !== "Pending") {
+      res
+        .status(400)
+        .json({ message: "Payout is not in Pending status" });
+      return;
+    }
+
+    // Get recipient's payout account
+    const account = await prisma.payoutAccount.findFirst({
+      where: { cognitoId: payout.recipientCognitoId },
+    });
+
+    if (!account?.paystackRecipientCode) {
+      res
+        .status(400)
+        .json({ message: "Recipient has no verified payout account" });
+      return;
+    }
+
+    const ref = `PYT-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
+
+    try {
+      await initiateTransfer({
+        amount: Math.round(payout.amount * 100), // kobo
+        recipient: account.paystackRecipientCode,
+        reason: `${payout.feeType} payout`,
+        reference: ref,
+      });
+
+      await prisma.payout.update({
+        where: { id: payout.id },
+        data: {
+          status: "Sent",
+          paystackTransferRef: ref,
+        },
+      });
+
+      res.json({ message: "Transfer initiated", reference: ref });
+    } catch (err: any) {
+      await prisma.payout.update({
+        where: { id: payout.id },
+        data: { status: "Failed" },
+      });
+      res
+        .status(500)
+        .json({ message: `Transfer failed: ${err.message}` });
+    }
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error triggering payout: ${error.message}` });
+  }
+};
+
+// ─── Get Earnings Summary ───────────────────────────────────
+export const getEarningsSummary = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const cognitoId = req.user!.id;
+
+    const payouts = await prisma.payout.findMany({
+      where: { recipientCognitoId: cognitoId },
+    });
+
+    const total = payouts.reduce((sum, p) => sum + p.amount, 0);
+    const completed = payouts
+      .filter((p) => p.status === "Completed")
+      .reduce((sum, p) => sum + p.amount, 0);
+    const pending = payouts
+      .filter((p) => p.status === "Pending" || p.status === "Sent")
+      .reduce((sum, p) => sum + p.amount, 0);
+
+    res.json({
+      totalEarnings: total,
+      completedPayouts: completed,
+      pendingPayouts: pending,
+      payoutCount: payouts.length,
+    });
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error fetching earnings: ${error.message}` });
+  }
+};

@@ -18,59 +18,80 @@ function toCamelCase(str: string): string {
 
 async function insertLocationData(locations: any[]) {
   for (const location of locations) {
-    const { id, country, city, state, address, postalCode, coordinates } =
-      location;
+    const { id, country, city, state, address, postalCode, coordinates } = location;
     try {
       await prisma.$executeRaw`
-        INSERT INTO "Location" ("id", "country", "city", "state", "address", "postalCode", "coordinates") 
+        INSERT INTO "Location" ("id", "country", "city", "state", "address", "postalCode", "coordinates")
         VALUES (${id}, ${country}, ${city}, ${state}, ${address}, ${postalCode}, ST_GeomFromText(${coordinates}, 4326));
       `;
-      console.log(`Inserted location for ${city}`);
+      console.log(`Inserted location for ${address}`);
     } catch (error) {
-      console.error(`Error inserting location for ${city}:`, error);
+      console.error(`Error inserting location for ${address}:`, error);
     }
   }
 }
 
 async function resetSequence(modelName: string) {
   const quotedModelName = `"${toPascalCase(modelName)}"`;
+  const modelNameCamel = toCamelCase(modelName);
 
-  const maxIdResult = await (
-    prisma[modelName as keyof PrismaClient] as any
-  ).findMany({
-    select: { id: true },
-    orderBy: { id: "desc" },
-    take: 1,
-  });
+  try {
+    const maxIdResult = await (prisma[modelNameCamel as keyof PrismaClient] as any).findMany({
+      select: { id: true },
+      orderBy: { id: "desc" },
+      take: 1,
+    });
 
-  if (maxIdResult.length === 0) return;
+    if (maxIdResult.length === 0) return;
 
-  const nextId = maxIdResult[0].id + 1;
-  await prisma.$executeRaw(
-    Prisma.raw(`
-    SELECT setval(pg_get_serial_sequence('${quotedModelName}', 'id'), coalesce(max(id)+1, ${nextId}), false) FROM ${quotedModelName};
-  `)
-  );
-  console.log(`Reset sequence for ${modelName} to ${nextId}`);
+    const nextId = maxIdResult[0].id + 1;
+    await prisma.$executeRaw(
+      Prisma.raw(`SELECT setval(pg_get_serial_sequence('${quotedModelName}', 'id'), coalesce(max(id)+1, ${nextId}), false) FROM ${quotedModelName};`)
+    );
+    console.log(`Reset sequence for ${modelName} to ${nextId}`);
+  } catch {
+    // Some models (like Notification) may not have id sequences to reset
+  }
 }
 
-async function deleteAllData(orderedFileNames: string[]) {
-  const modelNames = orderedFileNames.map((fileName) => {
-    return toPascalCase(path.basename(fileName, path.extname(fileName)));
-  });
+// Models that have an id field for sequence reset
+const modelsWithId = [
+  "Location", "Manager", "Landlord", "Property", "Tenant", "Lease", "Application",
+  "Payment", "Admin", "Review", "Report", "Conversation", "Message",
+  "MaintenanceRequest", "Notification", "Subscription"
+];
 
-  for (const modelName of modelNames.reverse()) {
-    const modelNameCamel = toCamelCase(modelName);
-    const model = (prisma as any)[modelNameCamel];
-    if (!model) {
-      console.error(`Model ${modelName} not found in Prisma client`);
-      continue;
-    }
+async function deleteAllData() {
+  // Delete in reverse dependency order
+  const deleteOrder = [
+    "payout", "moveInInvoice", "escrowHold", "paymentSplit", "payoutAccount",
+    "refund", "subscription", "verificationAppeal", "savedSearch", "propertyView",
+    "notification", "maintenanceRequest", "message", "conversation",
+    "review", "report", "adminAction", "admin",
+    "booking", "payment", "application", "lease",
+    "ownershipVerification",
+    "property", "tenant", "landlord", "manager", "location"
+  ];
+
+  // First disconnect many-to-many relations
+  try {
+    await prisma.$executeRaw`UPDATE "Tenant" SET "id" = "id"`; // no-op to ensure connection
+    // Clear the _TenantFavorites and _TenantProperties join tables
+    await prisma.$executeRaw`DELETE FROM "_TenantFavorites"`;
+    await prisma.$executeRaw`DELETE FROM "_TenantProperties"`;
+    console.log("Cleared many-to-many relations");
+  } catch (error) {
+    console.error("Error clearing many-to-many:", error);
+  }
+
+  for (const modelName of deleteOrder) {
+    const model = (prisma as any)[modelName];
+    if (!model) continue;
     try {
       await model.deleteMany({});
-      console.log(`Cleared data from ${modelName}`);
+      console.log(`Cleared ${modelName}`);
     } catch (error) {
-      console.error(`Error clearing data from ${modelName}:`, error);
+      console.error(`Error clearing ${modelName}:`, error);
     }
   }
 }
@@ -78,49 +99,84 @@ async function deleteAllData(orderedFileNames: string[]) {
 async function main() {
   const dataDirectory = path.join(__dirname, "seedData");
 
+  // Ordered by dependencies
   const orderedFileNames = [
-    "location.json", // No dependencies
-    "manager.json", // No dependencies
-    "property.json", // Depends on location and manager
-    "tenant.json", // No dependencies
-    "lease.json", // Depends on property and tenant
-    "application.json", // Depends on property and tenant
-    "payment.json", // Depends on lease
+    "location.json",
+    "manager.json",
+    "landlord.json",
+    "property.json",
+    "tenant.json",
+    "lease.json",
+    "application.json",
+    "payment.json",
+    "admin.json",
+    "review.json",
+    "report.json",
+    "conversation.json",
+    "message.json",
+    "notification.json",
+    "maintenanceRequest.json",
   ];
 
-  // Delete all existing data
-  await deleteAllData(orderedFileNames);
+  console.log("🧹 Clearing existing data...");
+  await deleteAllData();
 
-  // Seed data
+  console.log("\n🌱 Seeding data...");
   for (const fileName of orderedFileNames) {
     const filePath = path.join(dataDirectory, fileName);
+    if (!fs.existsSync(filePath)) {
+      console.log(`Skipping ${fileName} (file not found)`);
+      continue;
+    }
+
     const jsonData = JSON.parse(fs.readFileSync(filePath, "utf-8"));
-    const modelName = toPascalCase(
-      path.basename(fileName, path.extname(fileName))
-    );
+    const modelName = toPascalCase(path.basename(fileName, path.extname(fileName)));
     const modelNameCamel = toCamelCase(modelName);
 
     if (modelName === "Location") {
       await insertLocationData(jsonData);
     } else {
       const model = (prisma as any)[modelNameCamel];
+      if (!model) {
+        console.error(`Model ${modelName} not found`);
+        continue;
+      }
       try {
         for (const item of jsonData) {
-          await model.create({
-            data: item,
-          });
+          await model.create({ data: item });
         }
-        console.log(`Seeded ${modelName} with data from ${fileName}`);
+        console.log(`✅ Seeded ${modelName} (${jsonData.length} records)`);
       } catch (error) {
-        console.error(`Error seeding data for ${modelName}:`, error);
+        console.error(`❌ Error seeding ${modelName}:`, error);
       }
     }
 
-    // Reset the sequence after seeding each model
-    await resetSequence(modelName);
+    // Reset sequence for models with auto-increment IDs
+    if (modelsWithId.includes(modelName)) {
+      await resetSequence(modelName);
+    }
 
-    await sleep(1000);
+    await sleep(500);
   }
+
+  // Seed Free subscriptions for all managers
+  console.log("\n📋 Seeding Free subscriptions for managers...");
+  const managers = await prisma.manager.findMany({ select: { cognitoId: true } });
+  const farFuture = new Date("2099-12-31");
+  for (const mgr of managers) {
+    await prisma.subscription.create({
+      data: {
+        managerCognitoId: mgr.cognitoId,
+        plan: "Free",
+        status: "Active",
+        startDate: new Date(),
+        endDate: farFuture,
+      },
+    });
+  }
+  console.log(`✅ Created Free subscriptions for ${managers.length} managers`);
+
+  console.log("\n✨ Seed complete!");
 }
 
 main()

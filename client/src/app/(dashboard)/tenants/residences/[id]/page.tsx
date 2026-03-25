@@ -5,11 +5,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useGetAuthUserQuery, useGetLeasesQuery, useGetPaymentsQuery, useGetPropertyQuery } from "@/state/api";
 import { Lease, Payment, Property } from "@/types/prismaTypes";
 import { ArrowDownToLineIcon, Check, CreditCard, Download, Edit, FileText, Mail, MapPin, User } from "lucide-react";
+import { formatNaira, downloadWithAuth } from "@/lib/utils";
 import { useParams } from "next/navigation";
 
 const PaymentMethod = () => {
     return (
-        <div className="bg-white rounded-xl shadow-md overflow-hidden p-6 mt-10 md:mt-0 flex-1">
+        <div className="bg-card rounded-xl shadow-md overflow-hidden p-6 border border-border/50 mt-10 md:mt-0 flex-1">
         
             <h2 className="text-2xl font-bold mb-4">Payment method</h2>
             
@@ -33,14 +34,14 @@ const PaymentMethod = () => {
                                     </span>
                                 </div>
 
-                                <div className="text-sm text-gray-500 flex items-center">
+                                <div className="text-sm text-muted-foreground flex items-center">
                                     <CreditCard className="w-4 h-4 mr-1" />
                                     
                                     <span>Expiry • 26/06/2024</span>
                                 </div>
                             </div>
 
-                            <div className="text-sm text-gray-500 flex items-center">
+                            <div className="text-sm text-muted-foreground flex items-center">
                                 <Mail className="w-4 h-4 mr-1" />
 
                                 <span>billing@baseclub.com</span>
@@ -51,7 +52,7 @@ const PaymentMethod = () => {
                     <hr className="my-4" />
                     
                     <div className="flex justify-end">
-                        <button className="bg-white border border-gray-300 text-gray-700 py-2 px-4 rounded-md flex items-center justify-center hover:bg-primary-700 hover:text-primary-50">
+                        <button className="bg-card border border-border text-foreground py-2 px-4 rounded-md flex items-center justify-center hover:bg-primary-700 hover:text-primary-50">
                             <Edit className="w-5 h-5 mr-2" />
                             
                             <span>Edit</span>
@@ -64,8 +65,15 @@ const PaymentMethod = () => {
 };
 
 const ResidenceCard = ({ property, currentLease }: { property: Property; currentLease: Lease; }) => {
+    const handleDownloadLease = () => {
+        downloadWithAuth(
+            `${process.env.NEXT_PUBLIC_API_BASE_URL}/leases/${currentLease.id}/pdf`,
+            `lease-agreement-${currentLease.id}.pdf`
+        );
+    };
+
     return (
-        <div className="bg-white rounded-xl shadow-md overflow-hidden p-6 flex-1 flex flex-col justify-between">
+        <div className="bg-card rounded-xl shadow-md overflow-hidden p-6 border border-border/50 flex-1 flex flex-col justify-between">
             {/* Header */}
             <div className="flex gap-5">
                 <div className="w-64 h-32 object-cover bg-slate-500 rounded-xl"></div>
@@ -88,9 +96,9 @@ const ResidenceCard = ({ property, currentLease }: { property: Property; current
                     </div>
 
                     <div className="text-xl font-bold">
-                        ${currentLease.rent}{" "}
+                        {formatNaira(currentLease.rent)}{" "}
 
-                        <span className="text-gray-500 text-sm font-normal">/ night</span>
+                        <span className="text-muted-foreground text-sm font-normal">/ month</span>
                     </div>
                 </div>
             </div>
@@ -101,7 +109,7 @@ const ResidenceCard = ({ property, currentLease }: { property: Property; current
 
                 <div className="flex justify-between items-center">
                     <div className="xl:flex">
-                        <div className="text-gray-500 mr-2">Start Date: </div>
+                        <div className="text-muted-foreground mr-2">Start Date: </div>
 
                         <div className="font-semibold">
                             {new Date(currentLease.startDate).toLocaleDateString()}
@@ -111,7 +119,7 @@ const ResidenceCard = ({ property, currentLease }: { property: Property; current
                     <div className="border-[0.5px] border-primary-300 h-4" />
 
                     <div className="xl:flex">
-                        <div className="text-gray-500 mr-2">End Date: </div>
+                        <div className="text-muted-foreground mr-2">End Date: </div>
 
                         <div className="font-semibold">
                             {new Date(currentLease.endDate).toLocaleDateString()}
@@ -121,7 +129,7 @@ const ResidenceCard = ({ property, currentLease }: { property: Property; current
                     <div className="border-[0.5px] border-primary-300 h-4" />
                     
                     <div className="xl:flex">
-                        <div className="text-gray-500 mr-2">Next Payment: </div>
+                        <div className="text-muted-foreground mr-2">Next Payment: </div>
 
                         <div className="font-semibold">
                             {new Date(currentLease.endDate).toLocaleDateString()}
@@ -134,13 +142,16 @@ const ResidenceCard = ({ property, currentLease }: { property: Property; current
 
             {/* Buttons */}
             <div className="flex justify-end gap-2 w-full">
-                <button className="bg-white border border-gray-300 text-gray-700 py-2 px-4 rounded-md flex items-center justify-center hover:bg-primary-700 hover:text-primary-50">
+                <button className="bg-card border border-border text-foreground py-2 px-4 rounded-md flex items-center justify-center hover:bg-primary-700 hover:text-primary-50">
                     <User className="w-5 h-5 mr-2" />
 
                     Manager
                 </button>
                 
-                <button className="bg-white border border-gray-300 text-gray-700 py-2 px-4 rounded-md flex items-center justify-center hover:bg-primary-700 hover:text-primary-50">
+                <button
+                    onClick={handleDownloadLease}
+                    className="bg-card border border-border text-foreground py-2 px-4 rounded-md flex items-center justify-center hover:bg-primary-700 hover:text-primary-50"
+                >
                     <Download className="w-5 h-5 mr-2" />
 
                     Download Agreement
@@ -152,19 +163,19 @@ const ResidenceCard = ({ property, currentLease }: { property: Property; current
 
 const BillingHistory = ({ payments }: { payments: Payment[] }) => {
     return (
-        <div className="mt-8 bg-white rounded-xl shadow-md overflow-hidden p-6">
+        <div className="mt-8 bg-card rounded-xl shadow-md overflow-hidden p-6 border border-border/50">
             {/* Header */}
             <div className="flex justify-between items-center">
                 <div>
                     <h2 className="text-2xl font-bold mb-1">Billing History</h2>
 
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm text-muted-foreground">
                         Download your previous plan receipts and usage details.
                     </p>
                 </div>
 
                 <div>
-                    <button className="bg-white border border-gray-300 text-gray-700 py-2 px-4 rounded-md flex items-center justify-center hover:bg-primary-700 hover:text-primary-50">
+                    <button className="bg-card border border-border text-foreground py-2 px-4 rounded-md flex items-center justify-center hover:bg-primary-700 hover:text-primary-50">
                         <Download className="w-5 h-5 mr-2" />
 
                         <span>Download All</span>
@@ -221,10 +232,10 @@ const BillingHistory = ({ payments }: { payments: Payment[] }) => {
                                     {new Date(payment.paymentDate).toLocaleDateString()}
                                 </TableCell>
 
-                                <TableCell>${payment.amountPaid.toFixed(2)}</TableCell>
+                                <TableCell>{formatNaira(payment.amountPaid)}</TableCell>
 
                                 <TableCell>
-                                    <button className="border border-gray-300 text-gray-700 py-2 px-4 rounded-md flex items-center justify-center font-semibold hover:bg-primary-700 hover:text-primary-50">
+                                    <button className="border border-border text-foreground py-2 px-4 rounded-md flex items-center justify-center font-semibold hover:bg-primary-700 hover:text-primary-50">
                                         <ArrowDownToLineIcon className="w-4 h-4 mr-1" />
 
                                         Download

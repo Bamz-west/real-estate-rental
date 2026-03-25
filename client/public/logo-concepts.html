@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Havyn — Logo Concepts</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: #f8fafb; color: #1a1a2e; }
+  .header { text-align: center; padding: 60px 20px 40px; }
+  .header h1 { font-size: 14px; text-transform: uppercase; letter-spacing: 4px; color: #0F766E; font-weight: 600; }
+  .header p { font-size: 13px; color: #888; margin-top: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 32px; max-width: 1200px; margin: 0 auto; padding: 0 32px 60px; }
+  .card { background: #fff; border-radius: 20px; padding: 48px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); border: 1px solid #eee; }
+  .card.dark { background: #0f172a; border-color: #1e293b; }
+  .card-label { font-size: 11px; text-transform: uppercase; letter-spacing: 3px; color: #0F766E; font-weight: 600; margin-bottom: 32px; }
+  .card.dark .card-label { color: #5eead4; }
+  .logo-area { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 160px; }
+  .tagline { font-size: 12px; letter-spacing: 2px; margin-top: 16px; }
+
+  /* Concept 1: Roof-V Wordmark */
+  .c1-logo { font-family: 'Outfit', sans-serif; font-size: 52px; font-weight: 700; color: #0f172a; letter-spacing: -1px; }
+  .c1-logo .v-roof { position: relative; display: inline-block; }
+  .c1-logo .v-roof::before {
+    content: '';
+    position: absolute;
+    top: -8px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 14px solid transparent;
+    border-right: 14px solid transparent;
+    border-bottom: 10px solid #0F766E;
+  }
+  .c1-tag { color: #94a3b8; font-family: 'Inter', sans-serif; }
+  .dark .c1-logo { color: #f1f5f9; }
+
+  /* Concept 2: Icon + Wordmark */
+  .c2-wrap { display: flex; align-items: center; gap: 14px; }
+  .c2-icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: linear-gradient(135deg, #0F766E, #14b8a6);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .c2-icon svg { width: 26px; height: 26px; }
+  .c2-text { font-family: 'DM Sans', sans-serif; font-size: 38px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px; }
+  .dark .c2-text { color: #f1f5f9; }
+  .c2-tag { color: #94a3b8; font-family: 'Inter', sans-serif; }
+
+  /* Concept 3: Stacked Minimal */
+  .c3-icon { margin-bottom: 12px; }
+  .c3-text { font-family: 'Outfit', sans-serif; font-size: 36px; font-weight: 600; color: #0f172a; letter-spacing: 6px; text-transform: uppercase; }
+  .dark .c3-text { color: #f1f5f9; }
+  .c3-tag { color: #94a3b8; font-family: 'Inter', sans-serif; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; }
+
+  /* Concept 4: Geometric Mark */
+  .c4-wrap { display: flex; align-items: center; gap: 16px; }
+  .c4-text { font-family: 'Inter', sans-serif; font-size: 40px; font-weight: 800; color: #0f172a; letter-spacing: -1.5px; }
+  .dark .c4-text { color: #f1f5f9; }
+  .c4-tag { color: #94a3b8; font-family: 'Inter', sans-serif; }
+
+  /* Concept 5: Monogram */
+  .c5-mono {
+    width: 72px; height: 72px; border-radius: 18px;
+    background: #0F766E;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 16px;
+  }
+  .c5-mono span { font-family: 'Outfit', sans-serif; font-size: 32px; font-weight: 700; color: white; }
+  .c5-text { font-family: 'Outfit', sans-serif; font-size: 28px; font-weight: 600; color: #0f172a; letter-spacing: 1px; }
+  .dark .c5-text { color: #f1f5f9; }
+
+  /* Concept 6: Line Art */
+  .c6-wrap { display: flex; align-items: center; gap: 12px; }
+  .c6-text { font-family: 'DM Sans', sans-serif; font-size: 42px; font-weight: 700; color: #0f172a; }
+  .dark .c6-text { color: #f1f5f9; }
+  .c6-tag { color: #94a3b8; }
+
+  .divider { grid-column: 1 / -1; text-align: center; padding: 20px; }
+  .divider span { font-size: 11px; text-transform: uppercase; letter-spacing: 3px; color: #aaa; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Havyn Logo Concepts</h1>
+  <p>Premium Nigerian Rental Platform &mdash; "Find your Havyn."</p>
+</div>
+
+<div class="grid">
+
+  <!-- Concept 1: Roof-V Wordmark (Light) -->
+  <div class="card">
+    <div class="card-label">Concept 1 &mdash; Roof Wordmark</div>
+    <div class="logo-area">
+      <div class="c1-logo">ha<span class="v-roof">v</span>yn</div>
+      <div class="tagline c1-tag" style="color:#94a3b8; letter-spacing: 3px;">find your havyn.</div>
+    </div>
+  </div>
+
+  <!-- Concept 1: Dark -->
+  <div class="card dark">
+    <div class="card-label">Concept 1 &mdash; Dark Mode</div>
+    <div class="logo-area">
+      <div class="c1-logo" style="color:#f1f5f9;">ha<span class="v-roof">v</span>yn</div>
+      <div class="tagline c1-tag" style="color:#64748b; letter-spacing: 3px;">find your havyn.</div>
+    </div>
+  </div>
+
+  <!-- Concept 2: Icon + Wordmark (Light) -->
+  <div class="card">
+    <div class="card-label">Concept 2 &mdash; Icon + Wordmark</div>
+    <div class="logo-area">
+      <div class="c2-wrap">
+        <div class="c2-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"/>
+            <path d="M5 9v9a1 1 0 001 1h12a1 1 0 001-1V9"/>
+          </svg>
+        </div>
+        <div class="c2-text">havyn</div>
+      </div>
+      <div class="tagline c2-tag" style="color:#94a3b8; letter-spacing: 2px; margin-top: 12px;">find your havyn.</div>
+    </div>
+  </div>
+
+  <!-- Concept 2: Dark -->
+  <div class="card dark">
+    <div class="card-label">Concept 2 &mdash; Dark Mode</div>
+    <div class="logo-area">
+      <div class="c2-wrap">
+        <div class="c2-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"/>
+            <path d="M5 9v9a1 1 0 001 1h12a1 1 0 001-1V9"/>
+          </svg>
+        </div>
+        <div class="c2-text" style="color:#f1f5f9;">havyn</div>
+      </div>
+      <div class="tagline c2-tag" style="color:#64748b; letter-spacing: 2px; margin-top: 12px;">find your havyn.</div>
+    </div>
+  </div>
+
+  <!-- Concept 3: Stacked Minimal (Light) -->
+  <div class="card">
+    <div class="card-label">Concept 3 &mdash; Stacked Minimal</div>
+    <div class="logo-area">
+      <div class="c3-icon">
+        <svg width="40" height="32" viewBox="0 0 40 32" fill="none">
+          <path d="M20 2L2 18h6v12h24V18h6L20 2z" fill="#0F766E"/>
+          <rect x="16" y="20" width="8" height="12" rx="1" fill="white"/>
+        </svg>
+      </div>
+      <div class="c3-text">Havyn</div>
+      <div class="c3-tag" style="margin-top: 8px;">Find your havyn</div>
+    </div>
+  </div>
+
+  <!-- Concept 3: Dark -->
+  <div class="card dark">
+    <div class="card-label">Concept 3 &mdash; Dark Mode</div>
+    <div class="logo-area">
+      <div class="c3-icon">
+        <svg width="40" height="32" viewBox="0 0 40 32" fill="none">
+          <path d="M20 2L2 18h6v12h24V18h6L20 2z" fill="#14b8a6"/>
+          <rect x="16" y="20" width="8" height="12" rx="1" fill="#0f172a"/>
+        </svg>
+      </div>
+      <div class="c3-text" style="color:#f1f5f9;">Havyn</div>
+      <div class="c3-tag" style="margin-top: 8px; color: #64748b;">Find your havyn</div>
+    </div>
+  </div>
+
+  <!-- Concept 4: Geometric V-Mark (Light) -->
+  <div class="card">
+    <div class="card-label">Concept 4 &mdash; Geometric V-Mark</div>
+    <div class="logo-area">
+      <div class="c4-wrap">
+        <svg width="44" height="40" viewBox="0 0 44 40" fill="none">
+          <!-- V shape that doubles as a roof -->
+          <path d="M22 4L6 20l4 0 12-12 12 12 4 0L22 4z" fill="#0F766E"/>
+          <rect x="14" y="20" width="16" height="16" rx="2" fill="#0F766E" opacity="0.2"/>
+          <rect x="18" y="24" width="8" height="12" rx="1" fill="#0F766E"/>
+        </svg>
+        <div class="c4-text">havyn</div>
+      </div>
+      <div class="tagline c4-tag" style="color:#94a3b8; letter-spacing: 2px; margin-top: 12px;">find your havyn.</div>
+    </div>
+  </div>
+
+  <!-- Concept 4: Dark -->
+  <div class="card dark">
+    <div class="card-label">Concept 4 &mdash; Dark Mode</div>
+    <div class="logo-area">
+      <div class="c4-wrap">
+        <svg width="44" height="40" viewBox="0 0 44 40" fill="none">
+          <path d="M22 4L6 20l4 0 12-12 12 12 4 0L22 4z" fill="#14b8a6"/>
+          <rect x="14" y="20" width="16" height="16" rx="2" fill="#14b8a6" opacity="0.2"/>
+          <rect x="18" y="24" width="8" height="12" rx="1" fill="#14b8a6"/>
+        </svg>
+        <div class="c4-text" style="color:#f1f5f9;">havyn</div>
+      </div>
+      <div class="tagline c4-tag" style="color:#64748b; letter-spacing: 2px; margin-top: 12px;">find your havyn.</div>
+    </div>
+  </div>
+
+  <!-- Concept 5: App Icon / Monogram -->
+  <div class="card">
+    <div class="card-label">Concept 5 &mdash; App Icon + Wordmark</div>
+    <div class="logo-area">
+      <div class="c5-mono">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+          <path d="M18 6L4 18h4v12h20V18h4L18 6z" fill="white" opacity="0.9"/>
+          <rect x="14" y="22" width="8" height="8" rx="1" fill="#0F766E"/>
+        </svg>
+      </div>
+      <div class="c5-text">havyn</div>
+      <div class="tagline" style="color:#94a3b8; font-size: 11px; letter-spacing: 3px; margin-top: 8px;">find your havyn.</div>
+    </div>
+  </div>
+
+  <!-- Concept 5: Dark -->
+  <div class="card dark">
+    <div class="card-label">Concept 5 &mdash; Dark Mode</div>
+    <div class="logo-area">
+      <div class="c5-mono" style="background: linear-gradient(135deg, #0F766E, #0d9488);">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+          <path d="M18 6L4 18h4v12h20V18h4L18 6z" fill="white" opacity="0.9"/>
+          <rect x="14" y="22" width="8" height="8" rx="1" fill="#0F766E"/>
+        </svg>
+      </div>
+      <div class="c5-text" style="color:#f1f5f9;">havyn</div>
+      <div class="tagline" style="color:#64748b; font-size: 11px; letter-spacing: 3px; margin-top: 8px;">find your havyn.</div>
+    </div>
+  </div>
+
+  <!-- Concept 6: Elegant Line -->
+  <div class="card">
+    <div class="card-label">Concept 6 &mdash; Elegant Line Mark</div>
+    <div class="logo-area">
+      <div class="c6-wrap">
+        <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+          <circle cx="19" cy="19" r="17" stroke="#0F766E" stroke-width="2"/>
+          <path d="M19 10L10 19h3v8h12v-8h3L19 10z" stroke="#0F766E" stroke-width="2" fill="none"/>
+        </svg>
+        <div class="c6-text">havyn</div>
+      </div>
+      <div class="tagline c6-tag" style="letter-spacing: 2px; margin-top: 12px;">find your havyn.</div>
+    </div>
+  </div>
+
+  <!-- Concept 6: Dark -->
+  <div class="card dark">
+    <div class="card-label">Concept 6 &mdash; Dark Mode</div>
+    <div class="logo-area">
+      <div class="c6-wrap">
+        <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+          <circle cx="19" cy="19" r="17" stroke="#14b8a6" stroke-width="2"/>
+          <path d="M19 10L10 19h3v8h12v-8h3L19 10z" stroke="#14b8a6" stroke-width="2" fill="none"/>
+        </svg>
+        <div class="c6-text" style="color:#f1f5f9;">havyn</div>
+      </div>
+      <div class="tagline c6-tag" style="color:#64748b; letter-spacing: 2px; margin-top: 12px;">find your havyn.</div>
+    </div>
+  </div>
+
+</div>
+
+<div style="text-align:center; padding: 40px 20px 60px; color: #999; font-size: 12px;">
+  <p>All concepts use teal (#0F766E) as primary. Fonts: Outfit, DM Sans, Inter.</p>
+  <p style="margin-top: 4px;">Recommended tagline: <strong style="color:#0F766E;">"Find your Havyn."</strong></p>
+</div>
+
+</body>
+</html>

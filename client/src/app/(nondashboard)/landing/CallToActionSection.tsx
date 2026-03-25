@@ -1,57 +1,56 @@
 "use client";
 
-import Image from "next/image";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { ArrowRight, Sparkles } from "lucide-react";
 
 const CallToActionSection = () => {
   return (
-    <div className="relative py-24">
-        <Image
-            src={"/landing-call-to-action.jpg"}
-            alt="Rentifull Search Section Background"
-            fill
-            className="object-cover object-center"
-        />
-
-        <div className="absolute inset-0 bg-black bg-opacity-60" />
+    <div className="relative py-28 overflow-hidden bg-gradient-to-br from-primary-950 via-primary-950 to-black">
+        {/* Decorative elements */}
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary-600/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-blue-500/5 rounded-full blur-3xl" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary-700/5 rounded-full blur-3xl" />
 
         <motion.div
             initial={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.5 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="relative max-w-4xl xl:max-w-6xl mx-auto px-6 sm:px-8 lg:px-12 xl:px-16 py-12"
+            className="relative max-w-4xl mx-auto px-6 sm:px-8 lg:px-12 text-center"
         >
-            <div className="flex flex-col md:flex-row justify-between items-center">
-                <div className="mb-6 md:mb-0 md:mr-10">
-                    <h2 className="text-2xl font-bold text-white">
-                        Find your Dream Rental Property
-                    </h2>
-                </div>
+            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm rounded-full px-4 py-2 mb-6 border border-white/10">
+                <Sparkles className="w-4 h-4 text-primary-300" />
+                <span className="text-white/80 text-sm font-medium">Join 10,000+ happy tenants</span>
+            </div>
 
-                <div className="">
-                    <p className="text-white mb-3">
-                        Discover a wide range of rental properties in your desired location
-                    </p>
+            <h2 className="text-3xl lg:text-5xl font-bold text-white mb-6">
+                Ready to find your
+                <span className="block bg-gradient-to-r from-primary-300 to-cyan-300 bg-clip-text text-transparent">
+                    dream home?
+                </span>
+            </h2>
 
-                    <div className="flex justify-center md:justify-start gap-4">
-                        <button
-                            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-                            className="inline-block text-primary-700 bg-white rounded-lg px-6 py-3 font-semibold hover:bg-primary-500 hover:text-primary-50"
-                        >
-                            Search
-                        </button>
+            <p className="text-white/60 text-lg mb-10 max-w-xl mx-auto">
+                Join thousands of satisfied tenants who found their perfect home through Havyn.
+            </p>
 
-                        <Link
-                            href={"/signup"}
-                            className="inline-block text-white bg-secondary-500 rounded-lg px-6 py-3 font-semibold hover:bg-secondary-600"
-                            scroll={false}
-                        >
-                            Sign Up
-                        </Link>
-                    </div>
-                </div>
+            <div className="flex flex-col sm:flex-row justify-center gap-4">
+                <button
+                    onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                    className="inline-flex items-center justify-center gap-2 bg-white text-primary-900 rounded-2xl px-8 py-4 font-semibold hover:bg-gray-100 transition-colors shadow-xl"
+                >
+                    Start Searching
+                    <ArrowRight className="w-5 h-5" />
+                </button>
+
+                <Link
+                    href={"/signup"}
+                    className="inline-flex items-center justify-center gap-2 bg-white/10 backdrop-blur-sm text-white border border-white/20 rounded-2xl px-8 py-4 font-semibold hover:bg-white/20 transition-colors"
+                    scroll={false}
+                >
+                    Create Account
+                </Link>
             </div>
         </motion.div>
     </div>

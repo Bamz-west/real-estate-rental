@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "./ui/sidebar";
-import { Building, FileText, Heart, Home, Menu, Settings, X } from "lucide-react";
+import { Building, FileText, Heart, Home, Menu, Settings, X, LayoutDashboard, Users, AlertTriangle, MessageSquare, Wrench, Search, CreditCard, RefreshCw, Bell, ShieldAlert, CalendarDays, Shield, UserCheck, Wallet, DollarSign, Receipt, Plus, RotateCcw } from "lucide-react";
 import { NAVBAR_HEIGHT } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -11,23 +11,58 @@ const AppSidebar = ({ userType }: AppSidebarProps) => {
     const pathname = usePathname();
     const { toggleSidebar, open } = useSidebar();
 
-    const navLinks = 
-        userType === "manager"
+    const navLinks =
+        userType === "admin"
+        ? [
+            { icon: LayoutDashboard, label: "Dashboard", href: "/admin/dashboard" },
+            { icon: Building, label: "Listings", href: "/admin/listings" },
+            { icon: Users, label: "Users", href: "/admin/users" },
+            { icon: CreditCard, label: "Subscriptions", href: "/admin/subscriptions" },
+            { icon: ShieldAlert, label: "Fraud Detection", href: "/admin/fraud" },
+            { icon: RotateCcw, label: "Refunds", href: "/admin/refunds" },
+            { icon: AlertTriangle, label: "Reports", href: "/admin/reports" },
+        ] : userType === "landlord"
+        ? [
+            { icon: Building, label: "Properties", href: "/landlords/properties" },
+            { icon: Plus, label: "Add Property", href: "/landlords/newproperty" },
+            { icon: Shield, label: "Ownership", href: "/landlords/ownership" },
+            { icon: UserCheck, label: "Agents", href: "/landlords/agents" },
+            { icon: DollarSign, label: "Earnings", href: "/landlords/earnings" },
+            { icon: Wallet, label: "Bank Account", href: "/landlords/bank-account" },
+            { icon: Settings, label: "Settings", href: "/landlords/settings" },
+        ] : userType === "manager"
         ? [
             { icon: Building, label: "Properties", href: "/managers/properties" },
             { icon: FileText, label: "Applications", href: "/managers/applications" },
+            { icon: CalendarDays, label: "Bookings", href: "/managers/bookings" },
+            { icon: Wrench, label: "Maintenance", href: "/managers/maintenance" },
+            { icon: RefreshCw, label: "Renewals", href: "/managers/renewals" },
+            { icon: DollarSign, label: "Earnings", href: "/managers/earnings" },
+            { icon: Wallet, label: "Bank Account", href: "/managers/bank-account" },
+            { icon: CreditCard, label: "Subscription", href: "/managers/subscription" },
+            { icon: MessageSquare, label: "Messages", href: "/messages" },
+            { icon: Bell, label: "Notifications", href: "/notifications" },
             { icon: Settings, label: "Settings", href: "/managers/settings" },
         ] : [
             { icon: Heart, label: "Favorites", href: "/tenants/favorites" },
             { icon: FileText, label: "Applications", href: "/tenants/applications" },
             { icon: Home, label: "Residences", href: "/tenants/residences" },
+            { icon: CalendarDays, label: "Bookings", href: "/tenants/bookings" },
+            { icon: CreditCard, label: "Billing", href: "/tenants/billing" },
+            { icon: Receipt, label: "Invoices", href: "/tenants/invoices" },
+            { icon: RotateCcw, label: "Refunds", href: "/tenants/refunds" },
+            { icon: RefreshCw, label: "Leases", href: "/tenants/leases" },
+            { icon: Wrench, label: "Maintenance", href: "/tenants/maintenance" },
+            { icon: Search, label: "Saved Searches", href: "/tenants/saved-searches" },
+            { icon: MessageSquare, label: "Messages", href: "/messages" },
+            { icon: Bell, label: "Notifications", href: "/notifications" },
             { icon: Settings, label: "Settings", href: "/tenants/settings" },
         ]
 
     return (
         <Sidebar
             collapsible="icon"
-            className="relative bg-white shadow-lg"
+            className="sticky bg-sidebar border-r border-sidebar-border"
             style={{
                 top: `${NAVBAR_HEIGHT}px`,
                 height: `calc(100vh - ${NAVBAR_HEIGHT}px)`
@@ -36,7 +71,7 @@ const AppSidebar = ({ userType }: AppSidebarProps) => {
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <div 
+                        <div
                             className={cn(
                                 "flex min-h-[56px] w-full items-center pt-3 mb-3 gap-4",
                                 open ? "justify-between px-6" : "justify-center"
@@ -44,23 +79,23 @@ const AppSidebar = ({ userType }: AppSidebarProps) => {
                         >
                             {open ? (
                                 <>
-                                    <h1 className="text-xl font-bold text-gray-800">
-                                        {userType === "manager" ? "Manager View" : "Renter View"}
+                                    <h1 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+                                        {userType === "admin" ? "Admin" : userType === "manager" ? "Manager" : userType === "landlord" ? "Landlord" : "Dashboard"}
                                     </h1>
 
-                                    <button 
-                                        className="hover:bg-gray-100 p-2 rounded-md"
+                                    <button
+                                        className="hover:bg-accent p-2 rounded-xl transition-colors"
                                         onClick={() => toggleSidebar()}
                                     >
-                                        <X className="h-6 w-6 text-gray-600" />
+                                        <X className="h-4 w-4 text-muted-foreground" />
                                     </button>
                                 </>
                             ) : (
-                                <button 
-                                    className="hover:bg-gray-100 p-2 rounded-md"
+                                <button
+                                    className="hover:bg-accent p-2 rounded-xl transition-colors"
                                     onClick={() => toggleSidebar()}
                                 >
-                                    <Menu className="h-6 w-6 text-gray-600" />
+                                    <Menu className="h-5 w-5 text-muted-foreground" />
                                 </button>
                             )}
                         </div>
@@ -69,7 +104,7 @@ const AppSidebar = ({ userType }: AppSidebarProps) => {
             </SidebarHeader>
 
             <SidebarContent>
-                <SidebarMenu>
+                <SidebarMenu className="px-2">
                     {navLinks.map((link) => {
                         const isActive = pathname === link.href;
                         return (
@@ -77,26 +112,30 @@ const AppSidebar = ({ userType }: AppSidebarProps) => {
                                 <SidebarMenuButton
                                     asChild
                                     className={cn(
-                                        "flex items-center px-7 py-7",
-                                        isActive ? "bg-gray-100" : "text-gray-600 hover:bg-gray-100",
-                                        open ? "text-blue-600" : "ml-[5px]"
+                                        "flex items-center px-4 py-6 rounded-xl transition-all",
+                                        isActive
+                                            ? "bg-primary-50 dark:bg-primary-950/50 text-primary-700 dark:text-primary-300"
+                                            : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                                        !open && "justify-center px-3"
                                     )}
                                 >
                                     <Link href={link.href} className="w-full" scroll={false}>
                                         <div className="flex items-center gap-3">
                                             <link.icon
-                                                className={`h-5 w-5 ${
-                                                    isActive ? "text-blue-600" : "text-gray-600"
+                                                className={`h-5 w-5 flex-shrink-0 ${
+                                                    isActive ? "text-primary-600 dark:text-primary-400" : "text-muted-foreground"
                                                 }`}
                                             />
 
-                                            <span 
-                                                className={`font-medium ${
-                                                    isActive ? "text-blue-600" : "text-gray-600"
-                                                }`}
-                                            >
-                                                {open ? link.label : ""}
-                                            </span>
+                                            {open && (
+                                                <span
+                                                    className={`text-sm font-medium ${
+                                                        isActive ? "text-primary-700 dark:text-primary-300" : "text-foreground/80"
+                                                    }`}
+                                                >
+                                                    {link.label}
+                                                </span>
+                                            )}
                                         </div>
                                     </Link>
                                 </SidebarMenuButton>

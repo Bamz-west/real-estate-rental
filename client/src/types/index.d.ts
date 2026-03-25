@@ -121,13 +121,16 @@ declare global {
   }
 
   interface AppSidebarProps {
-    userType: "manager" | "tenant";
+    userType: "manager" | "tenant" | "admin" | "landlord";
   }
 
   interface SettingsFormProps {
     initialData: SettingsFormData;
     onSubmit: (data: SettingsFormData) => Promise<void>;
-    userType: "manager" | "tenant";
+    userType: "manager" | "tenant" | "landlord";
+    cognitoId?: string;
+    profileImageUrl?: string;
+    verificationTier?: "unverified" | "profile_complete" | "id_verified" | "verified_agent" | "expired";
   }
 
   interface User {

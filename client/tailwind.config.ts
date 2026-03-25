@@ -22,17 +22,19 @@ const config: Config = {
   				foreground: 'hsl(var(--popover-foreground))'
   			},
   			primary: {
-  				'50': '#fcfcfc',
-  				'100': '#f1f1f2',
-  				'200': '#e0e0e2',
-  				'300': '#c7c7cc',
-  				'400': '#a8a8af',
-  				'500': '#82828b',
-  				'600': '#57575f',
-  				'700': '#27272a',
-  				'800': '#111113',
-  				'900': '#040405',
-  				'950': '#000000'
+  				'50': '#eff6ff',
+  				'100': '#dbeafe',
+  				'200': '#bfdbfe',
+  				'300': '#93c5fd',
+  				'400': '#60a5fa',
+  				'500': '#3b82f6',
+  				'600': '#2563eb',
+  				'700': '#1d4ed8',
+  				'800': '#1e40af',
+  				'900': '#1e3a8a',
+  				'950': '#172554',
+  				DEFAULT: 'hsl(var(--primary))',
+  				foreground: 'hsl(var(--primary-foreground))'
   			},
   			secondary: {
   				'50': '#fefcfc',
@@ -45,7 +47,9 @@ const config: Config = {
   				'700': '#dc2828',
   				'800': '#7c1414',
   				'900': '#400a0a',
-  				'950': '#2c0707'
+  				'950': '#2c0707',
+  				DEFAULT: 'hsl(var(--secondary))',
+  				foreground: 'hsl(var(--secondary-foreground))'
   			},
   			muted: {
   				DEFAULT: 'hsl(var(--muted))',
@@ -79,6 +83,11 @@ const config: Config = {
   				border: 'hsl(var(--sidebar-border))',
   				ring: 'hsl(var(--sidebar-ring))'
   			}
+  		},
+  		borderRadius: {
+  			lg: 'var(--radius)',
+  			md: 'calc(var(--radius) - 2px)',
+  			sm: 'calc(var(--radius) - 4px)'
   		}
   	}
   },
