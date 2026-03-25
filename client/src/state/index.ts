@@ -1,4 +1,5 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { DEFAULT_COORDINATES, DEFAULT_LOCATION } from "@/lib/constants";
 
 export interface FiltersState {
   location: string;
@@ -10,6 +11,12 @@ export interface FiltersState {
   priceRange: [number, number] | [null, null];
   squareFeet: [number, number] | [null, null];
   coordinates: [number, number];
+  neighborhood: string;
+  isFurnished: string;
+  isServiced: string;
+  listingMode: string;
+  checkIn: string;
+  checkOut: string;
 }
 
 interface InitialStateTypes {
@@ -20,7 +27,7 @@ interface InitialStateTypes {
 
 export const initialState: InitialStateTypes = {
   filters: {
-    location: "Los Angeles",
+    location: DEFAULT_LOCATION,
     beds: "any",
     baths: "any",
     propertyType: "any",
@@ -28,8 +35,13 @@ export const initialState: InitialStateTypes = {
     availableFrom: "any",
     priceRange: [null, null],
     squareFeet: [null, null],
-    coordinates: [-118.25, 34.05],
-    // coordinates: [3.3792, 6.5244],
+    coordinates: DEFAULT_COORDINATES,
+    neighborhood: "any",
+    isFurnished: "any",
+    isServiced: "any",
+    listingMode: "any",
+    checkIn: "",
+    checkOut: "",
   },
   isFiltersFullOpen: false,
   viewMode: "grid"
@@ -47,7 +59,7 @@ export const globalSlice = createSlice({
     },
     setViewMode: (state, action: PayloadAction<"grid" | "list">) => {
       state.viewMode = action.payload;
-    } 
+    }
   },
 });
 

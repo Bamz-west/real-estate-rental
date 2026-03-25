@@ -6,10 +6,12 @@ import { useDispatch } from "react-redux";
 import { debounce } from "lodash";
 import { cleanParams, cn, formatPriceValue } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Filter, Grid, List, Search } from "lucide-react";
+import { Filter, Grid, List, Sparkles, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PropertyTypeIcons } from "@/lib/constants";
+import { CustomSelect } from "@/components/ui/custom-select";
+import { PropertyTypeIcons, PropertyTypeLabels } from "@/lib/constants";
+import { useParseSearchQueryMutation } from "@/state/api";
+import LocationSearch from "@/components/LocationSearch";
 
 const FiltersBar = () => {
     const dispatch = useDispatch();
@@ -23,6 +25,8 @@ const FiltersBar = () => {
     );
 
     const [searchInput, setSearchInput] = useState(filters.location);
+    const [nlpInput, setNlpInput] = useState("");
+    const [parseSearchQuery, { isLoading: parsingNlp }] = useParseSearchQueryMutation();
 
     const updateUrl = debounce((newFilters: FiltersState) => {
         const cleanFilters = cleanParams(newFilters);
@@ -66,209 +70,228 @@ const FiltersBar = () => {
         updateUrl(newFilters);
     };
 
-     const handleLocationSearch = async () => {
+    const handleLocationSelect = (location: string, coordinates: [number, number]) => {
+        dispatch(setFilters({ location, coordinates }));
+        setSearchInput(location);
+        updateUrl({ ...filters, location, coordinates });
+    };
+
+    const handleNlpSearch = async () => {
+        if (!nlpInput.trim()) return;
         try {
-            const response = await fetch(
-                `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(
-                    searchInput
-                )}.json?access_token=${process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN}&fuzzyMatch=true`
-            );
-
-            const data = await response.json();
-
-            if (data.features && data.features.length > 0) {
-                const [lng, lat] = data.features[0].center;
-
-                dispatch(setFilters({
-                    location: searchInput,
-                    coordinates: [lng, lat]
-                }));
+            const parsed = await parseSearchQuery({ query: nlpInput.trim() }).unwrap();
+            const newFilters: Partial<FiltersState> = {};
+            if (parsed.beds && parsed.beds !== "any") newFilters.beds = String(parsed.beds);
+            if (parsed.baths && parsed.baths !== "any") newFilters.baths = String(parsed.baths);
+            if (parsed.propertyType && parsed.propertyType !== "any") newFilters.propertyType = parsed.propertyType;
+            if (parsed.neighborhood && parsed.neighborhood !== "any") newFilters.neighborhood = parsed.neighborhood;
+            if (parsed.isFurnished && parsed.isFurnished !== "any") newFilters.isFurnished = parsed.isFurnished;
+            if (parsed.isServiced && parsed.isServiced !== "any") newFilters.isServiced = parsed.isServiced;
+            if (parsed.priceRange) {
+                newFilters.priceRange = [parsed.priceRange[0] ?? null, parsed.priceRange[1] ?? null];
             }
-        } catch (error) {
-            console.error(`Error searching location: ${error}`);
-        }
+            if (parsed.location) {
+                newFilters.location = parsed.location;
+                setSearchInput(parsed.location);
+            }
+            dispatch(setFilters(newFilters));
+            updateUrl({ ...filters, ...newFilters });
+            setNlpInput("");
+        } catch {}
     };
 
     return (
-        <div className="flex justify-between items-center w-full py-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 w-full py-3">
             {/* Filters */}
-
-            <div className="flex justify-between items-center gap-4 p-2">
+            <div className="flex flex-wrap items-center gap-2">
                 {/* All Filters */}
                 <Button
                     variant="outline"
+                    size="sm"
                     className={cn(
-                        "hidden md:flex gap-2 rounded-xl border-primary-400 hover:bg-primary-500 hover:text-primary-100",
+                        "gap-1.5 rounded-xl border-primary-400 hover:bg-primary-500 hover:text-primary-100",
                         isFiltersFullOpen && "bg-primary-700 text-primary-100"
                     )}
                     onClick={() => dispatch(toggleFiltersFullOpen())}
                 >
                     <Filter className="w-4 h-4" />
-                    <span>All Filters</span>
+                    <span className="hidden sm:inline">Filters</span>
                 </Button>
 
-                {/* Search Location */}
+                {/* AI Natural Language Search */}
                 <div className="flex items-center">
                     <Input
-                        placeholder="Search location"
-                        value={searchInput}
-                        onChange={(e) => setSearchInput(e.target.value)}
-                        className="w-40 rounded-l-xl rounded-r-none border-primary-400 border-r-0"
+                        placeholder="Try: 2 bed flat in Lekki under 2M"
+                        value={nlpInput}
+                        onChange={(e) => setNlpInput(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && handleNlpSearch()}
+                        className="w-40 sm:w-52 rounded-l-xl rounded-r-none border-primary-400 border-r-0 h-9 text-sm"
                     />
-
                     <Button
-                        onClick={handleLocationSearch}
-                        className="rounded-r-xl rounded-l-none border-l-none border-primary-400 shadow-none border hover:bg-primary-700 hover:text-primary-50"
+                        onClick={handleNlpSearch}
+                        disabled={parsingNlp || !nlpInput.trim()}
+                        size="sm"
+                        className="rounded-r-xl rounded-l-none border-l-0 border-primary-400 shadow-none border hover:bg-primary-700 hover:text-primary-50 h-9"
                     >
-                        <Search className="w-4 h-4" />
+                        {parsingNlp ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                            <Sparkles className="w-4 h-4" />
+                        )}
                     </Button>
                 </div>
 
+                {/* Search Location */}
+                <div className="hidden md:block">
+                    <LocationSearch
+                        value={searchInput}
+                        onChange={setSearchInput}
+                        onSelect={handleLocationSelect}
+                        placeholder="Search location"
+                        variant="compact"
+                        inputClassName="w-40"
+                    />
+                </div>
+
                 {/* Price Range */}
-                <div className="gap-1 hidden lg:flex">
-                    {/* Minimum Price Selector */}
-                    <Select
+                <div className="gap-1 hidden xl:flex">
+                    <CustomSelect
                         value={filters.priceRange[0]?.toString() || "any"}
-                        onValueChange={(value) => {
-                            handleFilterChange("priceRange", value, true)
-                        }}
-                    >
-                        <SelectTrigger className="w-22 rounded-xl border-primary-400">
-                            <SelectValue>
-                                {formatPriceValue(filters.priceRange[0], true)}
-                            </SelectValue>
-                        </SelectTrigger>
-
-                        <SelectContent className="bg-white">
-                            <SelectItem value="any">Any Min Price</SelectItem>
-
-                            {[500, 1000, 1500, 2000, 3000, 5000, 10000].map((price) => (
-                                <SelectItem key={price} value={price.toString()}>
-                                    ${price / 1000}k+
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    
-                    {/* Maximum Price Selector */}
-                    <Select
+                        onValueChange={(value) => handleFilterChange("priceRange", value, true)}
+                        placeholder="Min Price"
+                        options={[
+                            { value: "any", label: "Any Min Price" },
+                            ...[200000, 500000, 1000000, 1500000, 2000000, 3000000, 5000000].map((price) => ({
+                                value: price.toString(),
+                                label: price >= 1000000 ? `₦${price / 1000000}M+` : `₦${price / 1000}k+`,
+                            })),
+                        ]}
+                        triggerClassName="w-22 rounded-xl border-primary-400 h-9 text-sm"
+                    />
+                    <CustomSelect
                         value={filters.priceRange[1]?.toString() || "any"}
-                        onValueChange={(value) => {
-                            handleFilterChange("priceRange", value, false)
-                        }}
-                    >
-                        <SelectTrigger className="w-22 rounded-xl border-primary-400">
-                            <SelectValue>
-                                {formatPriceValue(filters.priceRange[1], false)}
-                            </SelectValue>
-                        </SelectTrigger>
-
-                        <SelectContent className="bg-white">
-                            <SelectItem value="any">Any Max Price</SelectItem>
-
-                            {[1000, 2000, 3000, 5000, 10000].map((price) => (
-                                <SelectItem key={price} value={price.toString()}>
-                                    ${price / 1000}k+
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                        onValueChange={(value) => handleFilterChange("priceRange", value, false)}
+                        placeholder="Max Price"
+                        options={[
+                            { value: "any", label: "Any Max Price" },
+                            ...[500000, 1000000, 2000000, 3000000, 5000000, 10000000].map((price) => ({
+                                value: price.toString(),
+                                label: price >= 1000000 ? `₦${price / 1000000}M` : `₦${price / 1000}k`,
+                            })),
+                        ]}
+                        triggerClassName="w-22 rounded-xl border-primary-400 h-9 text-sm"
+                    />
                 </div>
-                
+
                 {/* Beds and Baths */}
-                <div className="hidden lg:flex gap-1">
-                    {/* Beds */}
-                    <Select
+                <div className="hidden xl:flex gap-1">
+                    <CustomSelect
                         value={filters.beds}
-                        onValueChange={(value) => {
-                            handleFilterChange("beds", value, null)
-                        }}
-                    >
-                        <SelectTrigger className="w-26 rounded-xl border-primary-400">
-                            <SelectValue placeholder="beds" />
-                        </SelectTrigger>
-
-                        <SelectContent className="bg-white">
-                            <SelectItem value="any">Any Beds</SelectItem>
-                            <SelectItem value="1">1+ bed</SelectItem>
-                            <SelectItem value="2">2+ beds</SelectItem>
-                            <SelectItem value="3">3+ beds</SelectItem>
-                            <SelectItem value="4">4+ beds</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    
-                    {/* Baths */}
-                    <Select
+                        onValueChange={(value) => handleFilterChange("beds", value, null)}
+                        placeholder="Beds"
+                        options={[
+                            { value: "any", label: "Any Beds" },
+                            { value: "1", label: "1+ bed" },
+                            { value: "2", label: "2+ beds" },
+                            { value: "3", label: "3+ beds" },
+                            { value: "4", label: "4+ beds" },
+                        ]}
+                        triggerClassName="w-24 rounded-xl border-primary-400 h-9 text-sm"
+                    />
+                    <CustomSelect
                         value={filters.baths}
-                        onValueChange={(value) => {
-                            handleFilterChange("baths", value, null)
-                        }}
-                    >
-                        <SelectTrigger className="w-26 rounded-xl border-primary-400">
-                            <SelectValue placeholder="Baths" />
-                        </SelectTrigger>
-
-                        <SelectContent className="bg-white">
-                            <SelectItem value="any">Any Baths</SelectItem>
-                            <SelectItem value="1">1+ bath</SelectItem>
-                            <SelectItem value="2">2+ baths</SelectItem>
-                            <SelectItem value="3">3+ baths</SelectItem>
-                        </SelectContent>
-                    </Select>
+                        onValueChange={(value) => handleFilterChange("baths", value, null)}
+                        placeholder="Baths"
+                        options={[
+                            { value: "any", label: "Any Baths" },
+                            { value: "1", label: "1+ bath" },
+                            { value: "2", label: "2+ baths" },
+                            { value: "3", label: "3+ baths" },
+                        ]}
+                        triggerClassName="w-24 rounded-xl border-primary-400 h-9 text-sm"
+                    />
                 </div>
+
+                {/* Listing Mode */}
+                <div className="hidden lg:block">
+                    <CustomSelect
+                        value={filters.listingMode || "any"}
+                        onValueChange={(value) => handleFilterChange("listingMode", value, null)}
+                        placeholder="Listing Type"
+                        options={[
+                            { value: "any", label: "All Listings" },
+                            { value: "LongTerm", label: "Long-Term Rental" },
+                            { value: "Shortlet", label: "Shortlet" },
+                        ]}
+                        triggerClassName="w-32 rounded-xl border-primary-400 h-9 text-sm"
+                    />
+                </div>
+
+                {/* Shortlet Dates */}
+                {(filters.listingMode === "Shortlet" || filters.listingMode === "Both") && (
+                    <div className="hidden lg:flex items-center gap-2">
+                        <input
+                            type="date"
+                            value={filters.checkIn || ""}
+                            onChange={(e) => handleFilterChange("checkIn", e.target.value, null)}
+                            placeholder="Check-in"
+                            className="w-32 rounded-xl border border-primary-400 h-9 text-sm px-2 bg-background"
+                            min={new Date().toISOString().split("T")[0]}
+                        />
+                        <span className="text-xs text-muted-foreground">to</span>
+                        <input
+                            type="date"
+                            value={filters.checkOut || ""}
+                            onChange={(e) => handleFilterChange("checkOut", e.target.value, null)}
+                            placeholder="Check-out"
+                            className="w-32 rounded-xl border border-primary-400 h-9 text-sm px-2 bg-background"
+                            min={filters.checkIn || new Date().toISOString().split("T")[0]}
+                        />
+                    </div>
+                )}
 
                 {/* Property Type */}
                 <div className="hidden lg:block">
-                    <Select
+                    <CustomSelect
                         value={filters.propertyType || "any"}
-                        onValueChange={(value) => {
-                            handleFilterChange("propertyType", value, null)
-                        }}
-                    >
-                        <SelectTrigger className="w-32 rounded-xl border-primary-400">
-                            <SelectValue placeholder="Home Type" />
-                        </SelectTrigger>
-
-                        <SelectContent className="bg-white">
-                            <SelectItem value="any">Any Property</SelectItem>
-
-                            {Object.entries(PropertyTypeIcons).map(([type, Icon]) => (
-                                <SelectItem key={type} value={type}>
-                                    <div className="flex items-center">
-                                        <Icon className="w-4 h-4 mr-2" />
-
-                                        <span>{type}</span>
-                                    </div>
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                        onValueChange={(value) => handleFilterChange("propertyType", value, null)}
+                        placeholder="Home Type"
+                        options={[
+                            { value: "any", label: "Any Property" },
+                            ...Object.keys(PropertyTypeIcons).map((type) => ({
+                                value: type,
+                                label: PropertyTypeLabels[type as keyof typeof PropertyTypeLabels] || type,
+                            })),
+                        ]}
+                        triggerClassName="w-32 rounded-xl border-primary-400 h-9 text-sm"
+                    />
                 </div>
             </div>
 
             {/* View Mode */}
-            <div className="hidden md:flex justify-between items-center gap-4 p-2">
+            <div className="flex items-center">
                 <div className="flex border rounded-xl">
                     <Button
-                        variant={"ghost"}
+                        variant="ghost"
+                        size="sm"
                         className={cn(
-                            "px-3 py-1 rounded-none rounded-l-xl hover:bg-primary-600 hover:text-primary-50",
+                            "px-2.5 py-1 rounded-none rounded-l-xl hover:bg-primary-600 hover:text-primary-50",
                             viewMode === "list" ? "bg-primary-700 text-primary-50" : ""
                         )}
                         onClick={() => dispatch(setViewMode("list"))}
                     >
-                        <List className="h-5 w-5" />
+                        <List className="h-4 w-4" />
                     </Button>
-                    
                     <Button
-                        variant={"ghost"}
+                        variant="ghost"
+                        size="sm"
                         className={cn(
-                            "px-3 py-1 rounded-none rounded-r-xl hover:bg-primary-600 hover:text-primary-50",
+                            "px-2.5 py-1 rounded-none rounded-r-xl hover:bg-primary-600 hover:text-primary-50",
                             viewMode === "grid" ? "bg-primary-700 text-primary-50" : ""
                         )}
                         onClick={() => dispatch(setViewMode("grid"))}
                     >
-                        <Grid className="h-5 w-5" />
+                        <Grid className="h-4 w-4" />
                     </Button>
                 </div>
             </div>

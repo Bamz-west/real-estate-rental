@@ -1,7 +1,11 @@
-import { Bath, Bed, Heart, House, Star } from "lucide-react";
+"use client";
+
+import { Bath, Bed, Heart, House, MapPin, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { formatNaira } from "@/lib/utils";
+import { motion } from "framer-motion";
 
 const Card = ({
     property,
@@ -15,52 +19,104 @@ const Card = ({
     );
 
     return (
-        <div className="bg-white rounded-xl overflow-hidden shadow-lg w-full mb-5">
+        <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+            className="group bg-card rounded-2xl overflow-hidden border border-border/50 shadow-sm hover:shadow-lg transition-all duration-300 w-full"
+        >
             <div className="relative">
-                <div className="w-full h-48 relative">
+                <div className="w-full h-52 relative overflow-hidden">
                     <Image
                         src={imgSrc}
                         alt={property.name}
                         fill
-                        className="object-cover"
+                        className="object-cover group-hover:scale-105 transition-transform duration-500"
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                         onError={() => setImgSrc("/placeholder.jpg")}
                     />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
                 </div>
 
-                <div className="absolute bottom-4 left-4 flex gap-2">
-                    {property.isPetsAllowed && (
-                        <span className="bg-white/80 text-black text-xs font-semibold px-2 py-1 rounded-full">
-                        Pets Allowed
+                <div className="absolute top-3 left-3 flex gap-1.5 flex-wrap">
+                    {(property.listingMode === "Shortlet" || property.listingMode === "Both") && (
+                        <span className="bg-violet-600/90 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-lg">
+                            {property.listingMode === "Both" ? "Rental & Shortlet" : "Shortlet"}
                         </span>
                     )}
-                    {property.isParkingIncluded && (
-                        <span className="bg-white/80 text-black text-xs font-semibold px-2 py-1 rounded-full">
-                        Parking Included
+                    {property.promotedUntil && new Date(property.promotedUntil) > new Date() && (
+                        <span className="bg-amber-500/90 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-lg">
+                            Sponsored
+                        </span>
+                    )}
+                    {property.isFurnished && (
+                        <span className="bg-primary-600/90 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-lg">
+                            Furnished
+                        </span>
+                    )}
+                    {property.isServiced && (
+                        <span className="bg-emerald-600/90 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-lg">
+                            Serviced
+                        </span>
+                    )}
+                    {property.isPetsAllowed && (
+                        <span className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm text-foreground text-[10px] font-semibold px-2.5 py-1 rounded-lg">
+                            Pets OK
+                        </span>
+                    )}
+                    {property.totalUnits > 1 && (
+                        <span className="bg-blue-600/90 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-lg">
+                            {property.totalUnits} units
                         </span>
                     )}
                 </div>
 
                 {showFavoriteButton && (
                     <button
-                        className="absolute bottom-4 right-4 bg-white hover:bg-white/90 rounded-full p-2 cursor-pointer"
+                        className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm hover:bg-white rounded-xl p-2 cursor-pointer transition-all shadow-sm"
                         onClick={onFavoriteToggle}
                     >
                         <Heart
-                            className={`w-5 h-5 ${
-                                isFavorite ? "text-red-500 fill-red-500" : "text-gray-600"
+                            className={`w-4 h-4 transition-colors ${
+                                isFavorite ? "text-red-500 fill-red-500" : "text-muted-foreground"
                             }`}
                         />
                     </button>
                 )}
+
+                <div className="absolute bottom-3 left-3">
+                    {property.listingMode === "Shortlet" && property.nightlyPrice ? (
+                        <p className="text-white font-bold text-lg drop-shadow-md">
+                            {formatNaira(property.nightlyPrice)}
+                            <span className="text-white/80 text-sm font-normal"> /night</span>
+                        </p>
+                    ) : (
+                        <>
+                            <p className="text-white font-bold text-lg drop-shadow-md">
+                                {formatNaira(property.pricePerMonth)}
+                                <span className="text-white/80 text-sm font-normal"> /mo</span>
+                            </p>
+                            {property.nightlyPrice && property.listingMode === "Both" && (
+                                <p className="text-white/70 text-xs drop-shadow-md">
+                                    {formatNaira(property.nightlyPrice)}/night
+                                </p>
+                            )}
+                            {property.pricePerAnnum && (
+                                <p className="text-white/70 text-xs drop-shadow-md">
+                                    {formatNaira(property.pricePerAnnum)}/yr
+                                </p>
+                            )}
+                        </>
+                    )}
+                </div>
             </div>
 
             <div className="p-4">
-                <h2 className="text-xl font-bold mb-1">
+                <h2 className="text-base font-semibold text-foreground mb-1 line-clamp-1">
                     {propertyLink ? (
                         <Link
                             href={propertyLink}
-                            className="hover:underline hover:text-blue-600"
+                            className="hover:text-primary-600 transition-colors"
                             scroll={false}
                         >
                             {property.name}
@@ -70,50 +126,39 @@ const Card = ({
                     )}
                 </h2>
 
-                <p className="text-gray-600 mb-2">
-                    {property?.location?.address}, {property?.location?.city}
-                </p>
+                <div className="flex items-center text-muted-foreground text-sm mb-3">
+                    <MapPin className="w-3.5 h-3.5 mr-1 flex-shrink-0" />
+                    <span className="truncate">{property?.location?.address}, {property?.location?.city}</span>
+                </div>
 
-                <div className="flex justify-between items-center">
-                    <div className="flex items-center mb-2">
-                        <Star className="w-4 h-4 text-yellow-400 mr-1" />
-
-                        <span className="font-semibold">
-                            {property.averageRating.toFixed(1)}
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3 text-muted-foreground text-sm">
+                        <span className="flex items-center gap-1">
+                            <Bed className="w-4 h-4" />
+                            {property.beds}
                         </span>
-
-                        <span className="text-gray-600 ml-1">
-                            ({property.numberOfReviews} Reviews)
+                        <span className="flex items-center gap-1">
+                            <Bath className="w-4 h-4" />
+                            {property.baths}
+                        </span>
+                        <span className="flex items-center gap-1">
+                            <House className="w-4 h-4" />
+                            {property.squareFeet} sqm
                         </span>
                     </div>
 
-                    <p className="text-lg font-bold mb-3">
-                        ${property.pricePerMonth.toFixed(0)}{" "}
-
-                        <span className="text-gray-600 text-base font-normal"> /month</span>
-                    </p>
-                </div>
-
-                <hr />
-
-                <div className="flex justify-between items-center gap-4 text-gray-600 mt-5">
-                    <span className="flex items-center">
-                        <Bed className="w-5 h-5 mr-2" />
-                        {property.beds} Bed
-                    </span>
-                
-                    <span className="flex items-center">
-                        <Bath className="w-5 h-5 mr-2" />
-                        {property.baths} Bath
-                    </span>
-                    
-                    <span className="flex items-center">
-                        <House className="w-5 h-5 mr-2" />
-                        {property.squareFeet} sq ft
-                    </span>
+                    <div className="flex items-center gap-1">
+                        <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                        <span className="text-sm font-semibold text-foreground">
+                            {property.averageRating.toFixed(1)}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                            ({property.numberOfReviews})
+                        </span>
+                    </div>
                 </div>
             </div>
-        </div>
+        </motion.div>
     );
 }
 

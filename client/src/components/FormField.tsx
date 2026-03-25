@@ -15,15 +15,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { Switch } from "@/components/ui/switch";
-import { Edit, X, Plus } from "lucide-react";
+import { Edit, X, Plus, Check } from "lucide-react";
 import { registerPlugin } from "filepond";
 import { FilePond } from "react-filepond";
 import "filepond/dist/filepond.min.css";
@@ -45,6 +39,7 @@ interface FormFieldProps {
     | "textarea"
     | "number"
     | "select"
+    | "multi-select"
     | "switch"
     | "password"
     | "file"
@@ -91,33 +86,52 @@ export const CustomFormField: React.FC<FormFieldProps> = ({
             placeholder={placeholder}
             {...field}
             rows={3}
-            className={`border-gray-200 p-4 ${inputClassName}`}
+            className={`border-border p-4 ${inputClassName}`}
           />
         );
       case "select":
         return (
-          <Select
+          <CustomSelect
             value={field.value || (initialValue as string)}
-            defaultValue={field.value || (initialValue as string)}
             onValueChange={field.onChange}
-          >
-            <SelectTrigger
-              className={`w-full border-gray-200 p-4 ${inputClassName}`}
-            >
-              <SelectValue placeholder={placeholder} />
-            </SelectTrigger>
-            <SelectContent className="w-full border-gray-200 shadow">
-              {options?.map((option) => (
-                <SelectItem
+            placeholder={placeholder}
+            options={options || []}
+            triggerClassName={`w-full border-border p-4 ${inputClassName}`}
+          />
+        );
+      case "multi-select":
+        const selectedValues = field.value
+          ? (field.value as string).split(",").filter(Boolean)
+          : [];
+
+        const toggleValue = (val: string) => {
+          const current = selectedValues.includes(val)
+            ? selectedValues.filter((v: string) => v !== val)
+            : [...selectedValues, val];
+          field.onChange(current.join(","));
+        };
+
+        return (
+          <div className="flex flex-wrap gap-2">
+            {options?.map((option) => {
+              const isSelected = selectedValues.includes(option.value);
+              return (
+                <button
                   key={option.value}
-                  value={option.value}
-                  className={`cursor-pointer hover:!bg-gray-100 hover:!text-customgreys-darkGrey`}
+                  type="button"
+                  onClick={() => toggleValue(option.value)}
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-sm transition-all ${
+                    isSelected
+                      ? "border-primary-700 bg-primary-50 dark:bg-primary-950/30 text-primary-700 dark:text-primary-400"
+                      : "border-border/50 text-muted-foreground hover:border-border"
+                  }`}
                 >
+                  {isSelected && <Check className="w-3.5 h-3.5" />}
                   {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+                </button>
+              );
+            })}
+          </div>
         );
       case "switch":
         return (
@@ -152,7 +166,7 @@ export const CustomFormField: React.FC<FormFieldProps> = ({
             type="number"
             placeholder={placeholder}
             {...field}
-            className={`border-gray-200 p-4 ${inputClassName}`}
+            className={`border-border p-4 ${inputClassName}`}
             disabled={disabled}
           />
         );
@@ -162,9 +176,10 @@ export const CustomFormField: React.FC<FormFieldProps> = ({
             {...field}
             disabled={disabled}
             country={"ng"}
-            inputStyle={{ width: "100%", borderRadius: "0.375rem", borderColor: "#e5e7eb" }}
-            containerClass={`react-tel-input ${inputClassName}`}
-            inputClass={`border-gray-200 p-4 ${inputClassName}`}
+            containerClass={`phone-input-container ${inputClassName}`}
+            inputClass={`phone-input-field ${inputClassName}`}
+            buttonClass="phone-input-button"
+            dropdownClass="phone-input-dropdown"
             placeholder={placeholder}
           />
         );
@@ -183,7 +198,7 @@ export const CustomFormField: React.FC<FormFieldProps> = ({
             type={type}
             placeholder={placeholder}
             {...field}
-            className={`border-gray-200 p-4 ${inputClassName}`}
+            className={`border-border p-4 ${inputClassName}`}
             disabled={disabled}
           />
         );

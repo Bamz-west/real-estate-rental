@@ -1,0 +1,104 @@
+import express from "express";
+import {
+  getBanks,
+  resolveAccount,
+  savePayoutAccount,
+  getMyPayoutAccount,
+  configurePropertySplit,
+  getPropertySplit,
+  generateMoveInInvoice,
+  getMoveInInvoice,
+  getMyInvoices,
+  holdDeposit,
+  releaseDeposit,
+  getEscrowHolds,
+  getPayouts,
+  triggerPayout,
+  getEarningsSummary,
+} from "../controllers/payoutControllers";
+import { authMiddleware } from "../middleware/authMiddleware";
+
+const router = express.Router();
+
+// ─── Public / shared ────────────────────────────────────────
+router.get("/banks", getBanks);
+router.get("/resolve-account", resolveAccount);
+
+// ─── Payout account (agents/landlords) ──────────────────────
+router.post(
+  "/account",
+  authMiddleware(["manager", "landlord"]),
+  savePayoutAccount
+);
+router.get(
+  "/account/me",
+  authMiddleware(["manager", "landlord"]),
+  getMyPayoutAccount
+);
+
+// ─── Earnings (agents/landlords) ────────────────────────────
+router.get(
+  "/earnings",
+  authMiddleware(["manager", "landlord"]),
+  getEarningsSummary
+);
+router.get(
+  "/my",
+  authMiddleware(["manager", "landlord", "admin"]),
+  getPayouts
+);
+
+// ─── Payment splits (admin/manager) ─────────────────────────
+router.post(
+  "/splits",
+  authMiddleware(["admin", "manager"]),
+  configurePropertySplit
+);
+router.get(
+  "/splits/:propertyId",
+  authMiddleware(["admin", "manager", "landlord"]),
+  getPropertySplit
+);
+
+// ─── Move-in invoices ───────────────────────────────────────
+router.post(
+  "/invoices",
+  authMiddleware(["admin", "manager"]),
+  generateMoveInInvoice
+);
+router.get(
+  "/invoices/my",
+  authMiddleware(["tenant"]),
+  getMyInvoices
+);
+router.get(
+  "/invoices/:leaseId",
+  authMiddleware(["tenant", "manager", "admin"]),
+  getMoveInInvoice
+);
+
+// ─── Escrow ─────────────────────────────────────────────────
+router.post(
+  "/escrow",
+  authMiddleware(["admin", "manager"]),
+  holdDeposit
+);
+router.put(
+  "/escrow/:id/release",
+  authMiddleware(["admin"]),
+  releaseDeposit
+);
+router.get(
+  "/escrow",
+  authMiddleware(["tenant", "manager", "admin"]),
+  getEscrowHolds
+);
+
+// ─── Admin payout trigger ───────────────────────────────────
+router.post(
+  "/:id/trigger",
+  authMiddleware(["admin"]),
+  triggerPayout
+);
+
+export default router;

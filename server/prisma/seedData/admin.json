@@ -1,0 +1,5 @@
+[
+  {"id":1,"cognitoId":"adm-cog-001","name":"Adeolu Fabamise","email":"admin@havyn.ng","role":"SuperAdmin","isActive":true},
+  {"id":2,"cognitoId":"adm-cog-002","name":"Shade Olusanya","email":"shade@havyn.ng","role":"ContentModerator","isActive":true},
+  {"id":3,"cognitoId":"adm-cog-003","name":"Tayo Okeowo","email":"tayo@havyn.ng","role":"SupportAgent","isActive":true}
+]

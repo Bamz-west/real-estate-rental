@@ -63,7 +63,8 @@ const components = {
                         isRequired
                     >
                         <Radio value='tenant'>Tenant</Radio>
-                        <Radio value='manager'>Manager</Radio>
+                        <Radio value='manager'>Agent / Manager</Radio>
+                        <Radio value='landlord'>Landlord</Radio>
                     </RadioGroupField>
                 </>
             );
@@ -131,23 +132,45 @@ const Auth = ({ children }: { children: React.ReactNode }) => {
     const router = useRouter();
     const pathname = usePathname();
 
-    const isAuthPage = pathname.match(/^\/(signin|signup)$/); // Check if the current path is either /signin or /signup
-    const isDashboardPage = pathname.startsWith('/manager') || pathname.startsWith('/tenant');
+    const isAuthPage = pathname.match(/^\/(signin|signup)$/);
+    const isDashboardPage = pathname.startsWith('/manager') || pathname.startsWith('/tenant') || pathname.startsWith('/landlord') || pathname.startsWith('/admin') || pathname.startsWith('/messages');
+    const isDevLogin = pathname === '/dev-login';
 
-    // Redirect authenticated users from auth pages
-    useEffect(() => {
-        if (user && isAuthPage) {
-            router.push("/");
-        }
-    }, [user, isAuthPage, router]);
+    // Dev bypass mode: handle redirects using localStorage dev_user
+    if (process.env.NEXT_PUBLIC_DEV_AUTH_BYPASS === "true") {
+        const hasDevUser = typeof window !== "undefined" && !!localStorage.getItem("dev_user");
 
-    // Allow access to public pages without authentication
-    if (!isAuthPage && !isDashboardPage) {
+        // eslint-disable-next-line react-hooks/rules-of-hooks
+        useEffect(() => {
+            // Logged-in dev user visiting auth pages → redirect to home
+            if (hasDevUser && isAuthPage) {
+                router.replace("/");
+            }
+            // Auth pages or protected pages without dev user → redirect to dev-login
+            if (!hasDevUser && (isDashboardPage || isAuthPage)) {
+                router.replace("/dev-login");
+            }
+        }, [hasDevUser, isAuthPage, isDashboardPage, router]);
+
         return <>{children}</>;
     }
 
+    // Cognito mode: redirect authenticated users away from auth pages
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    useEffect(() => {
+        if (user && isAuthPage) {
+            router.replace("/");
+        }
+    }, [user, isAuthPage, router]);
+
+    // Allow dev-login page and public pages without authentication
+    if (isDevLogin || (!isAuthPage && !isDashboardPage)) {
+        return <>{children}</>;
+    }
+
+    // Auth pages and dashboard pages require Cognito authentication
     return (
-        <div className="h-full'">
+        <div className="h-full">
             <Authenticator
                 initialState={pathname.includes('signup') ? 'signUp' : 'signIn'}
                 components={components}

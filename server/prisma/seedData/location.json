@@ -1,92 +1,12 @@
 [
-  {
-    "id": 1,
-    "country": "United States",
-    "city": "Pasadena",
-    "state": "CA",
-    "address": "123 Colorado Blvd",
-    "postalCode": "91105",
-    "coordinates": "POINT(-118.144516 34.147785)"
-  },
-  {
-    "id": 2,
-    "country": "United States",
-    "city": "Santa Monica",
-    "state": "CA",
-    "address": "456 Ocean Ave",
-    "postalCode": "90401",
-    "coordinates": "POINT(-118.496513 34.013654)"
-  },
-  {
-    "id": 3,
-    "country": "United States",
-    "city": "Burbank",
-    "state": "CA",
-    "address": "789 Hollywood Way",
-    "postalCode": "91505",
-    "coordinates": "POINT(-118.328661 34.180839)"
-  },
-  {
-    "id": 4,
-    "country": "United States",
-    "city": "Long Beach",
-    "state": "CA",
-    "address": "101 Pine Ave",
-    "postalCode": "90802",
-    "coordinates": "POINT(-118.192604 33.766720)"
-  },
-  {
-    "id": 5,
-    "country": "United States",
-    "city": "New York",
-    "state": "NY",
-    "address": "555 Manhattan Ave",
-    "postalCode": "10001",
-    "coordinates": "POINT(-74.005941 40.712784)"
-  },
-  {
-    "id": 6,
-    "country": "United States",
-    "city": "Malibu",
-    "state": "CA",
-    "address": "888 Malibu Road",
-    "postalCode": "90265",
-    "coordinates": "POINT(-118.774518 34.025922)"
-  },
-  {
-    "id": 7,
-    "country": "United States",
-    "city": "Glendale",
-    "state": "CA",
-    "address": "777 Brand Blvd",
-    "postalCode": "91203",
-    "coordinates": "POINT(-118.254708 34.142508)"
-  },
-  {
-    "id": 8,
-    "country": "United States",
-    "city": "Torrance",
-    "state": "CA",
-    "address": "555 Torrance Blvd",
-    "postalCode": "90503",
-    "coordinates": "POINT(-118.352575 33.835849)"
-  },
-  {
-    "id": 9,
-    "country": "United States",
-    "city": "Miami",
-    "state": "FL",
-    "address": "1234 Ocean Dr",
-    "postalCode": "33139",
-    "coordinates": "POINT(-80.130045 25.782551)"
-  },
-  {
-    "id": 10,
-    "country": "United States",
-    "city": "Beverly Hills",
-    "state": "CA",
-    "address": "789 Rodeo Dr",
-    "postalCode": "90210",
-    "coordinates": "POINT(-118.400356 34.073620)"
-  }
+  {"id":1,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"12 Admiralty Way","postalCode":"101233","coordinates":"POINT(3.4220 6.4281)"},
+  {"id":2,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"5 Alexander Road, Ikoyi","postalCode":"101233","coordinates":"POINT(3.4340 6.4480)"},
+  {"id":3,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"18 Akin Adesola Street, VI","postalCode":"101241","coordinates":"POINT(3.4190 6.4310)"},
+  {"id":4,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"7 Fola Osibo Street, Lekki Phase 1","postalCode":"105102","coordinates":"POINT(3.4730 6.4370)"},
+  {"id":5,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"22 Joel Ogunnaike Street, Ikeja GRA","postalCode":"100271","coordinates":"POINT(3.3470 6.5790)"},
+  {"id":6,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"3 Bode Thomas Street, Surulere","postalCode":"101283","coordinates":"POINT(3.3570 6.4920)"},
+  {"id":7,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"14 Opebi Road, Ikeja","postalCode":"100281","coordinates":"POINT(3.3590 6.5870)"},
+  {"id":8,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"9 Admiralty Estate, Lekki Phase 2","postalCode":"105102","coordinates":"POINT(3.5410 6.4400)"},
+  {"id":9,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"1 Banana Island Road","postalCode":"101233","coordinates":"POINT(3.4260 6.4560)"},
+  {"id":10,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"45 Kudirat Abiola Way, Gbagada","postalCode":"100234","coordinates":"POINT(3.3880 6.5530)"}
 ]

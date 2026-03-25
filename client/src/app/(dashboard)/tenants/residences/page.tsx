@@ -4,13 +4,14 @@ import Card from "@/components/Card";
 import Header from "@/components/Header";
 import Loading from "@/components/Loading";
 import { useGetAuthUserQuery, useGetCurrentResidencesQuery, useGetTenantQuery } from "@/state/api";
+import { Home } from "lucide-react";
 
 const Residences = () => {
   const { data: authUser } = useGetAuthUserQuery();
   const { data: tenant } = useGetTenantQuery(
     authUser?.cognitoInfo.userId || "",
     {
-      skip: !authUser?.cognitoInfo?.userId // This line makes it synchronous and means it will only be called once the cognitoInfo exists
+      skip: !authUser?.cognitoInfo?.userId
     }
   );
   const {
@@ -25,9 +26,9 @@ const Residences = () => {
   if (isLoading) return <Loading />;
 
   if (error) return <div>Error Loading Current Residences</div>
-  
+
   return (
-    <div className="dashboard-container">
+    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
       <Header
         title="Current Residences"
         subTitle="View and manage your current living spaces"
@@ -41,13 +42,17 @@ const Residences = () => {
             isFavorite={tenant?.favorites.includes(property.id) || false}
             onFavoriteToggle={() => {}}
             showFavoriteButton={false}
-            propertyLink={`/tenants/residences/${property.id}`}
+            propertyLink={`/search/${property.id}`}
           />
         ))}
       </div>
 
       {(!currentResidences || currentResidences.length === 0) && (
-        <p className="font-semibold">You don&apos;t have any Current Residences</p>
+        <div className="bg-card rounded-2xl border border-border/50 p-16 text-center">
+          <Home className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+          <p className="text-muted-foreground text-sm">No current residences</p>
+          <p className="text-muted-foreground text-xs mt-1">Properties you&apos;re renting will appear here</p>
+        </div>
       )}
     </div>
   );

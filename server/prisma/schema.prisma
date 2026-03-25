@@ -9,53 +9,105 @@ datasource db {
   extensions = [postgis]
 }
 
+// ─── ENUMS ───────────────────────────────────────────────────
+
+enum PropertyType {
+  SelfContain
+  MiniFlat
+  Flat
+  Apartment
+  Duplex
+  Terrace
+  Bungalow
+  Penthouse
+  Villa
+  SharedApartment
+  BQ
+  Rooms
+}
+
+enum Amenity {
+  Generator
+  BoreholeWater
+  SecurityGuard
+  TiledFloors
+  POPCeiling
+  PrepaidMeter
+  CCTV
+  BoyQuarter
+  GatedEstate
+  Serviced
+  AirConditioning
+  WasherDryer
+  HighSpeedInternet
+  WiFi
+  Gym
+  Pool
+  Parking
+  PetsAllowed
+  Microwave
+  Refrigerator
+  Balcony
+  FurnishedKitchen
+}
+
 enum Highlight {
   HighSpeedInternetAccess
   WasherDryer
   AirConditioning
-  Heating
-  SmokeFree
-  CableReady
-  SatelliteTV
-  DoubleVanities
-  TubShower
-  Intercom
-  SprinklerSystem
-  RecentlyRenovated
   CloseToTransit
   GreatView
   QuietNeighborhood
-}
-
-enum Amenity {
-  WasherDryer
-  AirConditioning
-  Dishwasher
-  HighSpeedInternet
-  HardwoodFloors
-  WalkInClosets
-  Microwave
-  Refrigerator
-  Pool
-  Gym
-  Parking
-  PetsAllowed
-  WiFi
-}
-
-enum PropertyType {
-  Rooms
-  Tinyhouse
-  Apartment
-  Villa
-  Townhouse
-  Cottage
+  RecentlyRenovated
+  SmokeFree
+  Intercom
+  TiledFloors
+  MarbleFinish
+  PopCeiling
+  AllRoomsEnSuite
+  FamilyFriendly
+  GatedCompound
+  EstateLiving
+  WaterFrontView
+  SereneEnvironment
+  AmpleParking
+  FittedKitchen
 }
 
 enum ApplicationStatus {
   Pending
   Denied
   Approved
+}
+
+enum EmploymentStatus {
+  Employed
+  SelfEmployed
+  Student
+  Unemployed
+  Retired
+}
+
+enum LeaseTerm {
+  Monthly
+  SixMonths
+  OneYear
+  TwoYears
+}
+
+enum PaymentFrequency {
+  Monthly
+  Quarterly
+  Biannually
+  Annually
+}
+
+enum LeaseStatus {
+  Pending
+  Signed
+  Active
+  Expired
+  Terminated
 }
 
 enum PaymentStatus {
@@ -65,57 +117,272 @@ enum PaymentStatus {
   Overdue
 }
 
+enum ListingStatus {
+  Draft
+  PendingReview
+  Approved
+  Rejected
+  Live
+  Suspended
+  Removed
+}
+
+enum AdminRole {
+  SuperAdmin
+  ContentModerator
+  SupportAgent
+  FinanceAdmin
+}
+
+enum ReportCategory {
+  FakeListing
+  ScamAgent
+  WrongInformation
+  Harassment
+  PriceManipulation
+  Other
+}
+
+enum ReportStatus {
+  Open
+  Investigating
+  Resolved
+  Dismissed
+}
+
+enum MaintenanceStatus {
+  Submitted
+  Acknowledged
+  InProgress
+  Completed
+  Cancelled
+}
+
+enum MaintenancePriority {
+  Low
+  Medium
+  High
+  Emergency
+}
+
+enum NotificationType {
+  ApplicationUpdate
+  PaymentReminder
+  PaymentReceived
+  LeaseExpiring
+  NewMessage
+  ListingApproved
+  ListingRejected
+  ReportUpdate
+  SystemAlert
+}
+
+enum SubscriptionPlan {
+  Free
+  Pro
+  Agency
+  Enterprise
+}
+
+enum SubscriptionStatus {
+  Pending
+  Active
+  CancelPending
+  Cancelled
+  Expired
+  PastDue
+}
+
+// ─── CORE MODELS ─────────────────────────────────────────────
+
 model Property {
-  id                Int          @id @default(autoincrement())
+  id                Int           @id @default(autoincrement())
   name              String
   description       String
   pricePerMonth     Float
+  pricePerAnnum     Float?
   securityDeposit   Float
   applicationFee    Float
+  serviceFee        Float?
+  agencyFee         Float?
+  legalFee          Float?
   photoUrls         String[]
   amenities         Amenity[]
   highlights        Highlight[]
-  isPetsAllowed     Boolean      @default(false)
-  isParkingIncluded Boolean      @default(false)
+  isPetsAllowed     Boolean       @default(false)
+  isParkingIncluded Boolean       @default(false)
+  isFurnished       Boolean       @default(false)
+  isServiced        Boolean       @default(false)
   beds              Int
   baths             Float
   squareFeet        Int
+  areaInSqm         Float?
   propertyType      PropertyType
-  postedDate        DateTime     @default(now())
-  averageRating     Float?       @default(0)
-  numberOfReviews   Int?         @default(0)
-  locationId        Int
-  managerCognitoId  String
+  neighborhood      String?
+  postedDate        DateTime      @default(now())
+  averageRating     Float?        @default(0)
+  numberOfReviews   Int?          @default(0)
+  status            ListingStatus @default(Draft)
+  verifiedAt        DateTime?
+  verifiedBy        Int?
+  rejectionReason   String?
+  totalUnits        Int           @default(1)
+  listingMode        ListingMode        @default(LongTerm)
+  nightlyPrice       Float?
+  minNights          Int?               @default(1)
+  maxNights          Int?               @default(30)
+  cleaningFee        Float?
+  cautionDeposit     Float?
+  instantBook        Boolean            @default(false)
+  checkInTime        String?
+  checkOutTime       String?
+  houseRules         String?
+  cancellationPolicy CancellationPolicy?
+  paymentFrequency  PaymentFrequency @default(Monthly)
+  securityDepositMonths Int?          @default(1)
+  videoTourUrl      String?
+  promotedUntil     DateTime?
+  fraudScore        Float?
+  fraudFlags        String[]
+  documentUrls      String[]
+  locationId             Int
+  managerCognitoId       String
+  landlordCognitoId      String?
+  agentCommission        Float?
+  managementAgreementUrl String?
 
-  location     Location      @relation(fields: [locationId], references: [id])
-  manager      Manager       @relation(fields: [managerCognitoId], references: [cognitoId])
-  leases       Lease[]
-  applications Application[]
-  favoritedBy  Tenant[]      @relation("TenantFavorites")
-  tenants      Tenant[]      @relation("TenantProperties")
+  location            Location             @relation(fields: [locationId], references: [id])
+  manager             Manager              @relation(fields: [managerCognitoId], references: [cognitoId])
+  landlord            Landlord?            @relation(fields: [landlordCognitoId], references: [cognitoId])
+  leases              Lease[]
+  applications        Application[]
+  bookings            Booking[]
+  favoritedBy         Tenant[]             @relation("TenantFavorites")
+  tenants             Tenant[]             @relation("TenantProperties")
+  reviews             Review[]
+  reports             Report[]
+  conversations       Conversation[]
+  maintenanceRequests      MaintenanceRequest[]
+  propertyViews            PropertyView[]
+  ownershipVerifications   OwnershipVerification[]
+  paymentSplit             PaymentSplit?
+
+  @@index([status])
+  @@index([neighborhood])
+  @@index([propertyType])
+  @@index([managerCognitoId])
+  @@index([promotedUntil])
+  @@index([listingMode])
+  @@index([landlordCognitoId])
 }
 
 model Manager {
-  id          Int    @id @default(autoincrement())
-  cognitoId   String @unique
-  name        String
-  email       String
-  phoneNumber String
+  id                    Int      @id @default(autoincrement())
+  cognitoId             String   @unique
+  name                  String
+  email                 String
+  phoneNumber           String
+  profileImageUrl       String?
+  isVerified            Boolean  @default(false)
+  agencyName            String?
+  agencyLicense         String?
+  verificationDocUrl    String?
+  verificationStatus    String?  // "pending" | "approved" | "rejected" | "expired" | "appeal_pending"
+  verificationNote      String?
+  verificationAttempts  Int      @default(0)
+  lastVerificationAt    DateTime?
+  verifiedAt            DateTime?
+  smileJobId            String?
+  smileUserId           String?
+  smileResultCode       String?
+  smileResultText       String?
+  smileConfidence       Float?
+  createdAt             DateTime @default(now())
 
   managedProperties Property[]
+  subscriptions     Subscription[]
 }
 
 model Tenant {
-  id          Int    @id @default(autoincrement())
-  cognitoId   String @unique
-  name        String
-  email       String
-  phoneNumber String
+  id                    Int      @id @default(autoincrement())
+  cognitoId             String   @unique
+  name                  String
+  email                 String
+  phoneNumber           String
+  profileImageUrl       String?
+  currentAddress        String?
+  isVerified            Boolean  @default(false)
+  ninVerified           Boolean  @default(false)
+  rentScore             Float?
+  verificationDocUrl    String?
+  verificationStatus    String?  // "pending" | "approved" | "rejected" | "expired" | "appeal_pending"
+  verificationNote      String?
+  verificationAttempts  Int      @default(0)
+  lastVerificationAt    DateTime?
+  verifiedAt            DateTime?
+  smileJobId            String?
+  smileUserId           String?
+  smileResultCode       String?
+  smileResultText       String?
+  smileConfidence       Float?
+  createdAt             DateTime @default(now())
 
-  properties   Property[]    @relation("TenantProperties")
-  favorites    Property[]    @relation("TenantFavorites")
-  applications Application[]
-  leases       Lease[]
+  properties          Property[]           @relation("TenantProperties")
+  favorites           Property[]           @relation("TenantFavorites")
+  applications        Application[]
+  leases              Lease[]
+  bookings            Booking[]
+  reviews             Review[]
+  maintenanceRequests MaintenanceRequest[]
+  notifications       Notification[]
+  savedSearches       SavedSearch[]
+}
+
+model Landlord {
+  id                    Int      @id @default(autoincrement())
+  cognitoId             String   @unique
+  name                  String
+  email                 String
+  phoneNumber           String
+  profileImageUrl       String?
+  isVerified            Boolean  @default(false)
+  verificationStatus    String?  // "pending" | "approved" | "rejected" | "expired" | "appeal_pending"
+  verificationNote      String?
+  verificationAttempts  Int      @default(0)
+  lastVerificationAt    DateTime?
+  verifiedAt            DateTime?
+  nin                   String?
+  ninVerified           Boolean  @default(false)
+  verificationDocUrl    String?
+  smileJobId            String?
+  smileUserId           String?
+  smileResultCode       String?
+  smileResultText       String?
+  smileConfidence       Float?
+  createdAt             DateTime @default(now())
+
+  properties              Property[]
+  ownershipVerifications  OwnershipVerification[]
+}
+
+model OwnershipVerification {
+  id                Int              @id @default(autoincrement())
+  propertyId        Int
+  landlordCognitoId String
+  documentType      OwnershipDocType
+  documentUrl       String
+  status            OwnershipStatus  @default(Pending)
+  reviewedBy        String?
+  reviewNotes       String?
+  reviewedAt        DateTime?
+  createdAt         DateTime         @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id])
+  landlord Landlord @relation(fields: [landlordCognitoId], references: [cognitoId])
+
+  @@index([propertyId])
+  @@index([landlordCognitoId])
+  @@index([status])
 }
 
 model Location {
@@ -131,16 +398,33 @@ model Location {
 }
 
 model Application {
-  id              Int               @id @default(autoincrement())
-  applicationDate DateTime
-  status          ApplicationStatus
-  propertyId      Int
-  tenantCognitoId String
-  name            String
-  email           String
-  phoneNumber     String
-  message         String?
-  leaseId         Int?              @unique
+  id                Int               @id @default(autoincrement())
+  applicationDate   DateTime
+  status            ApplicationStatus
+  propertyId        Int
+  tenantCognitoId   String
+  name              String
+  email             String
+  phoneNumber       String
+  message           String?
+  // Enhanced fields
+  employmentStatus  EmploymentStatus?
+  employerName      String?
+  monthlyIncome     String?           // Bracket e.g. "200000-500000"
+  moveInDate        DateTime?
+  numberOfOccupants Int?
+  hasPets           Boolean?
+  petDetails        String?
+  currentAddress    String?
+  preferredLeaseTerm LeaseTerm?
+  unitsRequested    Int              @default(1)
+  unitNumber        String?
+  rejectionReason   String?
+  resubmissionCount Int              @default(0)
+  applicationFeePaid Boolean         @default(false)
+  applicationFeeRef  String?         @unique
+  viewedAt          DateTime?
+  leaseId           Int?              @unique
 
   property Property @relation(fields: [propertyId], references: [id])
   tenant   Tenant   @relation(fields: [tenantCognitoId], references: [cognitoId])
@@ -153,13 +437,26 @@ model Lease {
   endDate         DateTime
   rent            Float
   deposit         Float
+  unitsLeased     Int      @default(1)
+  unitNumbers     String?
+  unitNumber      String?
+  leaseStatus     LeaseStatus @default(Pending)
   propertyId      Int
   tenantCognitoId String
+  renewalStatus   String?  // "Requested" | "Approved" | "Rejected" | null
+  renewalRent     Float?
+  renewalNote     String?
+  acceptedAt      DateTime?
+  acceptedIp      String?
+  acceptedByName  String?
 
-  property    Property     @relation(fields: [propertyId], references: [id])
-  tenant      Tenant       @relation(fields: [tenantCognitoId], references: [cognitoId])
-  application Application?
-  payments    Payment[]
+  property       Property        @relation(fields: [propertyId], references: [id])
+  tenant         Tenant          @relation(fields: [tenantCognitoId], references: [cognitoId])
+  application    Application?
+  payments       Payment[]
+  refunds        Refund[]
+  escrowHolds    EscrowHold[]
+  moveInInvoices MoveInInvoice[]
 }
 
 model Payment {
@@ -167,9 +464,457 @@ model Payment {
   amountDue     Float
   amountPaid    Float
   dueDate       DateTime
-  paymentDate   DateTime
+  paymentDate   DateTime?
   paymentStatus PaymentStatus
+  paymentMethod String?
+  reference     String?       @unique
   leaseId       Int
 
+  lease   Lease    @relation(fields: [leaseId], references: [id])
+  refunds Refund[]
+  payouts Payout[]
+}
+
+// ─── BOOKINGS (SHORTLETS) ────────────────────────────────────
+
+model Booking {
+  id                 Int           @id @default(autoincrement())
+  propertyId         Int
+  tenantCognitoId    String
+  checkIn            DateTime
+  checkOut           DateTime
+  nights             Int
+  guests             Int           @default(1)
+  unitsBooked        Int           @default(1)
+  nightlyRate        Float
+  cleaningFee        Float         @default(0)
+  cautionDeposit     Float         @default(0)
+  totalAmount        Float
+  status             BookingStatus @default(Pending)
+  paymentReference   String?       @unique
+  cancellationReason String?
+  cancelledAt        DateTime?
+  refundAmount       Float?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  property    Property     @relation(fields: [propertyId], references: [id])
+  tenant      Tenant       @relation(fields: [tenantCognitoId], references: [cognitoId])
+  refunds     Refund[]
+  payouts     Payout[]
+  escrowHolds EscrowHold[]
+
+  @@index([propertyId])
+  @@index([tenantCognitoId])
+  @@index([status])
+  @@index([checkIn, checkOut])
+}
+
+// ─── REFUNDS ─────────────────────────────────────────────────
+
+model Refund {
+  id                 Int          @id @default(autoincrement())
+  leaseId            Int?
+  bookingId          Int?
+  paymentId          Int?
+  tenantCognitoId    String
+  amount             Float
+  reason             RefundReason
+  status             RefundStatus @default(Pending)
+  paystackRefundRef  String?      @unique
+  approvedBy         String?
+  notes              String?
+  processedAt        DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  lease   Lease?   @relation(fields: [leaseId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
+  payment Payment? @relation(fields: [paymentId], references: [id])
+
+  @@index([tenantCognitoId])
+  @@index([status])
+}
+
+// ─── ADMIN & GOVERNANCE ──────────────────────────────────────
+
+model Admin {
+  id        Int       @id @default(autoincrement())
+  cognitoId String    @unique
+  name      String
+  email     String    @unique
+  role      AdminRole
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+
+  actions  AdminAction[]
+  reports  Report[]      @relation("AssignedReports")
+}
+
+model AdminAction {
+  id         Int      @id @default(autoincrement())
+  adminId    Int
+  action     String
+  targetType String
+  targetId   String
+  reason     String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  admin Admin @relation(fields: [adminId], references: [id])
+
+  @@index([targetType, targetId])
+  @@index([adminId])
+}
+
+model Report {
+  id              Int            @id @default(autoincrement())
+  category        ReportCategory
+  description     String
+  status          ReportStatus   @default(Open)
+  priority        Int            @default(0)
+  propertyId      Int?
+  reportedUserId  String?
+  reporterUserId  String
+  assignedAdminId Int?
+  createdAt       DateTime       @default(now())
+  resolvedAt      DateTime?
+  resolution      String?
+
+  property      Property? @relation(fields: [propertyId], references: [id])
+  assignedAdmin Admin?    @relation("AssignedReports", fields: [assignedAdminId], references: [id])
+
+  @@index([status])
+  @@index([propertyId])
+}
+
+// ─── REVIEWS ─────────────────────────────────────────────────
+
+model Review {
+  id              Int      @id @default(autoincrement())
+  rating          Int
+  comment         String?
+  propertyId      Int
+  tenantCognitoId String
+  createdAt       DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id])
+  tenant   Tenant   @relation(fields: [tenantCognitoId], references: [cognitoId])
+
+  @@unique([propertyId, tenantCognitoId])
+}
+
+// ─── MESSAGING ───────────────────────────────────────────────
+
+model Conversation {
+  id           Int      @id @default(autoincrement())
+  propertyId   Int?
+  participant1 String   // cognitoId (tenant or manager)
+  participant2 String   // cognitoId (tenant or manager)
+  lastMessage  String?
+  updatedAt    DateTime @updatedAt
+  createdAt    DateTime @default(now())
+
+  property Property? @relation(fields: [propertyId], references: [id])
+  messages Message[]
+
+  @@unique([participant1, participant2, propertyId])
+  @@index([participant1])
+  @@index([participant2])
+}
+
+model Message {
+  id               Int      @id @default(autoincrement())
+  conversationId   Int
+  senderCognitoId  String
+  content          String
+  isRead           Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+
+  @@index([conversationId])
+  @@index([senderCognitoId])
+}
+
+// ─── MAINTENANCE ─────────────────────────────────────────────
+
+model MaintenanceRequest {
+  id              Int                 @id @default(autoincrement())
+  title           String
+  description     String
+  category        String
+  priority        MaintenancePriority @default(Medium)
+  status          MaintenanceStatus   @default(Submitted)
+  propertyId      Int
+  tenantCognitoId String
+  photoUrls       String[]
+  estimatedCost   Float?
+  createdAt       DateTime            @default(now())
+  resolvedAt      DateTime?
+
+  property Property @relation(fields: [propertyId], references: [id])
+  tenant   Tenant   @relation(fields: [tenantCognitoId], references: [cognitoId])
+
+  @@index([propertyId])
+  @@index([status])
+}
+
+// ─── NOTIFICATIONS ───────────────────────────────────────────
+
+model Notification {
+  id              Int              @id @default(autoincrement())
+  tenantCognitoId String
+  type            NotificationType
+  title           String
+  message         String
+  isRead          Boolean          @default(false)
+  metadata        Json?
+  createdAt       DateTime         @default(now())
+
+  tenant Tenant @relation(fields: [tenantCognitoId], references: [cognitoId])
+
+  @@index([tenantCognitoId, isRead])
+}
+
+// ─── SAVED SEARCHES ──────────────────────────────────────────
+
+model SavedSearch {
+  id              Int      @id @default(autoincrement())
+  tenantCognitoId String
+  name            String
+  filters         Json
+  isAlertEnabled  Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantCognitoId], references: [cognitoId])
+
+  @@index([tenantCognitoId])
+}
+
+// ─── ANALYTICS ───────────────────────────────────────────────
+
+model PropertyView {
+  id         Int      @id @default(autoincrement())
+  propertyId Int
+  viewerIp   String?
+  viewerCognitoId String?
+  createdAt  DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id])
+
+  @@index([propertyId])
+  @@index([createdAt])
+}
+
+// ─── SUBSCRIPTIONS ──────────────────────────────────────────
+
+model Subscription {
+  id                   Int                @id @default(autoincrement())
+  managerCognitoId     String
+  plan                 SubscriptionPlan
+  status               SubscriptionStatus
+  paystackSubCode      String?
+  paystackCustomerCode String?
+  paystackPlanCode     String?
+  startDate            DateTime
+  endDate              DateTime
+  featuredListingsUsed Int                @default(0)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  manager Manager @relation(fields: [managerCognitoId], references: [cognitoId])
+
+  @@index([managerCognitoId])
+  @@index([status])
+}
+
+// ─── VERIFICATION APPEALS ───────────────────────────────────
+
+enum AppealStatus {
+  Pending
+  Approved
+  Rejected
+}
+
+enum ListingMode {
+  LongTerm
+  Shortlet
+  Both
+}
+
+enum CancellationPolicy {
+  Flexible
+  Moderate
+  Strict
+  NonRefundable
+}
+
+enum BookingStatus {
+  Pending
+  Confirmed
+  CheckedIn
+  Completed
+  Cancelled
+}
+
+enum OwnershipDocType {
+  CofO
+  DeedOfAssignment
+  SurveyPlan
+  Receipt
+}
+
+enum OwnershipStatus {
+  Pending
+  Verified
+  Rejected
+}
+
+enum RefundReason {
+  Cancellation
+  DepositReturn
+  Overpayment
+  Dispute
+}
+
+enum RefundStatus {
+  Pending
+  Approved
+  Processing
+  Completed
+  Rejected
+}
+
+// ─── PAYMENT INFRASTRUCTURE ENUMS ───────────────────────────
+
+enum PayoutStatus {
+  Pending
+  Sent
+  Completed
+  Failed
+}
+
+enum EscrowType {
+  SecurityDeposit
+  CautionDeposit
+}
+
+enum EscrowStatus {
+  Held
+  Released
+  PartialRelease
+}
+
+enum InvoiceStatus {
+  Pending
+  Paid
+  PartiallyPaid
+}
+
+// ─── PAYMENT INFRASTRUCTURE MODELS ──────────────────────────
+
+model PayoutAccount {
+  id                      Int      @id @default(autoincrement())
+  cognitoId               String
+  userType                String   // "manager" | "landlord"
+  bankName                String
+  accountNumber           String
+  accountName             String
+  paystackSubaccountCode  String?  @unique
+  paystackRecipientCode   String?  @unique
+  isVerified              Boolean  @default(false)
+  createdAt               DateTime @default(now())
+
+  @@unique([cognitoId, userType])
+  @@index([cognitoId])
+}
+
+model PaymentSplit {
+  id                     Int      @id @default(autoincrement())
+  propertyId             Int      @unique
+  havynPercentage        Float    @default(3.0)
+  agentPercentage        Float    @default(10.0)
+  landlordPercentage     Float    @default(87.0)
+  paystackSplitGroupCode String?  @unique
+  createdAt              DateTime @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id])
+}
+
+model Payout {
+  id                  Int          @id @default(autoincrement())
+  paymentId           Int?
+  bookingId           Int?
+  recipientCognitoId  String
+  recipientType       String       // "havyn" | "agent" | "landlord"
+  amount              Float
+  feeType             String       // "rent" | "agency" | "legal" | "service" | "cleaning"
+  paystackTransferRef String?      @unique
+  status              PayoutStatus @default(Pending)
+  createdAt           DateTime     @default(now())
+
+  payment Payment? @relation(fields: [paymentId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
+
+  @@index([recipientCognitoId])
+  @@index([status])
+}
+
+model EscrowHold {
+  id               Int          @id @default(autoincrement())
+  leaseId          Int?
+  bookingId        Int?
+  tenantCognitoId  String
+  amount           Float
+  type             EscrowType
+  status           EscrowStatus @default(Held)
+  releasedAmount   Float?
+  deductionAmount  Float?
+  deductionReason  String?
+  releasedAt       DateTime?
+  createdAt        DateTime     @default(now())
+
+  lease   Lease?   @relation(fields: [leaseId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
+
+  @@index([tenantCognitoId])
+  @@index([status])
+}
+
+model MoveInInvoice {
+  id                Int           @id @default(autoincrement())
+  leaseId           Int
+  tenantCognitoId   String
+  rentAmount        Float
+  agencyFee         Float?
+  legalFee          Float?
+  serviceFee        Float?
+  securityDeposit   Float?
+  totalAmount       Float
+  status            InvoiceStatus @default(Pending)
+  paystackReference String?       @unique
+  paidAt            DateTime?
+  createdAt         DateTime      @default(now())
+
   lease Lease @relation(fields: [leaseId], references: [id])
+
+  @@index([tenantCognitoId])
+  @@index([status])
+}
+
+model VerificationAppeal {
+  id           Int          @id @default(autoincrement())
+  cognitoId    String
+  userType     String       // "tenant" | "manager"
+  reason       String
+  documentUrls String[]
+  status       AppealStatus @default(Pending)
+  adminNote    String?
+  reviewedBy   Int?
+  createdAt    DateTime     @default(now())
+  reviewedAt   DateTime?
+
+  @@index([cognitoId])
+  @@index([status])
 }

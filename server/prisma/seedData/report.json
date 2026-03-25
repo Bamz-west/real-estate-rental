@@ -1,0 +1,5 @@
+[
+  {"id":1,"category":"WrongInformation","description":"The listed price does not match what the agent quoted me in person. Listed as ₦250k but agent says ₦350k.","status":"Open","propertyId":6,"reporterUserId":"tnt-cog-010"},
+  {"id":2,"category":"FakeListing","description":"Photos appear to be from a different property. The actual unit looks nothing like the listing.","status":"Investigating","propertyId":10,"reporterUserId":"tnt-cog-011","assignedAdminId":2},
+  {"id":3,"category":"Harassment","description":"The property manager keeps calling me multiple times a day even after I declined.","status":"Resolved","reporterUserId":"tnt-cog-012","reportedUserId":"mgr-cog-004","resolvedAt":"2025-03-10T00:00:00Z","resolution":"Warning issued to the manager. Advised to respect communication boundaries."}
+]

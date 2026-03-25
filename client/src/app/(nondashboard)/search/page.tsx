@@ -6,12 +6,12 @@ import { useSearchParams } from "next/navigation";
 import FiltersBar from "./FiltersBar";
 import FiltersFull from "./FiltersFull";
 import Map from "./Map";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { cleanParams } from "@/lib/utils";
 import { setFilters } from "@/state";
 import Listings from "./Listings";
 
-const SearchPage = () => {
+const SearchPageContent = () => {
     const searchParams = useSearchParams();
     const dispatch = useAppDispatch();
     const isFiltersFullOpen = useAppSelector(
@@ -34,19 +34,19 @@ const SearchPage = () => {
         const cleanedFilters = cleanParams(initialFilters);
         dispatch(setFilters(cleanedFilters));
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
-    
+
 
     return (
-        <div 
-            className="w-full mx-auto px-5 flex flex-col"
+        <div
+            className="w-full mx-auto px-5 flex flex-col overflow-hidden"
             style={{
                 height: `calc(100vh - ${NAVBAR_HEIGHT}px)`
             }}
         >
             <FiltersBar />
 
-            <div className="flex justify-between flex-1 overflow-hidden gap-3 mb-5">
-                <div 
+            <div className="flex justify-between flex-1 min-h-0 gap-3 mb-5">
+                <div
                     className={`h-full overflow-auto transition-all duration-300 ease-in-out ${
                         isFiltersFullOpen
                         ? "w-3/12 opacity-100 visible"
@@ -65,5 +65,11 @@ const SearchPage = () => {
         </div>
     );
 }
+
+const SearchPage = () => (
+    <Suspense>
+        <SearchPageContent />
+    </Suspense>
+);
 
 export default SearchPage;

@@ -1,12 +1,14 @@
 import { Request, Response } from "express";
 import axios from "axios"
-import { Prisma, PrismaClient } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { Location } from "@prisma/client";
 import { wktToGeoJSON } from "@terraformer/wkt";
 import { S3Client } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage"
-
-const prisma = new PrismaClient();
+import { prisma } from "../lib/prisma";
+import { compressPropertyImage } from "../lib/imageCompression";
+import { SUBSCRIPTION_TIERS } from "../lib/subscriptionTiers";
+import { analyzeListingFraud } from "../lib/fraudDetection";
 
 const s3Client = new S3Client({
     region: process.env.AWS_REGION
@@ -27,10 +29,29 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
             amenities,
             availableFrom,
             latitute,
-            longitude
+            longitude,
+            neighborhood,
+            isFurnished,
+            isServiced,
+            listingMode,
+            nightlyPriceMin,
+            nightlyPriceMax,
+            page,
+            limit,
         } = req.query;
 
+        const pageNum = Math.max(1, parseInt(page as string) || 1);
+        const limitNum = Math.min(50, Math.max(1, parseInt(limit as string) || 12));
+        const offset = (pageNum - 1) * limitNum;
+
         let whereConditions: Prisma.Sql[] = [];
+
+        // Only show Live properties in public search (unless fetching favorites)
+        if (!favoriteIds) {
+            whereConditions.push(
+                Prisma.sql`p.status = 'Live'::"ListingStatus"`
+            );
+        }
 
         if (favoriteIds) {
             const favoriteIdsArray = (favoriteIds as string).split(",").map(Number);
@@ -59,7 +80,7 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
         
         if (baths && baths !== "any") {
             whereConditions.push(
-                Prisma.sql`p.beds >= ${Number(baths)}`
+                Prisma.sql`p.baths >= ${Number(baths)}`
             );
         };
         
@@ -77,14 +98,14 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
 
         if (propertyType && propertyType !== "any") {
             whereConditions.push(
-                Prisma.sql`p.propertyType = ${propertyType}::"PropertyType"`
+                Prisma.sql`p."propertyType" = ${propertyType}::"PropertyType"`
             );
         };
-        
+
         if (amenities && amenities !== "any") {
             const amenitiesArray = (amenities as string).split(",");
             whereConditions.push(
-                Prisma.sql`p.amenities @> ${amenitiesArray}` // To check if one of the amenities is in the amenitiesArray
+                Prisma.sql`p."amenities" @> ${amenitiesArray}` // To check if one of the amenities is in the amenitiesArray
             );
         };
 
@@ -97,29 +118,122 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
                 if (!isNaN(date.getTime())) {
                     whereConditions.push(
                         Prisma.sql`EXISTS (
-                            SELECT 1 FROM "Lease" l
-                            WHERE l."propertyId" = p.id
-                            AND l."startDate" <= ${date.toISOString()}
+                            SELECT 1 FROM "Lease" lease
+                            WHERE lease."propertyId" = p.id
+                            AND lease."startDate" <= ${date.toISOString()}
                         )`
                     );
                 }
             }
         };
 
+        if (neighborhood && neighborhood !== "any") {
+            whereConditions.push(
+                Prisma.sql`p."neighborhood" = ${neighborhood as string}`
+            );
+        }
+
+        if (isFurnished && isFurnished !== "any") {
+            whereConditions.push(
+                Prisma.sql`p."isFurnished" = ${isFurnished === "true"}`
+            );
+        }
+
+        if (isServiced && isServiced !== "any") {
+            whereConditions.push(
+                Prisma.sql`p."isServiced" = ${isServiced === "true"}`
+            );
+        }
+
+        if (listingMode && listingMode !== "any") {
+            if (listingMode === "Shortlet") {
+                // Show Shortlet and Both
+                whereConditions.push(
+                    Prisma.sql`p."listingMode" IN ('Shortlet'::"ListingMode", 'Both'::"ListingMode")`
+                );
+            } else if (listingMode === "LongTerm") {
+                // Show LongTerm and Both
+                whereConditions.push(
+                    Prisma.sql`p."listingMode" IN ('LongTerm'::"ListingMode", 'Both'::"ListingMode")`
+                );
+            }
+        }
+
+        if (nightlyPriceMin) {
+            whereConditions.push(
+                Prisma.sql`p."nightlyPrice" >= ${Number(nightlyPriceMin)}`
+            );
+        }
+
+        if (nightlyPriceMax) {
+            whereConditions.push(
+                Prisma.sql`p."nightlyPrice" <= ${Number(nightlyPriceMax)}`
+            );
+        }
+
+        // Location-based filtering with progressive radius
+        let locationCondition: Prisma.Sql | null = null;
         if (latitute && longitude) {
             const lat = parseFloat(latitute as string);
             const lng = parseFloat(longitude as string);
-            const radiusInKilometers = 1000;
-            const degrees = radiusInKilometers / 111; // Converts kilometers to degrees
+            const radiusInKilometers = 25;
+            const degrees = radiusInKilometers / 111;
 
+            locationCondition = Prisma.sql`ST_DWithin(
+                    l.coordinates::geometry,
+                    ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326),
+                    ${degrees}
+                )`;
+            whereConditions.push(locationCondition);
+        }
+
+        const whereClause =
+            whereConditions.length > 0
+                ? Prisma.sql`WHERE ${Prisma.join(whereConditions, " AND ")}`
+                : Prisma.empty;
+
+        // Get total count
+        const countQuery = Prisma.sql`
+            SELECT COUNT(*)::int as total
+            FROM "Property" p
+            JOIN "Location" l ON p."locationId" = l.id
+            ${whereClause}
+        `;
+
+        const countResult = await prisma.$queryRaw<[{ total: number }]>(countQuery);
+        let total = countResult[0]?.total || 0;
+
+        // If no results found with 25km radius, widen to 100km
+        if (total === 0 && locationCondition && latitute && longitude) {
+            const lat = parseFloat(latitute as string);
+            const lng = parseFloat(longitude as string);
+            const widerDegrees = 100 / 111;
+
+            // Replace the location condition with wider radius
+            whereConditions.pop();
             whereConditions.push(
                 Prisma.sql`ST_DWithin(
                     l.coordinates::geometry,
-                    ST_SetSRID(ST_Makepoint(${lng}, ${lat}, 4326)),
-                    ${degrees}
+                    ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326),
+                    ${widerDegrees}
                 )`
             );
+
+            const widerWhereClause = Prisma.sql`WHERE ${Prisma.join(whereConditions, " AND ")}`;
+
+            const widerCount = await prisma.$queryRaw<[{ total: number }]>(Prisma.sql`
+                SELECT COUNT(*)::int as total
+                FROM "Property" p
+                JOIN "Location" l ON p."locationId" = l.id
+                ${widerWhereClause}
+            `);
+            total = widerCount[0]?.total || 0;
         }
+
+        const finalWhereClause =
+            whereConditions.length > 0
+                ? Prisma.sql`WHERE ${Prisma.join(whereConditions, " AND ")}`
+                : Prisma.empty;
 
         const completeQuery = Prisma.sql`
             SELECT
@@ -138,16 +252,25 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
                 ) as location
             FROM "Property" p
             JOIN "Location" l ON p."locationId" = l.id
-            ${
-                whereConditions.length > 0
-                    ? Prisma.sql`WHERE ${Prisma.join(whereConditions, " AND ")}`
-                    : Prisma.empty
-            }
+            ${finalWhereClause}
+            ORDER BY
+                CASE WHEN p."promotedUntil" > NOW() THEN 0 ELSE 1 END,
+                p."postedDate" DESC
+            LIMIT ${limitNum}
+            OFFSET ${offset}
         `;
 
-        const properties = await prisma.$queryRaw(completeQuery); // This is how to execute the prisma query
-        
-        res.json(properties);
+        const properties = await prisma.$queryRaw(completeQuery);
+
+        res.json({
+            properties,
+            pagination: {
+                page: pageNum,
+                limit: limitNum,
+                total,
+                totalPages: Math.ceil(total / limitNum),
+            },
+        });
     } catch (error: any) {
         res.status(500).json({ message: `Error retrieving properties: ${error.message}` });
     }
@@ -162,7 +285,19 @@ export const getProperty = async (req: Request, res: Response): Promise<void> =>
                 id: Number(id)
             },
             include: {
-                location: true
+                location: true,
+                manager: {
+                    select: {
+                        cognitoId: true,
+                        name: true,
+                        email: true,
+                        phoneNumber: true,
+                        profileImageUrl: true,
+                        isVerified: true,
+                        agencyName: true,
+                        agencyLicense: true,
+                    }
+                }
             }
         });
 
@@ -174,9 +309,26 @@ export const getProperty = async (req: Request, res: Response): Promise<void> =>
             const longitude = geoJSON.coordinates[0];
             const latitude = geoJSON.coordinates[1];
 
+            // Compute available units (only Signed/Active leases reserve units)
+            const activeLeaseUnits = await prisma.lease.aggregate({
+                where: { propertyId: property.id, endDate: { gte: new Date() }, leaseStatus: { in: ["Signed", "Active"] } },
+                _sum: { unitsLeased: true },
+            });
+            const activeBookingUnits = await prisma.booking.aggregate({
+                where: {
+                    propertyId: property.id,
+                    status: { in: ["Pending", "Confirmed", "CheckedIn"] },
+                    checkOut: { gt: new Date() },
+                },
+                _sum: { unitsBooked: true },
+            });
+            const occupiedUnits = (activeLeaseUnits._sum.unitsLeased || 0) + (activeBookingUnits._sum.unitsBooked || 0);
+            const availableUnits = Math.max(0, property.totalUnits - occupiedUnits);
+
             const propertyWithCoordinates = {
                 ...property,
-                location: { // We are adding the coordinates to the property becos it is saved in a different format
+                availableUnits,
+                location: {
                     ...property.location,
                     coordinates: {
                         longitude,
@@ -195,15 +347,73 @@ export const getProperty = async (req: Request, res: Response): Promise<void> =>
 export const createProperty = async (req: Request, res: Response): Promise<void> => {
     try {
         const files = req.files as Express.Multer.File[];
-        const { address, city, state, country, postalCode, managerCognitoId, ...propertyData } = req.body;
+        const { address, city, state, country, postalCode, managerCognitoId: bodyManagerId, ...propertyData } = req.body;
+
+        const userRole = req.user!.role;
+        const userCognitoId = req.user!.id;
+
+        // Determine who manages this property
+        // If landlord creates: they are the manager unless they specify one, and they are the owner
+        let managerCognitoId = bodyManagerId || userCognitoId;
+        let landlordCognitoId: string | null = null;
+
+        if (userRole === "landlord") {
+            landlordCognitoId = userCognitoId;
+            // Landlord acts as their own manager — we need a Manager record to exist
+            // If no manager record for this landlord, we skip the subscription check
+            const managerExists = await prisma.manager.findUnique({
+                where: { cognitoId: managerCognitoId },
+            });
+            if (!managerExists) {
+                // Auto-create a shadow manager record for the landlord
+                const landlord = (req as any).landlordProfile || await prisma.landlord.findUnique({ where: { cognitoId: userCognitoId } });
+                await prisma.manager.create({
+                    data: {
+                        cognitoId: userCognitoId,
+                        name: landlord!.name,
+                        email: landlord!.email,
+                        phoneNumber: landlord!.phoneNumber,
+                    },
+                });
+            }
+        }
+
+        // ── Listing limit check ──
+        const activeSubscription = await prisma.subscription.findFirst({
+            where: { managerCognitoId, status: "Active" },
+            orderBy: { startDate: "desc" },
+        });
+
+        const plan = activeSubscription?.plan || "Free";
+        const tierConfig = SUBSCRIPTION_TIERS[plan];
+
+        const currentListingCount = await prisma.property.count({
+            where: {
+                managerCognitoId,
+                status: { notIn: ["Removed"] },
+            },
+        });
+
+        if (currentListingCount >= tierConfig.listingLimit) {
+            res.status(403).json({
+                message: `Your ${plan} plan allows a maximum of ${tierConfig.listingLimit} listings. Please upgrade your subscription.`,
+                code: "LISTING_LIMIT_REACHED",
+                currentCount: currentListingCount,
+                limit: tierConfig.listingLimit,
+                currentPlan: plan,
+            });
+            return;
+        }
 
         const photoUrls = await Promise.all(
             files.map(async (file) => {
+                const compressed = await compressPropertyImage(file.buffer);
+                const baseName = file.originalname.replace(/\.[^.]+$/, "");
                 const uploadParams = {
                     Bucket: process.env.S3_BUCKET_NAME!,
-                    Key: `properties/${Date.now()}-${file.originalname}`, // Name the file will be saved in the S3 bucket
-                    Body: file.buffer,
-                    ContentType: file.mimetype
+                    Key: `properties/${Date.now()}-${baseName}.${compressed.ext}`,
+                    Body: compressed.data,
+                    ContentType: compressed.contentType,
                 };
 
                 const uploadResult = await new Upload({
@@ -215,30 +425,36 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
             })
         );
 
-        // Converting the parameters from req.body gotton from FE into lat & lng
-        const geocodingUrl = `https://nominatim.openstreetmap.org/search?${new URLSearchParams(
-            {
-                street: address,
-                city,
-                country,
-                postalcode: postalCode,
-                format: "json",
-                limit: "1"
-            }
-        ).toString()}`;
+        // Use client-provided lat/lng (from Google Places) or fall back to Nominatim
+        let longitude = 0;
+        let latitude = 0;
 
-        const geocodingResponse = await axios.get(geocodingUrl, {
-            headers: {
-                "User-Agent": "RealEstateRental (fabamiseadeolu@gmail.com"
-            }
-        });
+        if (propertyData.latitude && propertyData.longitude) {
+            latitude = parseFloat(propertyData.latitude);
+            longitude = parseFloat(propertyData.longitude);
+        } else {
+            const geocodingUrl = `https://nominatim.openstreetmap.org/search?${new URLSearchParams(
+                {
+                    street: address,
+                    city,
+                    country,
+                    postalcode: postalCode,
+                    format: "json",
+                    limit: "1"
+                }
+            ).toString()}`;
 
-        const [longitude, latitude] = geocodingResponse.data[0]?.lon && geocodingResponse.data[0]?.lat
-            ? [
-                parseFloat(geocodingResponse.data[0]?.lon),
-                parseFloat(geocodingResponse.data[0]?.lat)
-            ]
-            : [0, 0];
+            const geocodingResponse = await axios.get(geocodingUrl, {
+                headers: {
+                    "User-Agent": "RealEstateRental (fabamiseadeolu@gmail.com)"
+                }
+            });
+
+            if (geocodingResponse.data[0]?.lon && geocodingResponse.data[0]?.lat) {
+                longitude = parseFloat(geocodingResponse.data[0].lon);
+                latitude = parseFloat(geocodingResponse.data[0].lat);
+            }
+        }
 
         // Create Location
         const [location] = await prisma.$queryRaw<Location[]>`
@@ -247,23 +463,59 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
             RETURNING id, address, city, state, country, "postalCode", ST_AsText(coordinates) as coordinates;
         `;
 
-        // Create Property
+        // Verified managers/landlords get auto-approved listings
+        const managerProfile = (req as any).managerProfile;
+        const landlordProfile = (req as any).landlordProfile;
+        const initialStatus = (managerProfile?.isVerified || landlordProfile?.isVerified) ? "Live" : "Draft";
+
+        // Create Property — strip fields that belong to Location or are handled separately
+        const {
+            latitude: _lat, longitude: _lng,
+            address: _addr, city: _city, state: _state, country: _country, postalCode: _zip,
+            managerCognitoId: _mgr,
+            ...cleanPropertyData
+        } = propertyData;
+
         const newProperty = await prisma.property.create({
             data: {
-                ...propertyData,
+                ...cleanPropertyData,
                 photoUrls,
+                status: initialStatus,
+                ...(initialStatus === "Live" && { verifiedAt: new Date() }),
                 locationId: location.id,
                 managerCognitoId,
+                ...(landlordCognitoId && { landlordCognitoId }),
                 amenities: typeof propertyData.amenities === "string" ? propertyData.amenities.split(",") : [],
                 highlights: typeof propertyData.highlights === "string" ? propertyData.highlights.split(",") : [],
                 isPetsAllowed: propertyData.isPetsAllowed === "true",
                 isParkingIncluded: propertyData.isParkingIncluded === "true",
+                isFurnished: propertyData.isFurnished === "true",
+                isServiced: propertyData.isServiced === "true",
                 pricePerMonth: parseFloat(propertyData.pricePerMonth),
+                pricePerAnnum: propertyData.pricePerAnnum ? parseFloat(propertyData.pricePerAnnum) : null,
                 securityDeposit: parseFloat(propertyData.securityDeposit),
                 applicationFee: parseFloat(propertyData.applicationFee),
+                serviceFee: propertyData.serviceFee ? parseFloat(propertyData.serviceFee) : null,
+                agencyFee: propertyData.agencyFee ? parseFloat(propertyData.agencyFee) : null,
+                legalFee: propertyData.legalFee ? parseFloat(propertyData.legalFee) : null,
                 beds: parseInt(propertyData.beds),
                 baths: parseFloat(propertyData.baths),
                 squareFeet: parseInt(propertyData.squareFeet),
+                neighborhood: propertyData.neighborhood || null,
+                videoTourUrl: propertyData.videoTourUrl || null,
+                totalUnits: propertyData.totalUnits ? parseInt(propertyData.totalUnits) : 1,
+                listingMode: propertyData.listingMode || "LongTerm",
+                nightlyPrice: propertyData.nightlyPrice ? parseFloat(propertyData.nightlyPrice) : null,
+                minNights: propertyData.minNights ? parseInt(propertyData.minNights) : 1,
+                maxNights: propertyData.maxNights ? parseInt(propertyData.maxNights) : 30,
+                cleaningFee: propertyData.cleaningFee ? parseFloat(propertyData.cleaningFee) : null,
+                cautionDeposit: propertyData.cautionDeposit ? parseFloat(propertyData.cautionDeposit) : null,
+                instantBook: propertyData.instantBook === "true" || propertyData.instantBook === true,
+                checkInTime: propertyData.checkInTime || null,
+                checkOutTime: propertyData.checkOutTime || null,
+                houseRules: propertyData.houseRules || null,
+                cancellationPolicy: propertyData.cancellationPolicy || null,
+                paymentFrequency: propertyData.paymentFrequency || "Monthly",
             },
             include: {
                 location: true,
@@ -271,8 +523,402 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
             }
         });
 
+        // Run fraud analysis asynchronously (does not block response)
+        analyzeListingFraud({
+            id: newProperty.id,
+            name: newProperty.name,
+            description: newProperty.description,
+            pricePerMonth: newProperty.pricePerMonth,
+            neighborhood: newProperty.neighborhood,
+            propertyType: newProperty.propertyType,
+            beds: newProperty.beds,
+            squareFeet: newProperty.squareFeet,
+            photoUrls: newProperty.photoUrls,
+            managerCognitoId: newProperty.managerCognitoId,
+        }).catch((err) => console.error("[FRAUD] Analysis failed:", err.message));
+
         res.status(201).json(newProperty);
     } catch (error: any) {
         res.status(500).json({ message: `Error creating property: ${error.message}` });
+    }
+}
+
+export const updateProperty = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { id } = req.params;
+        const { address, city, state, country, postalCode, ...propertyData } = req.body;
+
+        const existingProperty = await prisma.property.findUnique({
+            where: { id: Number(id) },
+            include: { location: true }
+        });
+
+        if (!existingProperty) {
+            res.status(404).json({ message: "Property not found" });
+            return;
+        }
+
+        // Verify ownership
+        if (existingProperty.managerCognitoId !== req.user?.id) {
+            res.status(403).json({ message: "You can only edit your own properties" });
+            return;
+        }
+
+        // Update location if address fields provided
+        if (address || city || state || country || postalCode) {
+            await prisma.location.update({
+                where: { id: existingProperty.locationId },
+                data: {
+                    ...(address && { address }),
+                    ...(city && { city }),
+                    ...(state && { state }),
+                    ...(country && { country }),
+                    ...(postalCode && { postalCode }),
+                }
+            });
+        }
+
+        // Build update data, only including fields that were provided
+        const updateData: Record<string, any> = {};
+        if (propertyData.name !== undefined) updateData.name = propertyData.name;
+        if (propertyData.description !== undefined) updateData.description = propertyData.description;
+        if (propertyData.pricePerMonth !== undefined) updateData.pricePerMonth = parseFloat(propertyData.pricePerMonth);
+        if (propertyData.securityDeposit !== undefined) updateData.securityDeposit = parseFloat(propertyData.securityDeposit);
+        if (propertyData.applicationFee !== undefined) updateData.applicationFee = parseFloat(propertyData.applicationFee);
+        if (propertyData.beds !== undefined) updateData.beds = parseInt(propertyData.beds);
+        if (propertyData.baths !== undefined) updateData.baths = parseFloat(propertyData.baths);
+        if (propertyData.squareFeet !== undefined) updateData.squareFeet = parseInt(propertyData.squareFeet);
+        if (propertyData.propertyType !== undefined) updateData.propertyType = propertyData.propertyType;
+        if (propertyData.isPetsAllowed !== undefined) updateData.isPetsAllowed = propertyData.isPetsAllowed === "true" || propertyData.isPetsAllowed === true;
+        if (propertyData.isParkingIncluded !== undefined) updateData.isParkingIncluded = propertyData.isParkingIncluded === "true" || propertyData.isParkingIncluded === true;
+        if (propertyData.amenities !== undefined) {
+            updateData.amenities = typeof propertyData.amenities === "string" ? propertyData.amenities.split(",") : propertyData.amenities;
+        }
+        if (propertyData.highlights !== undefined) {
+            updateData.highlights = typeof propertyData.highlights === "string" ? propertyData.highlights.split(",") : propertyData.highlights;
+        }
+        if (propertyData.neighborhood !== undefined) updateData.neighborhood = propertyData.neighborhood;
+        if (propertyData.isFurnished !== undefined) updateData.isFurnished = propertyData.isFurnished === "true" || propertyData.isFurnished === true;
+        if (propertyData.isServiced !== undefined) updateData.isServiced = propertyData.isServiced === "true" || propertyData.isServiced === true;
+        if (propertyData.pricePerAnnum !== undefined) updateData.pricePerAnnum = propertyData.pricePerAnnum ? parseFloat(propertyData.pricePerAnnum) : null;
+        if (propertyData.serviceFee !== undefined) updateData.serviceFee = propertyData.serviceFee ? parseFloat(propertyData.serviceFee) : null;
+        if (propertyData.agencyFee !== undefined) updateData.agencyFee = propertyData.agencyFee ? parseFloat(propertyData.agencyFee) : null;
+        if (propertyData.legalFee !== undefined) updateData.legalFee = propertyData.legalFee ? parseFloat(propertyData.legalFee) : null;
+        if (propertyData.videoTourUrl !== undefined) updateData.videoTourUrl = propertyData.videoTourUrl || null;
+        if (propertyData.listingMode !== undefined) updateData.listingMode = propertyData.listingMode;
+        if (propertyData.nightlyPrice !== undefined) updateData.nightlyPrice = propertyData.nightlyPrice ? parseFloat(propertyData.nightlyPrice) : null;
+        if (propertyData.minNights !== undefined) updateData.minNights = parseInt(propertyData.minNights);
+        if (propertyData.maxNights !== undefined) updateData.maxNights = parseInt(propertyData.maxNights);
+        if (propertyData.cleaningFee !== undefined) updateData.cleaningFee = propertyData.cleaningFee ? parseFloat(propertyData.cleaningFee) : null;
+        if (propertyData.cautionDeposit !== undefined) updateData.cautionDeposit = propertyData.cautionDeposit ? parseFloat(propertyData.cautionDeposit) : null;
+        if (propertyData.instantBook !== undefined) updateData.instantBook = propertyData.instantBook === "true" || propertyData.instantBook === true;
+        if (propertyData.checkInTime !== undefined) updateData.checkInTime = propertyData.checkInTime || null;
+        if (propertyData.checkOutTime !== undefined) updateData.checkOutTime = propertyData.checkOutTime || null;
+        if (propertyData.houseRules !== undefined) updateData.houseRules = propertyData.houseRules || null;
+        if (propertyData.cancellationPolicy !== undefined) updateData.cancellationPolicy = propertyData.cancellationPolicy || null;
+
+        const updatedProperty = await prisma.property.update({
+            where: { id: Number(id) },
+            data: updateData,
+            include: {
+                location: true,
+                manager: true
+            }
+        });
+
+        res.json(updatedProperty);
+    } catch (error: any) {
+        res.status(500).json({ message: `Error updating property: ${error.message}` });
+    }
+}
+
+export const submitForReview = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { id } = req.params;
+
+        const property = await prisma.property.findUnique({
+            where: { id: Number(id) },
+        });
+
+        if (!property) {
+            res.status(404).json({ message: "Property not found" });
+            return;
+        }
+
+        if (property.managerCognitoId !== req.user?.id) {
+            res.status(403).json({ message: "You can only submit your own properties" });
+            return;
+        }
+
+        if (property.status !== "Draft" && property.status !== "Rejected") {
+            res.status(400).json({ message: `Cannot submit a property with status "${property.status}"` });
+            return;
+        }
+
+        const updated = await prisma.property.update({
+            where: { id: Number(id) },
+            data: { status: "PendingReview" },
+            include: { location: true },
+        });
+
+        res.json(updated);
+    } catch (error: any) {
+        res.status(500).json({ message: `Error submitting for review: ${error.message}` });
+    }
+};
+
+export const uploadDocuments = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { id } = req.params;
+        const files = req.files as Express.Multer.File[];
+
+        const property = await prisma.property.findUnique({
+            where: { id: Number(id) },
+        });
+
+        if (!property) {
+            res.status(404).json({ message: "Property not found" });
+            return;
+        }
+
+        if (property.managerCognitoId !== req.user?.id) {
+            res.status(403).json({ message: "You can only upload documents for your own properties" });
+            return;
+        }
+
+        const documentUrls = await Promise.all(
+            files.map(async (file) => {
+                const uploadParams = {
+                    Bucket: process.env.S3_BUCKET_NAME!,
+                    Key: `documents/${Date.now()}-${file.originalname}`,
+                    Body: file.buffer,
+                    ContentType: file.mimetype,
+                };
+
+                const uploadResult = await new Upload({
+                    client: s3Client,
+                    params: uploadParams,
+                }).done();
+
+                return uploadResult.Location || "";
+            })
+        );
+
+        const updated = await prisma.property.update({
+            where: { id: Number(id) },
+            data: {
+                documentUrls: [...property.documentUrls, ...documentUrls.filter(Boolean)],
+            },
+        });
+
+        res.json(updated);
+    } catch (error: any) {
+        res.status(500).json({ message: `Error uploading documents: ${error.message}` });
+    }
+};
+
+export const deleteProperty = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { id } = req.params;
+
+        const property = await prisma.property.findUnique({
+            where: { id: Number(id) },
+            include: {
+                leases: { where: { endDate: { gte: new Date() } } }
+            }
+        });
+
+        if (!property) {
+            res.status(404).json({ message: "Property not found" });
+            return;
+        }
+
+        // Verify ownership
+        if (property.managerCognitoId !== req.user?.id) {
+            res.status(403).json({ message: "You can only delete your own properties" });
+            return;
+        }
+
+        // Prevent deletion if active leases exist
+        if (property.leases.length > 0) {
+            res.status(400).json({ message: "Cannot delete property with active leases" });
+            return;
+        }
+
+        // Soft delete — set status to Removed
+        await prisma.property.update({
+            where: { id: Number(id) },
+            data: { status: "Removed" }
+        });
+
+        res.json({ message: "Property removed successfully" });
+    } catch (error: any) {
+        res.status(500).json({ message: `Error deleting property: ${error.message}` });
+    }
+}
+
+export const promoteProperty = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { id } = req.params;
+        const { duration } = req.body as { duration: number };
+        const managerCognitoId = req.user?.id;
+
+        if (![7, 14, 30].includes(duration)) {
+            res.status(400).json({ message: "Duration must be 7, 14, or 30 days" });
+            return;
+        }
+
+        const property = await prisma.property.findUnique({
+            where: { id: Number(id) },
+        });
+
+        if (!property) {
+            res.status(404).json({ message: "Property not found" });
+            return;
+        }
+
+        if (property.managerCognitoId !== managerCognitoId) {
+            res.status(403).json({ message: "You can only promote your own properties" });
+            return;
+        }
+
+        if (property.status !== "Live") {
+            res.status(400).json({ message: "Only live listings can be promoted" });
+            return;
+        }
+
+        // Check subscription allocation
+        const subscription = await prisma.subscription.findFirst({
+            where: { managerCognitoId, status: "Active" },
+            orderBy: { startDate: "desc" },
+        });
+
+        const plan = subscription?.plan || "Free";
+        const tierConfig = SUBSCRIPTION_TIERS[plan];
+
+        if (tierConfig.featuredListingsPerMonth === 0) {
+            res.status(403).json({
+                message: "Your plan does not include featured listings. Upgrade to Pro or above.",
+                code: "NO_FEATURED_ACCESS",
+                currentPlan: plan,
+            });
+            return;
+        }
+
+        const used = subscription?.featuredListingsUsed || 0;
+        if (used >= tierConfig.featuredListingsPerMonth) {
+            res.status(403).json({
+                message: `You've used all ${tierConfig.featuredListingsPerMonth} featured listings for this month. Resets on the 1st.`,
+                code: "FEATURED_LIMIT_REACHED",
+                used,
+                limit: tierConfig.featuredListingsPerMonth,
+            });
+            return;
+        }
+
+        // Calculate promotedUntil — extend from existing if still active
+        const now = new Date();
+        const baseDate = property.promotedUntil && property.promotedUntil > now
+            ? property.promotedUntil
+            : now;
+        const promotedUntil = new Date(baseDate.getTime() + duration * 24 * 60 * 60 * 1000);
+
+        const [updatedProperty] = await prisma.$transaction([
+            prisma.property.update({
+                where: { id: Number(id) },
+                data: { promotedUntil },
+                include: { location: true },
+            }),
+            prisma.subscription.update({
+                where: { id: subscription!.id },
+                data: { featuredListingsUsed: used + 1 },
+            }),
+        ]);
+
+        res.json(updatedProperty);
+    } catch (error: any) {
+        res.status(500).json({ message: `Error promoting property: ${error.message}` });
+    }
+}
+
+/**
+ * GET /properties/featured — Public
+ * Returns promoted properties (still active) + top-rated recent listings as fallback.
+ */
+export const getFeaturedProperties = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const limit = Math.min(Number(req.query.limit) || 8, 20);
+
+        // First: promoted properties that are live and still within promotion window
+        const promoted = await prisma.property.findMany({
+            where: {
+                status: "Live",
+                promotedUntil: { gt: new Date() },
+            },
+            include: { location: true },
+            orderBy: { promotedUntil: "desc" },
+            take: limit,
+        });
+
+        // If not enough promoted, fill with top-rated recent listings
+        let featured = promoted;
+        if (featured.length < limit) {
+            const excludeIds = featured.map((p) => p.id);
+            const topRated = await prisma.property.findMany({
+                where: {
+                    status: "Live",
+                    id: { notIn: excludeIds },
+                    numberOfReviews: { gt: 0 },
+                },
+                include: { location: true },
+                orderBy: [
+                    { averageRating: "desc" },
+                    { numberOfReviews: "desc" },
+                ],
+                take: limit - featured.length,
+            });
+            featured = [...featured, ...topRated];
+        }
+
+        // If still not enough, fill with newest listings
+        if (featured.length < limit) {
+            const excludeIds = featured.map((p) => p.id);
+            const newest = await prisma.property.findMany({
+                where: {
+                    status: "Live",
+                    id: { notIn: excludeIds },
+                },
+                include: { location: true },
+                orderBy: { postedDate: "desc" },
+                take: limit - featured.length,
+            });
+            featured = [...featured, ...newest];
+        }
+
+        res.json(featured);
+    } catch (error: any) {
+        res.status(500).json({ message: `Error fetching featured properties: ${error.message}` });
+    }
+}
+
+/**
+ * GET /properties/city-stats — Public
+ * Returns listing counts per city for the Trending Cities section.
+ */
+export const getCityStats = async (_req: Request, res: Response): Promise<void> => {
+    try {
+        const stats: { city: string; count: number }[] = await prisma.$queryRaw`
+            SELECT l."city", COUNT(*)::int AS "count"
+            FROM "Property" p
+            JOIN "Location" l ON p."locationId" = l.id
+            WHERE p.status = 'Live'::"ListingStatus"
+              AND l."city" IS NOT NULL
+            GROUP BY l."city"
+            ORDER BY "count" DESC
+        `;
+
+        res.json(stats);
+    } catch (error: any) {
+        res.status(500).json({ message: `Error fetching city stats: ${error.message}` });
     }
 }

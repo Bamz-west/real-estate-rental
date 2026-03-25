@@ -1,37 +1,42 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AmenityIcons, HighlightIcons } from "@/lib/constants";
-import { formatEnumString } from "@/lib/utils";
+import { AmenityIcons, AmenityLabels, HighlightIcons, HighlightLabels } from "@/lib/constants";
+import { formatEnumString, formatNaira } from "@/lib/utils";
 import { useGetPropertyQuery } from "@/state/api";
-import { HelpCircle } from "lucide-react";
+import { HelpCircle, LucideIcon } from "lucide-react";
 
 const PropertyDetails = ({ propertyId }: PropertyDetailsProps) => {
     const { data: property, isError, isLoading } = useGetPropertyQuery(propertyId);
 
-    if (isLoading) return <>Loading...</>;
+    if (isLoading) return (
+        <div className="flex items-center justify-center py-20">
+            <div className="w-6 h-6 border-2 border-primary-700 border-t-transparent rounded-full animate-spin" />
+        </div>
+    );
 
     if(isError || !property) {
-        return <>Property not Found</>
+        return <div className="text-center py-20 text-muted-foreground">Property not found</div>
     };
 
     return (
-        <div className="mb-6">
+        <div className="space-y-10">
             {/* Amenities */}
             <div>
-                <h2 className="text-xl font-semibold my-3">Property Amenities</h2>
+                <h2 className="text-lg font-semibold text-foreground mb-4">Amenities</h2>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
-                    {property.amenities.map((amenity: AmenityEnum) => {
-                        const Icon = AmenityIcons[amenity as AmenityEnum] || HelpCircle;
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    {property.amenities.map((amenity: string) => {
+                        const Icon: LucideIcon = (AmenityIcons as Record<string, LucideIcon>)[amenity] || HelpCircle;
 
                         return (
                             <div
                                 key={amenity}
-                                className="flex flex-col items-center border rounded-xl py-8 px-4"
+                                className="flex items-center gap-3 p-4 bg-muted rounded-xl"
                             >
-                                <Icon className="w-8 h-8 mb-2 text-gray-700" />
-
-                                <span className="text-sm text-center text-gray-700">
-                                    {formatEnumString(amenity)}
+                                <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center flex-shrink-0">
+                                    <Icon className="w-5 h-5 text-primary-700" />
+                                </div>
+                                <span className="text-sm text-foreground font-medium">
+                                    {AmenityLabels[amenity as keyof typeof AmenityLabels] || formatEnumString(amenity)}
                                 </span>
                             </div>
                         );
@@ -40,93 +45,89 @@ const PropertyDetails = ({ propertyId }: PropertyDetailsProps) => {
             </div>
 
             {/* Highlights */}
-            <div className="mt-12 mb-16">
-                <h3 className="text-xl font-semibold text-primary-800 dark:text-primary-100">
-                    Highlights
-                </h3>
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 mt-4 w-full">
-                    {property.highlights.map((highlight: HighlightEnum) => {
-                        const Icon = HighlightIcons[highlight as HighlightEnum] || HelpCircle;
+            <div>
+                <h2 className="text-lg font-semibold text-foreground mb-4">Highlights</h2>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    {property.highlights.map((highlight: string) => {
+                        const Icon: LucideIcon = (HighlightIcons as Record<string, LucideIcon>)[highlight] || HelpCircle;
 
                         return (
                             <div
                                 key={highlight}
-                                className="flex flex-col items-center border rounded-xl py-8 px-4"
+                                className="flex items-center gap-3 p-4 bg-primary-50 rounded-xl"
                             >
-                                <Icon className="w-8 h-8 mb-2 text-primary-600 dark:text-primary-300" />
-
-                                <span className="text-sm text-center text-primary-600 dark:text-primary-300">
-                                    {formatEnumString(highlight)}
+                                <div className="w-9 h-9 rounded-lg bg-white flex items-center justify-center flex-shrink-0">
+                                    <Icon className="w-5 h-5 text-primary-700" />
+                                </div>
+                                <span className="text-sm text-primary-700 font-medium">
+                                    {HighlightLabels[highlight as keyof typeof HighlightLabels] || formatEnumString(highlight)}
                                 </span>
                             </div>
                         );
                     })}
-                </div>  
+                </div>
             </div>
 
-            {/* Tabs Section */}
+            {/* Fees and Policies */}
             <div>
-                <h3 className="text-xl font-semibold text-primary-800 dark:text-primary-100 mb-5">
-                    Fees and Policies
-                </h3>
-
-                <p className="text-sm text-primary-600 dark:text-primary-300 mt-2">
-                    The fees below are based on community-supplied data and may exclude
-                    additional fees and utilities.
+                <h2 className="text-lg font-semibold text-foreground mb-2">Fees & Policies</h2>
+                <p className="text-sm text-muted-foreground mb-5">
+                    Based on community-supplied data. May exclude additional fees and utilities.
                 </p>
 
-                <Tabs defaultValue="required-fees" className="mt-8">
-                    <TabsList className="grid w-full grid-cols-3">
-                        <TabsTrigger value="required-fees">Required Fees</TabsTrigger>
-
-                        <TabsTrigger value="pets">Pets</TabsTrigger>
-
-                        <TabsTrigger value="parking">Parking</TabsTrigger>
+                <Tabs defaultValue="required-fees">
+                    <TabsList className="grid w-full max-w-md grid-cols-3 rounded-xl bg-muted p-1">
+                        <TabsTrigger value="required-fees" className="rounded-lg text-sm">Fees</TabsTrigger>
+                        <TabsTrigger value="pets" className="rounded-lg text-sm">Pets</TabsTrigger>
+                        <TabsTrigger value="parking" className="rounded-lg text-sm">Parking</TabsTrigger>
                     </TabsList>
 
-                    <TabsContent value="required-fees" className="w-1/3">
-                        <p className="font-semibold mt-5 mb-2">One time move in fees</p>
-
-                        <hr />
-
-                        <div className="flex justify-between py-2 bg-secondary-50">
-                            <span className="text-primary-700 font-medium">
-                                Application Fee
-                            </span>
-
-                            <span className="text-primary-700">
-                                ${property.applicationFee}
-                            </span>
+                    <TabsContent value="required-fees" className="mt-4">
+                        <div className="bg-muted rounded-xl overflow-hidden max-w-md divide-y divide-border/50">
+                            <div className="flex justify-between items-center p-4">
+                                <span className="text-sm text-muted-foreground">Application Fee</span>
+                                <span className="text-sm font-semibold text-foreground">{formatNaira(property.applicationFee)}</span>
+                            </div>
+                            <div className="flex justify-between items-center p-4">
+                                <span className="text-sm text-muted-foreground">Security Deposit</span>
+                                <span className="text-sm font-semibold text-foreground">{formatNaira(property.securityDeposit)}</span>
+                            </div>
+                            {property.serviceFee != null && property.serviceFee > 0 && (
+                                <div className="flex justify-between items-center p-4">
+                                    <span className="text-sm text-muted-foreground">Service Charge</span>
+                                    <span className="text-sm font-semibold text-foreground">{formatNaira(property.serviceFee)}</span>
+                                </div>
+                            )}
+                            {property.agencyFee != null && property.agencyFee > 0 && (
+                                <div className="flex justify-between items-center p-4">
+                                    <span className="text-sm text-muted-foreground">Agency Fee</span>
+                                    <span className="text-sm font-semibold text-foreground">{formatNaira(property.agencyFee)}</span>
+                                </div>
+                            )}
+                            {property.legalFee != null && property.legalFee > 0 && (
+                                <div className="flex justify-between items-center p-4">
+                                    <span className="text-sm text-muted-foreground">Legal / Agreement Fee</span>
+                                    <span className="text-sm font-semibold text-foreground">{formatNaira(property.legalFee)}</span>
+                                </div>
+                            )}
                         </div>
-
-                        <hr />
-
-                        <div className="flex justify-between py-2 bg-secondary-50">
-                            <span className="text-primary-700 font-medium">
-                                Security Deposit
-                            </span>
-
-                            <span className="text-primary-700">
-                                ${property.securityDeposit}
-                            </span>
-                        </div>
-
-                        <hr />
                     </TabsContent>
 
-                    <TabsContent value="pets">
-                        <p className="font-semibold mt-5 mb-2">
-                            Pets are {property.isPetsAllowed ? "allowed" : "not allowed"}
-                        </p>
+                    <TabsContent value="pets" className="mt-4">
+                        <div className="bg-muted rounded-xl p-4 max-w-md">
+                            <p className="text-sm text-foreground">
+                                Pets are <span className="font-semibold">{property.isPetsAllowed ? "allowed" : "not allowed"}</span>
+                            </p>
+                        </div>
                     </TabsContent>
 
-                    <TabsContent value="parking">
-                        <p className="font-semibold mt-5 mb-2">
-                            Parking is{" "}
-                            
-                            {property.isParkingIncluded ? "included" : "not included"}
-                        </p>
+                    <TabsContent value="parking" className="mt-4">
+                        <div className="bg-muted rounded-xl p-4 max-w-md">
+                            <p className="text-sm text-foreground">
+                                Parking is <span className="font-semibold">{property.isParkingIncluded ? "included" : "not included"}</span>
+                            </p>
+                        </div>
                     </TabsContent>
                 </Tabs>
             </div>

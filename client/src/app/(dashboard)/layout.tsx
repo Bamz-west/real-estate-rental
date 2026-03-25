@@ -6,46 +6,121 @@ import Sidebar from "@/components/AppSidebar"
 import { NAVBAR_HEIGHT } from "@/lib/constants";
 import { useGetAuthUserQuery } from "@/state/api";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
+import { connectSocket, disconnectSocket, getSocket } from "@/lib/socket";
+import { toast } from "sonner";
 
 const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
     const { data: authUser, isLoading: authLoading } = useGetAuthUserQuery();
     const router = useRouter();
     const pathname = usePathname();
+    const hasRedirected = useRef(false);
 
-    const [isLoading, setIsLoading] = useState(true);
+    // Connect socket and listen for real-time events
+    useEffect(() => {
+        if (!authUser?.cognitoInfo?.userId) return;
+
+        const socket = connectSocket(authUser.cognitoInfo.userId);
+
+        socket.on("verification_update", (data: { status: string; note?: string }) => {
+            if (data.status === "approved") {
+                toast.success("Your account has been verified!", {
+                    description: "You now have full access to the platform.",
+                    duration: 6000,
+                });
+            } else if (data.status === "rejected") {
+                toast.error("Verification request declined", {
+                    description: data.note || "Please re-upload a valid document.",
+                    duration: 8000,
+                });
+            }
+        });
+
+        socket.on("new_application", (data: { propertyTitle?: string; applicantName?: string }) => {
+            toast.info("New application received", {
+                description: data.propertyTitle
+                    ? `${data.applicantName || "Someone"} applied for ${data.propertyTitle}`
+                    : "You have a new rental application to review.",
+                duration: 5000,
+            });
+        });
+
+        socket.on("application_status", (data: { status: string; propertyTitle?: string }) => {
+            const status = data.status?.toLowerCase();
+            if (status === "approved") {
+                toast.success("Application approved!", {
+                    description: data.propertyTitle ? `Your application for ${data.propertyTitle} was approved.` : "Your rental application was approved.",
+                    duration: 6000,
+                });
+            } else if (status === "denied" || status === "rejected") {
+                toast.error("Application not approved", {
+                    description: data.propertyTitle ? `Your application for ${data.propertyTitle} was not approved.` : "Your rental application was not approved.",
+                    duration: 6000,
+                });
+            }
+        });
+
+        return () => {
+            const s = getSocket();
+            if (s) {
+                s.off("verification_update");
+                s.off("new_application");
+                s.off("application_status");
+            }
+            disconnectSocket();
+        };
+    }, [authUser?.cognitoInfo?.userId]);
 
     useEffect(() => {
-        if (authUser) {
-            const userRole = authUser.userRole?.toLowerCase();
+        if (!authUser || hasRedirected.current) return;
+        const userRole = authUser.userRole?.toLowerCase();
 
-            if (
-                (userRole === "manager" && pathname.startsWith("/tenants")) ||
-                (userRole === "tenant" && pathname.startsWith("/managers"))
-            ) {
-                router.push(
-                    userRole === "manager" ? "/managers/properties" : "/tenants/favorites", { scroll: false }
-                );
-            } else {
-                setIsLoading(false);
-            }
+        const rolePathMap: Record<string, string> = {
+            admin: "/admin",
+            manager: "/managers",
+            landlord: "/landlords",
+            tenant: "/tenants",
+        };
+        const ownPrefix = rolePathMap[userRole || ""] || "/tenants";
+        const otherPrefixes = Object.values(rolePathMap).filter((p) => p !== ownPrefix);
+        const needsRedirect =
+            (userRole === "admin" && !pathname.startsWith("/admin")) ||
+            otherPrefixes.some((p) => pathname.startsWith(p));
+
+        if (needsRedirect) {
+            hasRedirected.current = true;
+            const defaultPath =
+                userRole === "admin" ? "/admin/dashboard" :
+                userRole === "manager" ? "/managers/properties" :
+                userRole === "landlord" ? "/landlords/properties" :
+                "/tenants/favorites";
+            router.replace(defaultPath, { scroll: false });
         }
     }, [authUser, pathname, router]);
 
-    if (authLoading || isLoading) return <>Loading...</>
+    if (authLoading) return (
+        <div className="min-h-screen w-full bg-background flex items-center justify-center">
+            <div className="flex flex-col items-center gap-3">
+                <div className="w-8 h-8 border-[3px] border-primary-200 border-t-primary-700 rounded-full animate-spin" />
+                <p className="text-sm text-muted-foreground font-medium animate-pulse">Loading your dashboard...</p>
+            </div>
+        </div>
+    )
 
     if (!authUser?.userRole) return null;
 
     return (
         <SidebarProvider>
-            <div className="min-h-screen w-full bg-primary-100">
+            <div className="min-h-screen w-full bg-background">
                 <Navbar />
 
-                <div>
-                    <main className="flex">
+                <div style={{ paddingTop: `${NAVBAR_HEIGHT}px` }}>
+                    <main className="flex min-h-[calc(100vh-var(--navbar-h))]"
+                        style={{ "--navbar-h": `${NAVBAR_HEIGHT}px` } as React.CSSProperties}
+                    >
                         <Sidebar userType={authUser?.userRole.toLowerCase()} />
 
-                        <div className="flex-grow transition-all duration-300" style={{ marginTop: `${NAVBAR_HEIGHT}px` }}>
+                        <div className="flex-1 min-w-0">
                             {children}
                         </div>
                     </main>

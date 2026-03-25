@@ -1,0 +1,20 @@
+{
+  "name": "Havyn - Find Your Perfect Rental",
+  "short_name": "Havyn",
+  "description": "Nigeria's trusted rental platform for finding apartments, houses, and shortlets",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1a365d",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/havyn-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "categories": ["lifestyle", "business"],
+  "lang": "en-NG"
+}

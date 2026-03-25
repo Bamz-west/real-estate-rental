@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Havyn — Final Logo Concepts</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: #f4f6f7; color: #1a1a2e; }
+
+  .header { text-align: center; padding: 60px 20px 20px; }
+  .header h1 { font-size: 13px; text-transform: uppercase; letter-spacing: 5px; color: #0F766E; font-weight: 600; }
+  .header p { font-size: 12px; color: #999; margin-top: 6px; }
+
+  .section-label { text-align: center; padding: 40px 20px 20px; }
+  .section-label h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 4px; color: #aaa; font-weight: 600; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 1000px; margin: 0 auto; padding: 0 32px 20px; }
+  .grid.single { grid-template-columns: 1fr; max-width: 500px; }
+  .grid.triple { grid-template-columns: repeat(3, 1fr); }
+  .grid.quad { grid-template-columns: repeat(4, 1fr); max-width: 1100px; }
+
+  .card { background: #fff; border-radius: 20px; padding: 48px 40px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); border: 1px solid #eee; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 200px; }
+  .card.dark { background: #0f172a; border-color: #1e293b; }
+  .card.sm { padding: 32px 24px; min-height: 140px; }
+
+  .card-label { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: #bbb; font-weight: 500; margin-bottom: 28px; }
+  .card.dark .card-label { color: #475569; }
+
+  /* ─── Concept 2: Icon + Wordmark ─── */
+  .c2-wrap { display: flex; align-items: center; gap: 14px; }
+  .c2-icon {
+    width: 46px; height: 46px; border-radius: 13px;
+    background: linear-gradient(145deg, #0F766E, #0d9488);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(15, 118, 110, 0.3);
+  }
+  .c2-text { font-family: 'DM Sans', sans-serif; font-size: 36px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px; }
+  .c2-tag { font-size: 10px; letter-spacing: 3.5px; text-transform: uppercase; color: #94a3b8; margin-top: 10px; font-weight: 500; }
+
+  /* ─── Concept 4: Geometric V-Mark ─── */
+  .c4-wrap { display: flex; align-items: center; gap: 14px; }
+  .c4-text { font-family: 'Inter', sans-serif; font-size: 38px; font-weight: 800; color: #0f172a; letter-spacing: -1.5px; }
+  .c4-tag { font-size: 10px; letter-spacing: 3.5px; text-transform: uppercase; color: #94a3b8; margin-top: 10px; font-weight: 500; }
+
+  /* ─── Hybrid: V-Mark Icon + DM Sans ─── */
+  .ch-wrap { display: flex; align-items: center; gap: 14px; }
+  .ch-icon {
+    width: 46px; height: 46px; border-radius: 13px;
+    background: linear-gradient(145deg, #0F766E, #0d9488);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(15, 118, 110, 0.3);
+  }
+  .ch-text { font-family: 'DM Sans', sans-serif; font-size: 36px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px; }
+  .ch-tag { font-size: 10px; letter-spacing: 3.5px; text-transform: uppercase; color: #94a3b8; margin-top: 10px; font-weight: 500; }
+
+  /* ─── App Icon Variants ─── */
+  .app-icon {
+    width: 80px; height: 80px; border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
+  }
+  .app-icon.teal { background: linear-gradient(145deg, #0F766E, #0d9488); }
+  .app-icon.dark-bg { background: #0f172a; }
+  .app-icon.white-bg { background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .icon-label { font-size: 10px; color: #999; margin-top: 10px; letter-spacing: 1px; }
+
+  /* ─── Favicon ─── */
+  .favicon { width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+
+  .footer { text-align: center; padding: 40px 20px 60px; color: #bbb; font-size: 11px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Havyn &mdash; Refined Logo Concepts</h1>
+  <p>Tagline: Safe. Verified. Home.</p>
+</div>
+
+<!-- ═══════════════════ CONCEPT 2 REFINED ═══════════════════ -->
+<div class="section-label"><h2>Concept 2 &mdash; Icon + Wordmark (Refined)</h2></div>
+<div class="grid">
+  <div class="card">
+    <div class="card-label">Light</div>
+    <div class="c2-wrap">
+      <div class="c2-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M12 4L3 12h3v7a1 1 0 001 1h10a1 1 0 001-1v-7h3L12 4z" fill="white" opacity="0.95"/>
+          <rect x="10" y="14" width="4" height="6" rx="0.5" fill="#0F766E"/>
+        </svg>
+      </div>
+      <div class="c2-text">havyn</div>
+    </div>
+    <div class="c2-tag">Safe. Verified. Home.</div>
+  </div>
+  <div class="card dark">
+    <div class="card-label">Dark</div>
+    <div class="c2-wrap">
+      <div class="c2-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M12 4L3 12h3v7a1 1 0 001 1h10a1 1 0 001-1v-7h3L12 4z" fill="white" opacity="0.95"/>
+          <rect x="10" y="14" width="4" height="6" rx="0.5" fill="#0F766E"/>
+        </svg>
+      </div>
+      <div class="c2-text" style="color:#f1f5f9;">havyn</div>
+    </div>
+    <div class="c2-tag" style="color:#475569;">Safe. Verified. Home.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ CONCEPT 4 REFINED ═══════════════════ -->
+<div class="section-label"><h2>Concept 4 &mdash; Geometric V-Mark (Refined)</h2></div>
+<div class="grid">
+  <div class="card">
+    <div class="card-label">Light</div>
+    <div class="c4-wrap">
+      <svg width="42" height="38" viewBox="0 0 42 38" fill="none">
+        <path d="M21 3L4 18h5v16a2 2 0 002 2h20a2 2 0 002-2V18h5L21 3z" fill="#0F766E"/>
+        <rect x="17" y="22" width="8" height="14" rx="1.5" fill="white"/>
+      </svg>
+      <div class="c4-text">havyn</div>
+    </div>
+    <div class="c4-tag">Safe. Verified. Home.</div>
+  </div>
+  <div class="card dark">
+    <div class="card-label">Dark</div>
+    <div class="c4-wrap">
+      <svg width="42" height="38" viewBox="0 0 42 38" fill="none">
+        <path d="M21 3L4 18h5v16a2 2 0 002 2h20a2 2 0 002-2V18h5L21 3z" fill="#14b8a6"/>
+        <rect x="17" y="22" width="8" height="14" rx="1.5" fill="#0f172a"/>
+      </svg>
+      <div class="c4-text" style="color:#f1f5f9;">havyn</div>
+    </div>
+    <div class="c4-tag" style="color:#475569;">Safe. Verified. Home.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ HYBRID CONCEPT ═══════════════════ -->
+<div class="section-label"><h2>Hybrid &mdash; Concept 4 Icon in Concept 2 Style</h2></div>
+<div class="grid">
+  <div class="card">
+    <div class="card-label">Light</div>
+    <div class="ch-wrap">
+      <div class="ch-icon">
+        <svg width="24" height="22" viewBox="0 0 42 38" fill="none">
+          <path d="M21 3L4 18h5v16a2 2 0 002 2h20a2 2 0 002-2V18h5L21 3z" fill="white" opacity="0.95"/>
+          <rect x="17" y="22" width="8" height="14" rx="1.5" fill="#0F766E"/>
+        </svg>
+      </div>
+      <div class="ch-text">havyn</div>
+    </div>
+    <div class="ch-tag">Safe. Verified. Home.</div>
+  </div>
+  <div class="card dark">
+    <div class="card-label">Dark</div>
+    <div class="ch-wrap">
+      <div class="ch-icon" style="background: linear-gradient(145deg, #0d9488, #14b8a6);">
+        <svg width="24" height="22" viewBox="0 0 42 38" fill="none">
+          <path d="M21 3L4 18h5v16a2 2 0 002 2h20a2 2 0 002-2V18h5L21 3z" fill="white" opacity="0.95"/>
+          <rect x="17" y="22" width="8" height="14" rx="1.5" fill="#0d9488"/>
+        </svg>
+      </div>
+      <div class="ch-text" style="color:#f1f5f9;">havyn</div>
+    </div>
+    <div class="ch-tag" style="color:#475569;">Safe. Verified. Home.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ APP ICON VARIANTS ═══════════════════ -->
+<div class="section-label"><h2>App Icon Variants</h2></div>
+<div class="grid quad">
+  <!-- Teal with white house -->
+  <div class="card sm">
+    <div class="app-icon teal">
+      <svg width="40" height="36" viewBox="0 0 42 38" fill="none">
+        <path d="M21 3L4 18h5v16a2 2 0 002 2h20a2 2 0 002-2V18h5L21 3z" fill="white" opacity="0.95"/>
+        <rect x="17" y="22" width="8" height="14" rx="1.5" fill="#0F766E"/>
+      </svg>
+    </div>
+    <div class="icon-label">Primary</div>
+  </div>
+  <!-- Dark with teal house -->
+  <div class="card sm">
+    <div class="app-icon dark-bg">
+      <svg width="40" height="36" viewBox="0 0 42 38" fill="none">
+        <path d="M21 3L4 18h5v16a2 2 0 002 2h20a2 2 0 002-2V18h5L21 3z" fill="#14b8a6"/>
+        <rect x="17" y="22" width="8" height="14" rx="1.5" fill="#0f172a"/>
+      </svg>
+    </div>
+    <div class="icon-label">Dark</div>
+  </div>
+  <!-- White with teal house -->
+  <div class="card sm">
+    <div class="app-icon white-bg">
+      <svg width="40" height="36" viewBox="0 0 42 38" fill="none">
+        <path d="M21 3L4 18h5v16a2 2 0 002 2h20a2 2 0 002-2V18h5L21 3z" fill="#0F766E"/>
+        <rect x="17" y="22" width="8" height="14" rx="1.5" fill="white"/>
+      </svg>
+    </div>
+    <div class="icon-label">Light</div>
+  </div>
+  <!-- Monochrome -->
+  <div class="card sm">
+    <div class="app-icon" style="background:#0f172a;">
+      <svg width="40" height="36" viewBox="0 0 42 38" fill="none">
+        <path d="M21 3L4 18h5v16a2 2 0 002 2h20a2 2 0 002-2V18h5L21 3z" fill="white" opacity="0.9"/>
+        <rect x="17" y="22" width="8" height="14" rx="1.5" fill="#0f172a"/>
+      </svg>
+    </div>
+    <div class="icon-label">Mono</div>
+  </div>
+</div>
+
+<!-- ═══════════════════ USAGE EXAMPLES ═══════════════════ -->
+<div class="section-label"><h2>Navbar Preview</h2></div>
+<div class="grid">
+  <!-- Light Navbar -->
+  <div class="card" style="padding: 0; overflow: hidden;">
+    <div style="width: 100%; height: 56px; background: #fff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; padding: 0 20px; gap: 10px;">
+      <div style="width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(145deg, #0F766E, #0d9488); display: flex; align-items: center; justify-content: center;">
+        <svg width="16" height="15" viewBox="0 0 42 38" fill="none">
+          <path d="M21 3L4 18h5v16a2 2 0 002 2h20a2 2 0 002-2V18h5L21 3z" fill="white" opacity="0.95"/>
+          <rect x="17" y="22" width="8" height="14" rx="1.5" fill="#0F766E"/>
+        </svg>
+      </div>
+      <span style="font-family: 'DM Sans', sans-serif; font-size: 20px; font-weight: 700; color: #0f172a;">havyn</span>
+      <div style="flex: 1;"></div>
+      <span style="font-size: 13px; color: #64748b;">Search</span>
+      <span style="font-size: 13px; color: #64748b; margin-left: 16px;">Neighborhoods</span>
+      <span style="font-size: 13px; color: #64748b; margin-left: 16px;">Agents</span>
+      <div style="margin-left: 16px; padding: 6px 16px; background: #0F766E; color: white; font-size: 12px; font-weight: 600; border-radius: 8px;">Sign In</div>
+    </div>
+  </div>
+  <!-- Dark Navbar -->
+  <div class="card dark" style="padding: 0; overflow: hidden;">
+    <div style="width: 100%; height: 56px; background: #0f172a; border-bottom: 1px solid #1e293b; display: flex; align-items: center; padding: 0 20px; gap: 10px;">
+      <div style="width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(145deg, #0d9488, #14b8a6); display: flex; align-items: center; justify-content: center;">
+        <svg width="16" height="15" viewBox="0 0 42 38" fill="none">
+          <path d="M21 3L4 18h5v16a2 2 0 002 2h20a2 2 0 002-2V18h5L21 3z" fill="white" opacity="0.95"/>
+          <rect x="17" y="22" width="8" height="14" rx="1.5" fill="#0d9488"/>
+        </svg>
+      </div>
+      <span style="font-family: 'DM Sans', sans-serif; font-size: 20px; font-weight: 700; color: #f1f5f9;">havyn</span>
+      <div style="flex: 1;"></div>
+      <span style="font-size: 13px; color: #94a3b8;">Search</span>
+      <span style="font-size: 13px; color: #94a3b8; margin-left: 16px;">Neighborhoods</span>
+      <span style="font-size: 13px; color: #94a3b8; margin-left: 16px;">Agents</span>
+      <div style="margin-left: 16px; padding: 6px 16px; background: #0d9488; color: white; font-size: 12px; font-weight: 600; border-radius: 8px;">Sign In</div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <p>Font: DM Sans 700 &bull; Icon: Teal gradient rounded square &bull; Tagline: <strong style="color:#0F766E;">Safe. Verified. Home.</strong></p>
+  <p style="margin-top: 4px;">Primary: #0F766E &bull; Dark accent: #14b8a6 &bull; Dark bg: #0f172a</p>
+</div>
+
+</body>
+</html>

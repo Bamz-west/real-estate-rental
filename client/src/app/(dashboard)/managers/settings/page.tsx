@@ -5,15 +5,25 @@ import { useGetAuthUserQuery, useUpdateManagerSettingsMutation } from "@/state/a
 
 const ManagerSettings = () => {
     const { data: authUser, isLoading } = useGetAuthUserQuery();
-    // Mutation calls use []
     const [updateManager] = useUpdateManagerSettingsMutation();
 
-    if (isLoading) return <>Loading...</>
+    if (isLoading) return (
+        <div className="flex items-center justify-center h-full py-20">
+            <div className="flex flex-col items-center gap-3">
+                <div className="w-7 h-7 border-[3px] border-primary-200 border-t-primary-700 rounded-full animate-spin" />
+                <p className="text-sm text-muted-foreground">Loading settings...</p>
+            </div>
+        </div>
+    );
 
     const initialData = {
         name: authUser?.userInfo.name,
         email: authUser?.userInfo.email,
         phoneNumber: authUser?.userInfo.phoneNumber,
+        agencyName: authUser?.userInfo.agencyName || "",
+        agencyLicense: authUser?.userInfo.agencyLicense || "",
+        verificationStatus: (authUser?.userInfo as any)?.verificationStatus || null,
+        verificationNote: (authUser?.userInfo as any)?.verificationNote || null,
     };
 
     const handleSubmit = async (data: typeof initialData) => {
@@ -22,12 +32,15 @@ const ManagerSettings = () => {
             ...data
         });
     }
-    
+
     return (
         <SettingsForm
             initialData={initialData}
             onSubmit={handleSubmit}
             userType="manager"
+            cognitoId={authUser?.cognitoInfo.userId}
+            profileImageUrl={authUser?.userInfo.profileImageUrl}
+            verificationTier={(authUser?.userInfo as any)?.verificationTier}
         />
     );
 }

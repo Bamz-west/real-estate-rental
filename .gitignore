@@ -22,3 +22,11 @@ client/.env
 server/.env
 client/.next/
 node_modules
+
+.claude
+
+ANALYSIS_REPORT.md
+PRODUCT_BUILD.md
+UPDATE_PRODUCT_BUILD.md
+PAYMENT_FLOW.md
+DEPLOYMENT.md

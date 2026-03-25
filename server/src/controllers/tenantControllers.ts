@@ -1,8 +1,14 @@
 import { Request, Response } from "express";
-import { PrismaClient } from "@prisma/client";
 import { wktToGeoJSON } from "@terraformer/wkt";
+import { S3Client } from "@aws-sdk/client-s3";
+import { Upload } from "@aws-sdk/lib-storage";
+import { prisma } from "../lib/prisma";
+import { getTenantVerificationTier } from "../lib/profileCompleteness";
+import { compressProfileImage } from "../lib/imageCompression";
 
-const prisma = new PrismaClient();
+const s3Client = new S3Client({
+  region: process.env.AWS_REGION,
+});
 
 export const getTenant = async (req: Request, res: Response): Promise<void> => {
 
@@ -17,7 +23,10 @@ export const getTenant = async (req: Request, res: Response): Promise<void> => {
         });
 
         if (tenant) {
-            res.json(tenant);
+            res.json({
+                ...tenant,
+                verificationTier: getTenantVerificationTier(tenant),
+            });
         } else {
             res.status(404).json({ message: "Tenant not found" });
         }
@@ -59,7 +68,7 @@ export const createTenant = async (req: Request, res: Response): Promise<void> =
 
 export const updateTenant = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { name, email, phoneNumber } = req.body;
+        const { name, email, phoneNumber, profileImageUrl, currentAddress } = req.body;
         const { cognitoId } = req.params;
 
         // Update tenant
@@ -68,7 +77,9 @@ export const updateTenant = async (req: Request, res: Response): Promise<void> =
             data: {
                 name,
                 email,
-                phoneNumber
+                phoneNumber,
+                profileImageUrl,
+                currentAddress,
             }
         });
 
@@ -158,12 +169,95 @@ export const addFavoriteProperty = async (req: Request, res: Response): Promise<
 
             res.json(updatedTenant);
         } else {
-            res.status(409).json({ message: "Property alraedy added as favorite" });
+            res.status(409).json({ message: "Property already added as favorite" });
         }
     } catch (error: any) {
         res.status(500).json({ message: `Error adding favorite property: ${error.message}` });
     }
 }
+export const uploadProfileImage = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { cognitoId } = req.params;
+        const file = req.file;
+
+        if (!file) {
+            res.status(400).json({ message: "No image file provided" });
+            return;
+        }
+
+        const compressed = await compressProfileImage(file.buffer);
+        const uploadParams = {
+            Bucket: process.env.S3_BUCKET_NAME!,
+            Key: `profiles/tenants/${cognitoId}-${Date.now()}.${compressed.ext}`,
+            Body: compressed.data,
+            ContentType: compressed.contentType,
+        };
+
+        const uploadResult = await new Upload({
+            client: s3Client,
+            params: uploadParams,
+        }).done();
+
+        const profileImageUrl = uploadResult.Location;
+
+        const updatedTenant = await prisma.tenant.update({
+            where: { cognitoId },
+            data: { profileImageUrl },
+        });
+
+        res.json(updatedTenant);
+    } catch (error: any) {
+        res.status(500).json({ message: `Error uploading profile image: ${error.message}` });
+    }
+};
+
+export const submitVerificationDoc = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { cognitoId } = req.params;
+        const file = req.file;
+
+        if (!file) {
+            res.status(400).json({ message: "No document file provided" });
+            return;
+        }
+
+        const tenant = await prisma.tenant.findUnique({ where: { cognitoId } });
+        if (!tenant) {
+            res.status(404).json({ message: "Tenant not found" });
+            return;
+        }
+
+        if (tenant.verificationStatus === "pending") {
+            res.status(400).json({ message: "You already have a pending verification request" });
+            return;
+        }
+
+        const uploadParams = {
+            Bucket: process.env.S3_BUCKET_NAME!,
+            Key: `verification/tenants/${cognitoId}-${Date.now()}-${file.originalname}`,
+            Body: file.buffer,
+            ContentType: file.mimetype,
+        };
+
+        const uploadResult = await new Upload({
+            client: s3Client,
+            params: uploadParams,
+        }).done();
+
+        const updated = await prisma.tenant.update({
+            where: { cognitoId },
+            data: {
+                verificationDocUrl: uploadResult.Location,
+                verificationStatus: "pending",
+            },
+        });
+
+        res.json({ ...updated, verificationTier: getTenantVerificationTier(updated) });
+    } catch (error: any) {
+        res.status(500).json({ message: `Error submitting verification: ${error.message}` });
+    }
+};
+
 export const removeFavoriteProperty = async (req: Request, res: Response): Promise<void> => {
     try {
         const { cognitoId, propertyId } = req.params;

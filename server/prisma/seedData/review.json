@@ -1,0 +1,12 @@
+[
+  {"id":1,"rating":5,"comment":"Excellent apartment! The lagoon view is breathtaking and the facilities are top-notch.","propertyId":1,"tenantCognitoId":"tnt-cog-001","createdAt":"2025-02-01T00:00:00Z"},
+  {"id":2,"rating":4,"comment":"Beautiful duplex, very spacious. The generator can be noisy at night though.","propertyId":2,"tenantCognitoId":"tnt-cog-002","createdAt":"2025-03-01T00:00:00Z"},
+  {"id":3,"rating":4,"comment":"Good location on VI, walkable to most places. Serviced well.","propertyId":3,"tenantCognitoId":"tnt-cog-001","createdAt":"2025-02-15T00:00:00Z"},
+  {"id":4,"rating":5,"comment":"Best value for money in Lekki. Clean and well-maintained.","propertyId":4,"tenantCognitoId":"tnt-cog-003","createdAt":"2025-03-10T00:00:00Z"},
+  {"id":5,"rating":5,"comment":"The compound is huge, kids love it. Very family-friendly neighborhood.","propertyId":5,"tenantCognitoId":"tnt-cog-004","createdAt":"2025-03-05T00:00:00Z"},
+  {"id":6,"rating":3,"comment":"Affordable but the water supply could be more consistent.","propertyId":6,"tenantCognitoId":"tnt-cog-005","createdAt":"2025-02-20T00:00:00Z"},
+  {"id":7,"rating":5,"comment":"Brand new finishes, love the modern design. Very quiet estate.","propertyId":7,"tenantCognitoId":"tnt-cog-006","createdAt":"2025-03-15T00:00:00Z"},
+  {"id":8,"rating":5,"comment":"Luxury living at its finest. The pool and gym are amazing.","propertyId":8,"tenantCognitoId":"tnt-cog-007","createdAt":"2025-02-10T00:00:00Z"},
+  {"id":9,"rating":5,"comment":"Nothing compares to waking up to the lagoon view. Worth every naira.","propertyId":9,"tenantCognitoId":"tnt-cog-008","createdAt":"2025-03-01T00:00:00Z"},
+  {"id":10,"rating":3,"comment":"Decent for the price. Roommate situation can be hit or miss.","propertyId":10,"tenantCognitoId":"tnt-cog-009","createdAt":"2025-03-12T00:00:00Z"}
+]
