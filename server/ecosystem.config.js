@@ -6,7 +6,7 @@ module.exports = {
             instances: 1,
             env: {
                 NODE_ENV: "production",
-                PORT: 3001,
+                PORT: 80,
             },
             env_file: ".env.production",
             max_memory_restart: "500M",
@@ -18,7 +18,7 @@ module.exports = {
             instances: 1,
             env: {
                 NODE_ENV: "development",
-                PORT: 3002,
+                PORT: 80,
             },
             env_file: ".env.development",
             max_memory_restart: "300M",
