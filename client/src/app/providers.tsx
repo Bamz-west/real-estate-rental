@@ -1,6 +1,5 @@
 "use client";
 
-import { Suspense } from "react";
 import StoreProvider from "@/state/redux";
 import { Authenticator } from "@aws-amplify/ui-react";
 import Auth from "./(auth)/authProvider";
@@ -15,13 +14,11 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
         <StoreProvider>
             <ThemeProvider>
                 <PostHogProvider>
-                    <Suspense fallback={null}>
-                        <Authenticator.Provider>
-                            <Auth>
-                                {children}
-                            </Auth>
-                        </Authenticator.Provider>
-                    </Suspense>
+                    <Authenticator.Provider>
+                        <Auth>
+                            {children}
+                        </Auth>
+                    </Authenticator.Provider>
                 </PostHogProvider>
             </ThemeProvider>
         </StoreProvider>
