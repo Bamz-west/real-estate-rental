@@ -7,6 +7,7 @@ import { S3Client } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage"
 import { prisma } from "../lib/prisma";
 import { compressPropertyImage } from "../lib/imageCompression";
+import { cached, invalidateCache } from "../lib/cache";
 import { SUBSCRIPTION_TIERS } from "../lib/subscriptionTiers";
 import { analyzeListingFraud } from "../lib/fraudDetection";
 
@@ -279,37 +280,38 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
 export const getProperty = async (req: Request, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
-        
-        const property = await prisma.property.findUnique({
-            where: {
-                id: Number(id)
-            },
-            include: {
-                location: true,
-                manager: {
-                    select: {
-                        cognitoId: true,
-                        name: true,
-                        email: true,
-                        phoneNumber: true,
-                        profileImageUrl: true,
-                        isVerified: true,
-                        agencyName: true,
-                        agencyLicense: true,
+        const cacheKey = `property:${id}`;
+
+        const result = await cached(cacheKey, 300, async () => {
+            const property = await prisma.property.findUnique({
+                where: {
+                    id: Number(id)
+                },
+                include: {
+                    location: true,
+                    manager: {
+                        select: {
+                            cognitoId: true,
+                            name: true,
+                            email: true,
+                            phoneNumber: true,
+                            profileImageUrl: true,
+                            isVerified: true,
+                            agencyName: true,
+                            agencyLicense: true,
+                        }
                     }
                 }
-            }
-        });
+            });
 
-        if (property) {
+            if (!property) return null;
+
             const coordinates: { coordinates: string }[] = await prisma.$queryRaw`SELECT ST_asText(coordinates) as coordinates from "Location" where id = ${property.location.id}`;
 
-            // Changing the format of the coordinates
             const geoJSON: any = wktToGeoJSON(coordinates[0]?.coordinates || "");
             const longitude = geoJSON.coordinates[0];
             const latitude = geoJSON.coordinates[1];
 
-            // Compute available units (only Signed/Active leases reserve units)
             const activeLeaseUnits = await prisma.lease.aggregate({
                 where: { propertyId: property.id, endDate: { gte: new Date() }, leaseStatus: { in: ["Signed", "Active"] } },
                 _sum: { unitsLeased: true },
@@ -325,19 +327,18 @@ export const getProperty = async (req: Request, res: Response): Promise<void> =>
             const occupiedUnits = (activeLeaseUnits._sum.unitsLeased || 0) + (activeBookingUnits._sum.unitsBooked || 0);
             const availableUnits = Math.max(0, property.totalUnits - occupiedUnits);
 
-            const propertyWithCoordinates = {
+            return {
                 ...property,
                 availableUnits,
                 location: {
                     ...property.location,
-                    coordinates: {
-                        longitude,
-                        latitude
-                    }
+                    coordinates: { longitude, latitude }
                 }
-            }
+            };
+        });
 
-            res.json(propertyWithCoordinates);
+        if (result) {
+            res.json(result);
         }
     } catch (error: any) {
         res.status(500).json({ message: `Error retrieving property: ${error.message}` });
@@ -523,6 +524,10 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
             }
         });
 
+        // Invalidate caches affected by new property
+        invalidateCache("featured:");
+        invalidateCache("city-stats");
+
         // Run fraud analysis asynchronously (does not block response)
         analyzeListingFraud({
             id: newProperty.id,
@@ -625,6 +630,9 @@ export const updateProperty = async (req: Request, res: Response): Promise<void>
                 manager: true
             }
         });
+
+        invalidateCache(`property:${id}`);
+        invalidateCache("featured:");
 
         res.json(updatedProperty);
     } catch (error: any) {
@@ -751,6 +759,10 @@ export const deleteProperty = async (req: Request, res: Response): Promise<void>
             data: { status: "Removed" }
         });
 
+        invalidateCache(`property:${id}`);
+        invalidateCache("featured:");
+        invalidateCache("city-stats");
+
         res.json({ message: "Property removed successfully" });
     } catch (error: any) {
         res.status(500).json({ message: `Error deleting property: ${error.message}` });
@@ -835,6 +847,9 @@ export const promoteProperty = async (req: Request, res: Response): Promise<void
             }),
         ]);
 
+        invalidateCache(`property:${id}`);
+        invalidateCache("featured:");
+
         res.json(updatedProperty);
     } catch (error: any) {
         res.status(500).json({ message: `Error promoting property: ${error.message}` });
@@ -848,52 +863,54 @@ export const promoteProperty = async (req: Request, res: Response): Promise<void
 export const getFeaturedProperties = async (req: Request, res: Response): Promise<void> => {
     try {
         const limit = Math.min(Number(req.query.limit) || 8, 20);
+        const cacheKey = `featured:${limit}`;
 
-        // First: promoted properties that are live and still within promotion window
-        const promoted = await prisma.property.findMany({
-            where: {
-                status: "Live",
-                promotedUntil: { gt: new Date() },
-            },
-            include: { location: true },
-            orderBy: { promotedUntil: "desc" },
-            take: limit,
+        const featured = await cached(cacheKey, 120, async () => {
+            const promoted = await prisma.property.findMany({
+                where: {
+                    status: "Live",
+                    promotedUntil: { gt: new Date() },
+                },
+                include: { location: true },
+                orderBy: { promotedUntil: "desc" },
+                take: limit,
+            });
+
+            let results = promoted;
+            if (results.length < limit) {
+                const excludeIds = results.map((p) => p.id);
+                const topRated = await prisma.property.findMany({
+                    where: {
+                        status: "Live",
+                        id: { notIn: excludeIds },
+                        numberOfReviews: { gt: 0 },
+                    },
+                    include: { location: true },
+                    orderBy: [
+                        { averageRating: "desc" },
+                        { numberOfReviews: "desc" },
+                    ],
+                    take: limit - results.length,
+                });
+                results = [...results, ...topRated];
+            }
+
+            if (results.length < limit) {
+                const excludeIds = results.map((p) => p.id);
+                const newest = await prisma.property.findMany({
+                    where: {
+                        status: "Live",
+                        id: { notIn: excludeIds },
+                    },
+                    include: { location: true },
+                    orderBy: { postedDate: "desc" },
+                    take: limit - results.length,
+                });
+                results = [...results, ...newest];
+            }
+
+            return results;
         });
-
-        // If not enough promoted, fill with top-rated recent listings
-        let featured = promoted;
-        if (featured.length < limit) {
-            const excludeIds = featured.map((p) => p.id);
-            const topRated = await prisma.property.findMany({
-                where: {
-                    status: "Live",
-                    id: { notIn: excludeIds },
-                    numberOfReviews: { gt: 0 },
-                },
-                include: { location: true },
-                orderBy: [
-                    { averageRating: "desc" },
-                    { numberOfReviews: "desc" },
-                ],
-                take: limit - featured.length,
-            });
-            featured = [...featured, ...topRated];
-        }
-
-        // If still not enough, fill with newest listings
-        if (featured.length < limit) {
-            const excludeIds = featured.map((p) => p.id);
-            const newest = await prisma.property.findMany({
-                where: {
-                    status: "Live",
-                    id: { notIn: excludeIds },
-                },
-                include: { location: true },
-                orderBy: { postedDate: "desc" },
-                take: limit - featured.length,
-            });
-            featured = [...featured, ...newest];
-        }
 
         res.json(featured);
     } catch (error: any) {
@@ -907,15 +924,18 @@ export const getFeaturedProperties = async (req: Request, res: Response): Promis
  */
 export const getCityStats = async (_req: Request, res: Response): Promise<void> => {
     try {
-        const stats: { city: string; count: number }[] = await prisma.$queryRaw`
-            SELECT l."city", COUNT(*)::int AS "count"
-            FROM "Property" p
-            JOIN "Location" l ON p."locationId" = l.id
-            WHERE p.status = 'Live'::"ListingStatus"
-              AND l."city" IS NOT NULL
-            GROUP BY l."city"
-            ORDER BY "count" DESC
-        `;
+        const stats = await cached("city-stats", 600, async () => {
+            const result: { city: string; count: number }[] = await prisma.$queryRaw`
+                SELECT l."city", COUNT(*)::int AS "count"
+                FROM "Property" p
+                JOIN "Location" l ON p."locationId" = l.id
+                WHERE p.status = 'Live'::"ListingStatus"
+                  AND l."city" IS NOT NULL
+                GROUP BY l."city"
+                ORDER BY "count" DESC
+            `;
+            return result;
+        });
 
         res.json(stats);
     } catch (error: any) {

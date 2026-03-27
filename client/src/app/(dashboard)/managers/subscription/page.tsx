@@ -5,7 +5,7 @@ import { Check, Crown, Building, Zap, Shield, AlertTriangle } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { cn, formatNaira } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 const TIERS = [
@@ -292,4 +292,10 @@ const SubscriptionPage = () => {
   );
 };
 
-export default SubscriptionPage;
+export default function SubscriptionPageWrapper() {
+  return (
+    <Suspense fallback={null}>
+      <SubscriptionPage />
+    </Suspense>
+  );
+}
