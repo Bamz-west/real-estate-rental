@@ -47,7 +47,7 @@ const AdminListings = () => {
   const totalPages = data?.totalPages ?? 1;
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Listing Management</h1>
         <p className="text-muted-foreground text-sm mt-1">Review, approve, and moderate property listings</p>
@@ -81,10 +81,10 @@ const AdminListings = () => {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border/50">
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Property</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Manager</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Price</th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Property</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Manager</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Price</th>
+                  <th className="px-3 sm:px-6 py-3 sm:py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
                   <th className="px-6 py-4 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
@@ -99,7 +99,7 @@ const AdminListings = () => {
                       transition={{ delay: i * 0.03 }}
                       className="hover:bg-muted/50 transition-colors"
                     >
-                      <td className="px-6 py-4">
+                      <td className="px-3 sm:px-6 py-3 sm:py-4">
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 relative rounded-xl overflow-hidden bg-muted flex-shrink-0">
                             <Image
@@ -117,13 +117,13 @@ const AdminListings = () => {
                       </td>
                       <td className="px-6 py-4 text-sm text-muted-foreground">{listing.manager?.name}</td>
                       <td className="px-6 py-4 text-sm font-semibold text-foreground">{formatNaira(listing.pricePerMonth)}/mo</td>
-                      <td className="px-6 py-4">
+                      <td className="px-3 sm:px-6 py-3 sm:py-4">
                         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${cfg.bg} ${cfg.text}`}>
                           <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
                           {listing.status === "PendingReview" ? "Pending" : listing.status}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-3 sm:px-6 py-3 sm:py-4">
                         <div className="flex gap-1 justify-end">
                           <Link href={`/search/${listing.id}`}>
                             <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-lg">

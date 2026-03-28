@@ -5,8 +5,8 @@ const FooterSection = () => {
   return (
     <footer className="bg-gray-950 dark:bg-black text-gray-400 pt-16 pb-8 border-t border-gray-800">
         <div className="max-w-6xl mx-auto px-6 sm:px-8">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
-                <div className="md:col-span-1">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-10 mb-12">
+                <div className="col-span-2 md:col-span-1">
                     <div className="flex items-end gap-1.5 mb-4">
                         <Image src="/havyn-icon.svg" alt="Havyn" width={24} height={24} className="shrink-0" />
                         <span className="text-xl font-bold text-white tracking-tight leading-none" style={{fontFamily: "var(--font-dm-sans)"}}>havyn</span>

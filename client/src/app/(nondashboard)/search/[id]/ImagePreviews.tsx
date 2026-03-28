@@ -18,7 +18,7 @@ const ImagePreviews = ({ images }: ImagePreviewsProps) => {
     };
 
     return (
-        <div className="relative h-[450px] w-full">
+        <div className="relative h-[250px] sm:h-[350px] lg:h-[450px] w-full">
             {images.map((image, index) => (
                 <div 
                     key={image} 

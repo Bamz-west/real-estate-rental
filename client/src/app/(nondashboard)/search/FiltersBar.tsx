@@ -119,13 +119,13 @@ const FiltersBar = () => {
                 </Button>
 
                 {/* AI Natural Language Search */}
-                <div className="flex items-center">
+                <div className="flex items-center flex-1 sm:flex-none min-w-0">
                     <Input
                         placeholder="Try: 2 bed flat in Lekki under 2M"
                         value={nlpInput}
                         onChange={(e) => setNlpInput(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && handleNlpSearch()}
-                        className="w-40 sm:w-52 rounded-l-xl rounded-r-none border-primary-400 border-r-0 h-9 text-sm"
+                        className="w-full sm:w-52 rounded-l-xl rounded-r-none border-primary-400 border-r-0 h-9 text-sm"
                     />
                     <Button
                         onClick={handleNlpSearch}

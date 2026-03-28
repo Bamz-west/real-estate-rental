@@ -92,7 +92,7 @@ const FeaturesSection = () => {
                     <motion.div
                         key={index}
                         variants={itemVariants}
-                        className="relative bg-card rounded-2xl p-8 border border-border/50 hover:shadow-xl hover:border-border transition-all duration-300 group overflow-hidden"
+                        className="relative bg-card rounded-2xl p-5 sm:p-8 border border-border/50 hover:shadow-xl hover:border-border transition-all duration-300 group overflow-hidden"
                     >
                         <div className={`w-12 h-12 rounded-xl ${feature.bg} flex items-center justify-center mb-5 group-hover:scale-110 transition-transform`}>
                             <feature.icon className={`w-6 h-6 ${feature.iconColor}`} />

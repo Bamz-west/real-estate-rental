@@ -30,7 +30,7 @@ const Properties = () => {
   const usagePercent = Math.min((listingCount / listingLimit) * 100, 100);
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
       <Header
         title="My Properties"
         subTitle="View and manage your property listings"

@@ -167,7 +167,7 @@ const NewProperty = () => {
 
     if (isProfileIncomplete) {
         return (
-            <div className="p-6 lg:p-8 max-w-4xl mx-auto">
+            <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto">
                 <Header
                     title="Add New Property"
                     subTitle="Create a new property listing with detailed information"
@@ -192,7 +192,7 @@ const NewProperty = () => {
     }
 
     return (
-        <div className="p-6 lg:p-8 max-w-4xl mx-auto">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto">
             <Header
                 title="Add New Property"
                 subTitle="Create a new property listing with detailed information"
