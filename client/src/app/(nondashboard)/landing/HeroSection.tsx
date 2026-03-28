@@ -46,8 +46,8 @@ const HeroSection = () => {
             <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/70" />
 
             {/* Decorative gradient orbs */}
-            <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary-500/20 rounded-full blur-3xl" />
-            <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-blue-400/15 rounded-full blur-3xl" />
+            <div className="absolute top-1/4 left-1/4 w-48 sm:w-72 lg:w-96 h-48 sm:h-72 lg:h-96 bg-primary-500/20 rounded-full blur-3xl" />
+            <div className="absolute bottom-1/4 right-1/4 w-40 sm:w-60 lg:w-80 h-40 sm:h-60 lg:h-80 bg-blue-400/15 rounded-full blur-3xl" />
 
             <div className="relative w-full max-w-5xl mx-auto px-6 sm:px-8 lg:px-12 text-center">
                 <motion.div
@@ -112,7 +112,7 @@ const HeroSection = () => {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ delay: 0.6 }}
-                        className="flex flex-wrap justify-center gap-8 mt-14"
+                        className="flex flex-wrap justify-center gap-4 sm:gap-8 mt-8 sm:mt-14"
                     >
                         {[
                             { icon: Building, value: "2,500+", label: "Properties" },

@@ -29,7 +29,7 @@ const Favorites = () => {
   if (error) return <div>Error Loading Favorites</div>
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
       <Header
         title="Favorited Properties"
         subTitle="Browse and manage your saved property listings"

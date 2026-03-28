@@ -1,7 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 40" fill="none">
-  <!-- House mark -->
-  <path d="M20 2L3 17h5v17a2 2 0 002 2h20a2 2 0 002-2V17h5L20 2z" fill="#3b82f6"/>
-  <rect x="16" y="21" width="8" height="15" rx="1.5" fill="white"/>
-  <!-- Wordmark: DM Sans 700 -->
-  <text x="46" y="30" font-family="DM Sans, sans-serif" font-weight="700" font-size="30" fill="#0f172a" letter-spacing="-0.5">havyn</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 48" fill="none">
+  <svg x="0" y="0" width="48" height="48" viewBox="0 0 120 120">
+    <path d="M64 10L108 50V100C108 102.2 106.2 104 104 104H64V10Z" fill="#1e3f65"/>
+    <path d="M56 10L12 50V100C12 102.2 13.8 104 16 104H56V10Z" fill="#1a365d"/>
+    <path d="M56 10L64 10L108 50L100 50L60 16L20 50L12 50L56 10Z" fill="#c9a962"/>
+    <rect x="58" y="10" width="4" height="94" fill="#c9a962" opacity="0.3"/>
+    <path d="M36 104V70C36 61.2 43.2 54 52 54V104H36Z" fill="#c9a962"/>
+    <rect x="72" y="58" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
+    <rect x="72" y="76" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
+  </svg>
+  <text x="56" y="35" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="28" font-weight="700" fill="#1a365d" letter-spacing="-0.5">havyn</text>
 </svg>

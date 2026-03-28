@@ -19,6 +19,18 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
+// City-specific skyline SVG paths for visual identity
+const citySkylines: Record<string, string> = {
+  Lagos:
+    "M0,80 L15,65 L15,40 L25,40 L25,55 L35,55 L35,30 L50,30 L50,50 L60,50 L60,20 L75,20 L75,45 L85,45 L85,35 L100,35 L100,55 L110,55 L110,25 L125,25 L125,50 L140,50 L140,60 L155,60 L155,45 L170,45 L170,55 L185,55 L185,40 L200,40 L200,80 Z",
+  Abuja:
+    "M0,80 L20,70 L20,50 L30,45 L40,50 L40,35 L55,20 L70,35 L70,50 L80,50 L80,55 L95,55 L95,40 L110,40 L110,55 L120,55 L120,45 L130,30 L140,45 L140,60 L155,60 L155,50 L170,50 L170,65 L185,65 L185,55 L200,55 L200,80 Z",
+  Ibadan:
+    "M0,80 L10,70 L25,70 L25,55 L35,55 L35,45 L50,45 L50,60 L65,60 L65,50 L75,50 L75,40 L90,40 L90,55 L105,55 L105,50 L115,50 L115,60 L130,60 L130,45 L145,45 L145,55 L160,55 L160,65 L175,65 L175,50 L190,50 L190,70 L200,70 L200,80 Z",
+  Abeokuta:
+    "M0,80 L15,72 L15,55 L30,55 L30,65 L45,65 L45,50 L55,45 L65,50 L65,60 L80,60 L80,48 L95,35 L110,48 L110,58 L125,58 L125,52 L140,52 L140,62 L155,62 L155,55 L170,55 L170,68 L185,68 L185,60 L200,60 L200,80 Z",
+};
+
 const TrendingCitiesSection = () => {
   const { data: cityStats } = useGetCityStatsQuery();
 
@@ -52,7 +64,8 @@ const TrendingCitiesSection = () => {
               Explore rentals across Nigeria
             </h2>
             <p className="text-muted-foreground mt-3 max-w-xl mx-auto">
-              From the hustle of Lagos to the serenity of Abeokuta — find your next home in any major city.
+              From the hustle of Lagos to the serenity of Abeokuta — find your
+              next home in any major city.
             </p>
           </motion.div>
 
@@ -63,20 +76,55 @@ const TrendingCitiesSection = () => {
           >
             {cities.map((city) => (
               <motion.div key={city.key} variants={itemVariants}>
-                <Link href={`/search?location=${encodeURIComponent(city.name)}`}>
-                  <div className="group relative bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-300">
-                    {/* City Visual */}
-                    <div className={`relative h-44 overflow-hidden bg-gradient-to-br ${city.gradient}`}>
-                      <div className="absolute inset-0 bg-black/10 group-hover:bg-black/5 transition-colors" />
-                      {/* Abstract decorative elements */}
-                      <div className="absolute -top-6 -right-6 w-24 h-24 bg-white/10 rounded-full" />
-                      <div className="absolute -bottom-4 -left-4 w-20 h-20 bg-white/10 rounded-full" />
-                      <div className="absolute top-1/2 right-1/3 w-12 h-12 bg-white/5 rounded-lg rotate-45" />
+                <Link
+                  href={`/search?location=${encodeURIComponent(city.name)}`}
+                >
+                  <div className="group relative bg-card border border-border rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+                    {/* City Visual with skyline */}
+                    <div
+                      className={`relative h-48 overflow-hidden bg-gradient-to-br ${city.gradient}`}
+                    >
+                      {/* Subtle grid pattern */}
+                      <div
+                        className="absolute inset-0 opacity-[0.07]"
+                        style={{
+                          backgroundImage:
+                            "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
+                          backgroundSize: "20px 20px",
+                        }}
+                      />
+
+                      {/* City skyline silhouette */}
+                      <svg
+                        className="absolute bottom-0 left-0 w-full h-20 opacity-20 group-hover:opacity-30 transition-opacity duration-300"
+                        viewBox="0 0 200 80"
+                        preserveAspectRatio="none"
+                      >
+                        <path
+                          d={citySkylines[city.key] || citySkylines.Lagos}
+                          fill="white"
+                        />
+                      </svg>
+
+                      {/* Gradient overlay for text */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+
+                      {/* Listing count badge */}
+                      {city.listingCount > 0 && (
+                        <div className="absolute top-3 right-3 bg-white/20 backdrop-blur-md text-white text-xs font-semibold px-2.5 py-1 rounded-full border border-white/20">
+                          {city.listingCount.toLocaleString()} listing
+                          {city.listingCount !== 1 ? "s" : ""}
+                        </div>
+                      )}
 
                       {/* City name overlay */}
-                      <div className="absolute bottom-4 left-4">
-                        <h3 className="text-xl font-bold text-white drop-shadow-md">{city.name}</h3>
-                        <p className="text-white/80 text-sm drop-shadow-sm">{city.state} State</p>
+                      <div className="absolute bottom-3 left-4 right-4">
+                        <h3 className="text-xl font-bold text-white drop-shadow-lg">
+                          {city.name}
+                        </h3>
+                        <p className="text-white/80 text-sm drop-shadow-md">
+                          {city.state} State
+                        </p>
                       </div>
                     </div>
 
@@ -87,7 +135,7 @@ const TrendingCitiesSection = () => {
                           <Building className="w-4 h-4" />
                           <span>
                             {city.listingCount > 0
-                              ? `${city.listingCount.toLocaleString()} listing${city.listingCount !== 1 ? "s" : ""}`
+                              ? `${city.listingCount.toLocaleString()} available`
                               : "Coming soon"}
                           </span>
                         </div>
@@ -122,7 +170,7 @@ const TrendingCitiesSection = () => {
                       {/* Explore link */}
                       <div className="flex items-center gap-1 mt-3 text-sm font-medium text-primary-600 group-hover:text-primary-700 transition-colors">
                         Explore {city.name}
-                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                        <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                       </div>
                     </div>
                   </div>

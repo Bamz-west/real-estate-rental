@@ -60,18 +60,18 @@ const Map = () => {
     }, [properties]);
 
     if (isLoading) return (
-        <div className="basis-5/12 grow relative rounded-xl bg-muted flex items-center justify-center">
+        <div className="w-full md:basis-5/12 md:grow relative rounded-xl bg-muted flex items-center justify-center min-h-[300px]">
             <div className="w-6 h-6 border-2 border-primary-700 border-t-transparent rounded-full animate-spin" />
         </div>
     )
     if (isError || !properties) return (
-        <div className="basis-5/12 grow relative rounded-xl bg-muted flex items-center justify-center">
+        <div className="w-full md:basis-5/12 md:grow relative rounded-xl bg-muted flex items-center justify-center min-h-[300px]">
             <p className="text-sm text-muted-foreground">Unable to load map</p>
         </div>
     );
 
     return (
-        <div className="basis-5/12 grow relative rounded-xl">
+        <div className="w-full md:basis-5/12 md:grow relative rounded-xl min-h-[300px]">
             <div
                 className="map-container rounded-xl"
                 ref={mapContainerRef}

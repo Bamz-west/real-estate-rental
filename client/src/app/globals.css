@@ -184,34 +184,43 @@ body,
 
 /* Amplify UI Overrides */
 [data-amplify-authenticator] {
-  --amplify-components-button-primary-background-color: var(--primary);
-  --amplify-components-button-primary-hover-background-color: hsl(
-    var(--primary) / 0.9
-  );
+  --amplify-colors-background-primary: transparent !important;
+  --amplify-colors-background-secondary: transparent !important;
+  --amplify-components-button-primary-background-color: hsl(var(--primary));
+  --amplify-components-button-primary-hover-background-color: hsl(var(--primary) / 0.9);
   --amplify-components-button-border-radius: var(--radius);
   --amplify-components-fieldcontrol-border-radius: var(--radius);
+  --amplify-colors-font-primary: hsl(var(--foreground)) !important;
+  --amplify-colors-font-secondary: hsl(var(--muted-foreground)) !important;
+  --amplify-colors-font-tertiary: hsl(var(--muted-foreground)) !important;
+  --amplify-colors-border-primary: hsl(var(--border)) !important;
+  --amplify-colors-border-secondary: hsl(var(--border)) !important;
 }
 
 [data-amplify-authenticator][data-variation="default"] {
   height: 100%;
-  padding: 2rem !important;
+  padding: 0 !important;
+  background: transparent !important;
 }
 
 [data-amplify-authenticator] [data-amplify-router] {
   border: none !important;
   box-shadow: none !important;
-  max-width: 400px !important;
+  max-width: 420px !important;
   margin: 0 auto;
+  background: transparent !important;
 }
 
 [data-amplify-authenticator] [data-amplify-container] {
   border-radius: var(--radius);
-  padding: 2rem !important;
-  border: 1px solid hsl(var(--border));
+  padding: 0 !important;
+  border: none;
+  background: transparent !important;
 }
 
 [data-amplify-authenticator] [data-amplify-form] {
   padding: 0 !important;
+  background: transparent !important;
 }
 
 [data-amplify-authenticator] .amplify-tabs__list {
@@ -224,41 +233,100 @@ body,
   margin-top: 1rem;
   background-color: hsl(var(--primary)) !important;
   color: hsl(var(--primary-foreground)) !important;
+  border-radius: var(--radius) !important;
+  transition: background-color 150ms ease;
   @apply font-medium;
   @apply text-sm;
 }
 
 [data-amplify-authenticator] .amplify-button--primary:hover {
-  background-color: hsl(var(--primary) / 0.8) !important;
+  background-color: hsl(var(--primary) / 0.85) !important;
 }
 
+[data-amplify-authenticator] .amplify-button--link {
+  color: hsl(var(--primary)) !important;
+}
+
+[data-amplify-authenticator] .amplify-button--link:hover {
+  color: hsl(var(--primary) / 0.8) !important;
+  background: transparent !important;
+}
+
+[data-amplify-authenticator] .amplify-input,
 [data-amplify-authenticator] .amplify-field-group__control {
-  border-color: hsl(var(--input));
+  border-color: hsl(var(--input)) !important;
+  background-color: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
+  border-radius: var(--radius) !important;
+  height: 2.75rem;
+  @apply text-sm;
 }
 
-[data-amplify-authenticator] .amplify-field-group__control:focus-within {
+[data-amplify-authenticator] .amplify-input::placeholder {
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+[data-amplify-authenticator] .amplify-field-group__control:focus-within,
+[data-amplify-authenticator] .amplify-input:focus {
   border-color: hsl(var(--ring)) !important;
-  box-shadow: 0 0 0 1px hsl(var(--ring)) !important;
+  box-shadow: 0 0 0 2px hsl(var(--ring) / 0.15) !important;
 }
 
 [data-amplify-authenticator] .amplify-field__show-password {
-  color: hsl(var(--muted-foreground));
+  color: hsl(var(--muted-foreground)) !important;
+  background: transparent !important;
+  border-color: hsl(var(--input)) !important;
 }
 
 [data-amplify-authenticator] .amplify-label {
   @apply text-sm font-medium;
-  color: hsl(var(--foreground));
+  color: hsl(var(--foreground)) !important;
 }
 
 [data-amplify-authenticator] .amplify-select {
-  border-color: hsl(var(--input));
-  border-radius: var(--radius);
+  border-color: hsl(var(--input)) !important;
+  background-color: hsl(var(--background)) !important;
+  color: hsl(var(--foreground)) !important;
+  border-radius: var(--radius) !important;
   height: 2.5rem;
   @apply text-sm;
 }
 
 [data-amplify-authenticator] .amplify-text--error {
-  color: #ff0000;
+  color: hsl(0 84% 60%) !important;
+  @apply text-sm;
+}
+
+[data-amplify-authenticator] .amplify-alert--error {
+  background-color: hsl(0 84% 60% / 0.1) !important;
+  border-color: hsl(0 84% 60% / 0.2) !important;
+  color: hsl(0 84% 60%) !important;
+  border-radius: var(--radius) !important;
+}
+
+/* Radio group for role selection */
+[data-amplify-authenticator] .amplify-radiogroupfield {
+  margin-top: 0.5rem;
+}
+
+[data-amplify-authenticator] .amplify-radiogroupfield .amplify-label {
+  @apply text-sm;
+  color: hsl(var(--foreground)) !important;
+}
+
+[data-amplify-authenticator] .amplify-radio__input:checked {
+  border-color: hsl(var(--primary)) !important;
+  background-color: hsl(var(--primary)) !important;
+}
+
+[data-amplify-authenticator] .amplify-divider--label {
+  color: hsl(var(--muted-foreground)) !important;
+  font-size: 0.75rem;
+}
+
+[data-amplify-authenticator] .amplify-divider--label::before,
+[data-amplify-authenticator] .amplify-divider--label::after {
+  border-color: hsl(var(--border)) !important;
 }
 
 /* Phone Input — Dark Mode Override */

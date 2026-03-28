@@ -69,7 +69,7 @@ const BillingPage = () => {
   const totalDue = pendingPayments.reduce((sum: number, p: any) => sum + (p.amountDue - p.amountPaid), 0);
 
   return (
-    <div className="p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
       <Header title="Billing & Payments" subTitle="View and pay your rent, track payment history" />
 
       {/* Summary Cards */}

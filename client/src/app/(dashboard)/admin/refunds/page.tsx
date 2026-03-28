@@ -80,7 +80,7 @@ const AdminRefundsPage = () => {
   const approvedCount = refunds.filter((r: any) => r.status === "Approved").length;
 
   return (
-    <div className="p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
       <Header title="Refund Management" subTitle={`${pendingCount} pending, ${approvedCount} awaiting processing`} />
 
       {/* Filter Tabs */}

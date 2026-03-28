@@ -7,7 +7,7 @@ import { Button } from "./ui/button";
 import { useGetAuthUserQuery } from "@/state/api";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "aws-amplify/auth";
-import { Bell, MessageCircle, Plus } from "lucide-react";
+import { Bell, MessageCircle, Plus, Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -24,6 +24,7 @@ const Navbar = () => {
     const isDashboardPage = pathname.includes('/manager') || pathname.includes('/tenant') || pathname.includes('/admin') || pathname.includes('/messages');
 
     const [scrolled, setScrolled] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -62,10 +63,15 @@ const Navbar = () => {
                     )}
 
                     <Link href={"/"} className="cursor-pointer" scroll={false}>
-                        <div className="flex items-end gap-1.5">
-                            <svg width="24" height="24" viewBox="0 0 42 38" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
-                                <path d="M21 3L4 18h5v16a2 2 0 002 2h20a2 2 0 002-2V18h5L21 3z" fill={isTransparent ? "white" : "hsl(221, 83%, 53%)"}/>
-                                <rect x="17" y="22" width="8" height="14" rx="1.5" fill={isTransparent ? "rgba(0,0,0,0.25)" : "white"}/>
+                        <div className="flex items-center gap-1.5">
+                            <svg width="28" height="28" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
+                                <path d="M64 10L108 50V100C108 102.2 106.2 104 104 104H64V10Z" fill={isTransparent ? "rgba(255,255,255,0.7)" : "#1e3f65"}/>
+                                <path d="M56 10L12 50V100C12 102.2 13.8 104 16 104H56V10Z" fill={isTransparent ? "white" : "#1a365d"}/>
+                                <path d="M56 10L64 10L108 50L100 50L60 16L20 50L12 50L56 10Z" fill="#c9a962"/>
+                                <rect x="58" y="10" width="4" height="94" fill="#c9a962" opacity="0.3"/>
+                                <path d="M36 104V70C36 61.2 43.2 54 52 54V104H36Z" fill="#c9a962"/>
+                                <rect x="72" y="58" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
+                                <rect x="72" y="76" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
                             </svg>
                             <span className={`text-xl font-bold tracking-tight leading-none transition-colors duration-300 ${isTransparent ? "text-white" : "text-foreground"}`} style={{fontFamily: "var(--font-dm-sans)"}}>havyn</span>
                         </div>
@@ -129,7 +135,21 @@ const Navbar = () => {
                     </div>
                 )}
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 sm:gap-2">
+                    {/* Mobile menu toggle for non-dashboard pages */}
+                    {!isDashboardPage && (
+                        <button
+                            className={`lg:hidden flex items-center justify-center w-9 h-9 rounded-xl transition-colors ${isTransparent ? "hover:bg-white/10" : "hover:bg-accent"}`}
+                            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                        >
+                            {mobileMenuOpen ? (
+                                <X className={`w-5 h-5 ${isTransparent ? "text-white" : "text-foreground"}`} />
+                            ) : (
+                                <Menu className={`w-5 h-5 ${isTransparent ? "text-white" : "text-foreground"}`} />
+                            )}
+                        </button>
+                    )}
+
                     <ThemeToggle
                         className={`rounded-xl w-9 h-9 ${
                             isTransparent
@@ -241,6 +261,81 @@ const Navbar = () => {
                     )}
                 </div>
             </div>
+
+            {/* Mobile navigation menu */}
+            {!isDashboardPage && mobileMenuOpen && (
+                <div className="lg:hidden absolute top-full left-0 w-full bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 shadow-lg">
+                    <nav className="flex flex-col px-6 py-3 gap-1">
+                        {authUser?.userRole?.toLowerCase() !== "manager" && (
+                            <Link
+                                href="/search"
+                                className={`py-2.5 px-3 rounded-lg text-sm font-medium transition-colors ${
+                                    pathname.startsWith("/search")
+                                        ? "bg-primary-50 dark:bg-primary-950 text-primary-700 dark:text-primary-300"
+                                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                                }`}
+                                onClick={() => setMobileMenuOpen(false)}
+                            >
+                                Search
+                            </Link>
+                        )}
+                        <Link
+                            href="/market-data"
+                            className={`py-2.5 px-3 rounded-lg text-sm font-medium transition-colors ${
+                                pathname === "/market-data"
+                                    ? "bg-primary-50 dark:bg-primary-950 text-primary-700 dark:text-primary-300"
+                                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                            }`}
+                            onClick={() => setMobileMenuOpen(false)}
+                        >
+                            Market Data
+                        </Link>
+                        <Link
+                            href="/neighborhoods"
+                            className={`py-2.5 px-3 rounded-lg text-sm font-medium transition-colors ${
+                                pathname.startsWith("/neighborhoods")
+                                    ? "bg-primary-50 dark:bg-primary-950 text-primary-700 dark:text-primary-300"
+                                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                            }`}
+                            onClick={() => setMobileMenuOpen(false)}
+                        >
+                            Neighborhoods
+                        </Link>
+                        <Link
+                            href="/agents"
+                            className={`py-2.5 px-3 rounded-lg text-sm font-medium transition-colors ${
+                                pathname === "/agents"
+                                    ? "bg-primary-50 dark:bg-primary-950 text-primary-700 dark:text-primary-300"
+                                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                            }`}
+                            onClick={() => setMobileMenuOpen(false)}
+                        >
+                            Agents
+                        </Link>
+
+                        {/* Mobile-only quick links */}
+                        {authUser && (
+                            <>
+                                <div className="border-t border-border/50 my-1" />
+                                <Link
+                                    href="/messages"
+                                    className="py-2.5 px-3 rounded-lg text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+                                    onClick={() => setMobileMenuOpen(false)}
+                                >
+                                    Messages
+                                </Link>
+                                <Link
+                                    href="/notifications"
+                                    className="py-2.5 px-3 rounded-lg text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+                                    onClick={() => setMobileMenuOpen(false)}
+                                >
+                                    Notifications
+                                </Link>
+                            </>
+                        )}
+                    </nav>
+                </div>
+            )}
         </div>
     );
 }

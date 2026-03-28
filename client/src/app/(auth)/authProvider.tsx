@@ -19,15 +19,21 @@ const components = {
     Header() {
         return (
             <View className="mt-4 mb-7">
-                <Heading level={3} className='!text-2xl !font-bold'>
-                    RENT
-                    <span className="text-secondary-500 font-light hover:!text-primary-300">
-                        IFUL
-                    </span>
-                </Heading>
+                <div className="flex items-center gap-2 mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" className="w-10 h-10">
+                        <path d="M64 10L108 50V100C108 102.2 106.2 104 104 104H64V10Z" fill="hsl(var(--primary) / 0.8)"/>
+                        <path d="M56 10L12 50V100C12 102.2 13.8 104 16 104H56V10Z" fill="hsl(var(--primary))"/>
+                        <path d="M56 10L64 10L108 50L100 50L60 16L20 50L12 50L56 10Z" fill="#c9a962"/>
+                        <rect x="58" y="10" width="4" height="94" fill="#c9a962" opacity="0.3"/>
+                        <path d="M36 104V70C36 61.2 43.2 54 52 54V104H36Z" fill="#c9a962"/>
+                        <rect x="72" y="58" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
+                        <rect x="72" y="76" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
+                    </svg>
+                    <span className="text-2xl font-bold text-foreground tracking-tight">havyn</span>
+                </div>
 
-                <p className="text-muted-foreground mt-2">
-                    <span className="font-bold">Welcome!</span> Please sign in to continue
+                <p className="text-muted-foreground">
+                    <span className="font-semibold text-foreground">Welcome!</span> Please sign in to continue
                 </p>
             </View>
         );

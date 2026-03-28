@@ -69,7 +69,7 @@ const DiscoverSection = () => {
                     <motion.div
                         key={index}
                         variants={itemVariants}
-                        className="relative text-center p-8"
+                        className="relative text-center p-5 sm:p-8"
                     >
                         {index < steps.length - 1 && (
                             <div className="hidden md:block absolute top-16 right-0 w-1/2 border-t-2 border-dashed border-border translate-x-1/2" />

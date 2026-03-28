@@ -54,7 +54,7 @@ const Applications = () => {
     });
 
     return (
-        <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
             <Header
                 title="Manage Applications"
                 subTitle="View and manage all applications submitted by users"
@@ -106,7 +106,7 @@ const Applications = () => {
                                 </span>
                             </div>
 
-                            <div className="flex gap-2 flex-shrink-0">
+                            <div className="flex flex-wrap gap-2 flex-shrink-0">
                                 <Link href={`/managers/properties/${application.property.id}`}>
                                     <Button variant="outline" size="sm" className="rounded-xl text-sm">
                                         <Building className="w-4 h-4 mr-1.5" />

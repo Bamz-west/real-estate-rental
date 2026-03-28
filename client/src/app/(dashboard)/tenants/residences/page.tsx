@@ -28,7 +28,7 @@ const Residences = () => {
   if (error) return <div>Error Loading Current Residences</div>
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
       <Header
         title="Current Residences"
         subTitle="View and manage your current living spaces"

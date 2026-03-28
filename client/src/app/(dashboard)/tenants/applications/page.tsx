@@ -78,7 +78,7 @@ const ApplicationsContent = () => {
     if (isError || !applications) return <div>Error loading applications</div>;
 
     return (
-        <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
             <Header
                 title="My Applications"
                 subTitle="Track the status of your submitted applications"

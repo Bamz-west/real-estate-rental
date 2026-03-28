@@ -53,7 +53,7 @@ const MaintenancePage = () => {
   );
 
   return (
-    <div className="p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
       <div className="flex justify-between items-start">
         <Header title="Maintenance Requests" subTitle="Submit and track property maintenance issues" />
         <Button onClick={() => setShowForm(!showForm)} className="bg-primary-700 text-white rounded-xl hover:bg-primary-800">
