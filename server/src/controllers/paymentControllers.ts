@@ -8,6 +8,8 @@ import {
 } from "../lib/paystack";
 import { sendPaymentReceipt } from "../lib/email";
 import { calculateRentScore } from "../lib/rentScore";
+import { handleAppFeeSuccess, handleMoveInPaymentSuccess } from "../lib/paymentHandlers";
+import { tripleNotify } from "../lib/notifications";
 
 // Generate a unique reference for each transaction
 function generateReference(): string {
@@ -127,23 +129,26 @@ export const verifyPaystackPayment = async (req: Request, res: Response): Promis
         },
       });
 
-      // Send payment receipt email
-      sendPaymentReceipt({
-        tenantEmail: updatedPayment.lease.tenant.email,
-        tenantName: updatedPayment.lease.tenant.name,
-        propertyName: updatedPayment.lease.property.name,
-        amount: amountPaidNaira,
-        paymentDate: new Date(verification.data.paid_at).toLocaleDateString(),
-        reference,
-      }).catch((err) => console.error("Email send error:", err.message));
-
-      // Activate lease on first rent payment (Signed → Active)
-      if (updatedPayment.lease.leaseStatus === "Signed" && totalPaid >= payment.amountDue) {
-        await prisma.lease.update({
-          where: { id: updatedPayment.lease.id },
-          data: { leaseStatus: "Active" },
-        });
-      }
+      // Triple-notify tenant: payment received
+      await tripleNotify({
+        userCognitoId: updatedPayment.lease.tenantCognitoId,
+        userType: "tenant",
+        type: "PaymentReceived",
+        title: "Payment Received",
+        message: `Your payment of ₦${amountPaidNaira.toLocaleString()} for "${updatedPayment.lease.property.name}" has been received.`,
+        metadata: { paymentId: payment.id, amount: amountPaidNaira, propertyName: updatedPayment.lease.property.name },
+        socketEvent: "payment_received",
+        socketData: { paymentId: payment.id, amount: amountPaidNaira, propertyName: updatedPayment.lease.property.name },
+        emailFn: () =>
+          sendPaymentReceipt({
+            tenantEmail: updatedPayment.lease.tenant.email,
+            tenantName: updatedPayment.lease.tenant.name,
+            propertyName: updatedPayment.lease.property.name,
+            amount: amountPaidNaira,
+            paymentDate: new Date(verification.data.paid_at).toLocaleDateString(),
+            reference,
+          }),
+      });
 
       // Recalculate tenant RentScore after payment
       const tenantPayments = await prisma.payment.findMany({
@@ -184,6 +189,7 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
     if (event.event === "charge.success") {
       const { reference, amount } = event.data;
 
+      // 1. Check rent Payment records
       const payment = await prisma.payment.findUnique({
         where: { reference },
       });
@@ -207,21 +213,49 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
           },
         });
 
-        sendPaymentReceipt({
-          tenantEmail: updatedPayment.lease.tenant.email,
-          tenantName: updatedPayment.lease.tenant.name,
-          propertyName: updatedPayment.lease.property.name,
-          amount: amountPaidNaira,
-          paymentDate: new Date(event.data.paid_at).toLocaleDateString(),
-          reference,
-        }).catch((err) => console.error("Email send error:", err.message));
+        // Triple-notify tenant: payment received
+        await tripleNotify({
+          userCognitoId: updatedPayment.lease.tenantCognitoId,
+          userType: "tenant",
+          type: "PaymentReceived",
+          title: "Payment Received",
+          message: `Your payment of ₦${amountPaidNaira.toLocaleString()} for "${updatedPayment.lease.property.name}" has been received.`,
+          metadata: { paymentId: payment.id, amount: amountPaidNaira, propertyName: updatedPayment.lease.property.name },
+          socketEvent: "payment_received",
+          socketData: { paymentId: payment.id, amount: amountPaidNaira, propertyName: updatedPayment.lease.property.name },
+          emailFn: () =>
+            sendPaymentReceipt({
+              tenantEmail: updatedPayment.lease.tenant.email,
+              tenantName: updatedPayment.lease.tenant.name,
+              propertyName: updatedPayment.lease.property.name,
+              amount: amountPaidNaira,
+              paymentDate: new Date(event.data.paid_at).toLocaleDateString(),
+              reference,
+            }),
+        });
+      }
 
-        // Activate lease on first rent payment (Signed → Active)
-        if (updatedPayment.lease.leaseStatus === "Signed" && totalPaid >= payment.amountDue) {
-          await prisma.lease.update({
-            where: { id: updatedPayment.lease.id },
-            data: { leaseStatus: "Active" },
-          });
+      // 2. Check MoveInInvoice references
+      if (!payment) {
+        const invoice = await prisma.moveInInvoice.findUnique({
+          where: { paystackReference: reference },
+        });
+        if (invoice && invoice.status !== "Paid") {
+          await handleMoveInPaymentSuccess(invoice.id).catch((err) =>
+            console.error("Webhook move-in handler error:", err.message)
+          );
+        }
+      }
+
+      // 3. Check Application fee references
+      if (!payment) {
+        const application = await prisma.application.findFirst({
+          where: { applicationFeeRef: reference },
+        });
+        if (application && !application.applicationFeePaid) {
+          await handleAppFeeSuccess(application.id).catch((err) =>
+            console.error("Webhook app fee handler error:", err.message)
+          );
         }
       }
     }

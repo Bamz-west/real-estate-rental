@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 import { RefundReason, CancellationPolicy } from "@prisma/client";
+import { tripleNotify } from "../lib/notifications";
 
 // ─── Cancellation refund percentage ──────────────────────────
 function getRefundPercentage(
@@ -236,6 +237,20 @@ export const reviewRefund = async (
         lease: { include: { property: { select: { name: true } } } },
         booking: { include: { property: { select: { name: true } } } },
       },
+    });
+
+    // Triple-notify tenant: refund reviewed
+    const statusText = action === "approve" ? "approved" : "rejected";
+    const propertyName = updated?.lease?.property?.name || updated?.booking?.property?.name || "your property";
+    await tripleNotify({
+      userCognitoId: refund.tenantCognitoId,
+      userType: "tenant",
+      type: "RefundProcessed",
+      title: `Refund ${statusText.charAt(0).toUpperCase() + statusText.slice(1)}`,
+      message: `Your refund request for "${propertyName}" has been ${statusText}.`,
+      metadata: { refundId: refund.id, propertyName, action: statusText },
+      socketEvent: "refund_reviewed",
+      socketData: { refundId: refund.id, propertyName, action: statusText },
     });
 
     res.json(updated);

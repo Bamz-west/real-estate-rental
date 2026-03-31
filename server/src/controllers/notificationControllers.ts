@@ -11,13 +11,13 @@ export const getNotifications = async (req: Request, res: Response): Promise<voi
 
     const [notifications, total, unreadCount] = await Promise.all([
       prisma.notification.findMany({
-        where: { tenantCognitoId: cognitoId },
+        where: { userCognitoId: cognitoId },
         orderBy: { createdAt: "desc" },
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.notification.count({ where: { tenantCognitoId: cognitoId } }),
-      prisma.notification.count({ where: { tenantCognitoId: cognitoId, isRead: false } }),
+      prisma.notification.count({ where: { userCognitoId: cognitoId } }),
+      prisma.notification.count({ where: { userCognitoId: cognitoId, isRead: false } }),
     ]);
 
     res.json({ notifications, total, unreadCount, page, pages: Math.ceil(total / limit) });
@@ -32,7 +32,7 @@ export const markAsRead = async (req: Request, res: Response): Promise<void> => 
     const { id } = req.params;
 
     await prisma.notification.updateMany({
-      where: { id: Number(id), tenantCognitoId: cognitoId },
+      where: { id: Number(id), userCognitoId: cognitoId },
       data: { isRead: true },
     });
 
@@ -48,7 +48,7 @@ export const markAllRead = async (req: Request, res: Response): Promise<void> =>
     if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     await prisma.notification.updateMany({
-      where: { tenantCognitoId: cognitoId, isRead: false },
+      where: { userCognitoId: cognitoId, isRead: false },
       data: { isRead: true },
     });
 
@@ -64,7 +64,7 @@ export const getUnreadNotificationCount = async (req: Request, res: Response): P
     if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const count = await prisma.notification.count({
-      where: { tenantCognitoId: cognitoId, isRead: false },
+      where: { userCognitoId: cognitoId, isRead: false },
     });
 
     res.json({ unreadCount: count });

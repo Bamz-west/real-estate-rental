@@ -7,8 +7,12 @@ import {
   listBanks,
   initiateTransfer,
   createSplitGroup,
+  initializeTransaction,
+  verifyTransaction,
 } from "../lib/paystack";
 import crypto from "crypto";
+import { handleMoveInPaymentSuccess } from "../lib/paymentHandlers";
+import { tripleNotify } from "../lib/notifications";
 
 // ─── List Nigerian Banks ────────────────────────────────────
 export const getBanks = async (
@@ -398,6 +402,91 @@ export const getMyInvoices = async (
   }
 };
 
+// ─── Pay Move-In Invoice ───────────────────────────────────
+export const payMoveInInvoice = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const cognitoId = req.user?.id;
+    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+
+    const invoice = await prisma.moveInInvoice.findUnique({
+      where: { id: Number(id) },
+      include: {
+        application: {
+          include: { tenant: true },
+        },
+      },
+    });
+
+    if (!invoice) { res.status(404).json({ message: "Invoice not found" }); return; }
+    if (invoice.tenantCognitoId !== cognitoId) {
+      res.status(403).json({ message: "This invoice does not belong to you" }); return;
+    }
+    if (invoice.status === "Paid") {
+      res.status(400).json({ message: "Invoice already paid" }); return;
+    }
+
+    const reference = `MOVIN-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
+    const tenantEmail = invoice.application?.tenant?.email || "";
+    const callbackUrl = `${process.env.APP_URL || "https://havyn.ng"}/tenants/invoices?verify_movein=${reference}&invoice_id=${invoice.id}`;
+
+    const paystackResult = await initializeTransaction({
+      email: tenantEmail,
+      amount: invoice.totalAmount,
+      reference,
+      callback_url: callbackUrl,
+      metadata: { invoiceId: invoice.id, type: "move_in_payment" },
+    });
+
+    await prisma.moveInInvoice.update({
+      where: { id: invoice.id },
+      data: { paystackReference: reference },
+    });
+
+    res.json({
+      authorization_url: paystackResult.data.authorization_url,
+      reference,
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error initiating move-in payment: ${error.message}` });
+  }
+};
+
+// ─── Verify Move-In Payment ───────────────────────────────
+export const verifyMoveInPayment = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { reference } = req.query;
+    if (!reference) { res.status(400).json({ message: "Reference required" }); return; }
+
+    const paystackResult = await verifyTransaction(reference as string);
+    if (paystackResult.data.status !== "success") {
+      res.status(400).json({ message: "Payment not successful" }); return;
+    }
+
+    const invoice = await prisma.moveInInvoice.findUnique({
+      where: { paystackReference: reference as string },
+    });
+
+    if (!invoice) { res.status(404).json({ message: "Invoice not found" }); return; }
+
+    const result = await handleMoveInPaymentSuccess(invoice.id);
+    if (result.alreadyProcessed) {
+      res.json({ message: "Already processed", leaseId: result.leaseId });
+      return;
+    }
+
+    res.json({ message: "Move-in paid, lease created", leaseId: result.leaseId });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error verifying move-in payment: ${error.message}` });
+  }
+};
+
 // ─── Escrow: Hold Deposit ───────────────────────────────────
 export const holdDeposit = async (
   req: Request,
@@ -465,10 +554,24 @@ export const releaseDeposit = async (
         deductionReason: deductionReason || null,
         releasedAt: new Date(),
       },
+      include: {
+        lease: { include: { property: { select: { name: true } } } },
+        booking: { include: { property: { select: { name: true } } } },
+      },
     });
 
-    // Queue transfer to tenant if they have a payout account
-    // For now, admin handles this manually via Paystack dashboard
+    // Triple-notify tenant: deposit released
+    const propertyName = updated.lease?.property?.name || updated.booking?.property?.name || "your property";
+    await tripleNotify({
+      userCognitoId: escrow.tenantCognitoId,
+      userType: "tenant",
+      type: "DepositHeld",
+      title: status === "Released" ? "Deposit Released" : "Deposit Partially Released",
+      message: `Your deposit of ₦${released.toLocaleString()} for "${propertyName}" has been released.${deducted > 0 ? ` Deduction: ₦${deducted.toLocaleString()} (${deductionReason || "damages"}).` : ""}`,
+      metadata: { escrowId: escrow.id, propertyName, releasedAmount: released, deductionAmount: deducted },
+      socketEvent: "deposit_released",
+      socketData: { escrowId: escrow.id, propertyName, releasedAmount: released, deductionAmount: deducted },
+    });
 
     res.json(updated);
   } catch (error: any) {

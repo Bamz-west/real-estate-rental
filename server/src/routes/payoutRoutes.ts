@@ -9,6 +9,8 @@ import {
   generateMoveInInvoice,
   getMoveInInvoice,
   getMyInvoices,
+  payMoveInInvoice,
+  verifyMoveInPayment,
   holdDeposit,
   releaseDeposit,
   getEscrowHolds,
@@ -70,6 +72,16 @@ router.get(
   "/invoices/my",
   authMiddleware(["tenant"]),
   getMyInvoices
+);
+router.get(
+  "/invoices/verify-movein",
+  authMiddleware(["tenant"]),
+  verifyMoveInPayment
+);
+router.post(
+  "/invoices/:id/pay",
+  authMiddleware(["tenant"]),
+  payMoveInInvoice
 );
 router.get(
   "/invoices/:leaseId",

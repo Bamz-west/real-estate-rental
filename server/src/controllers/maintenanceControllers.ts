@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 import { sendMaintenanceStatusUpdate } from "../lib/email";
+import { tripleNotify } from "../lib/notifications";
 
 export const createMaintenanceRequest = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -122,15 +123,26 @@ export const updateMaintenanceStatus = async (req: Request, res: Response): Prom
       include: { tenant: true, property: true },
     });
 
-    // Notify tenant of status change
+    // Triple-notify tenant of maintenance status change
     if (status) {
-      sendMaintenanceStatusUpdate({
-        tenantEmail: updated.tenant.email,
-        tenantName: updated.tenant.name,
-        requestTitle: updated.title,
-        status,
-        propertyName: updated.property.name,
-      }).catch((err) => console.error("Email send error:", err.message));
+      await tripleNotify({
+        userCognitoId: updated.tenantCognitoId,
+        userType: "tenant",
+        type: "MaintenanceUpdate",
+        title: "Maintenance Update",
+        message: `Your maintenance request "${updated.title}" for "${updated.property.name}" is now ${status}.`,
+        metadata: { requestId: updated.id, requestTitle: updated.title, status, propertyName: updated.property.name },
+        socketEvent: "maintenance_update",
+        socketData: { requestId: updated.id, requestTitle: updated.title, status, propertyName: updated.property.name },
+        emailFn: () =>
+          sendMaintenanceStatusUpdate({
+            tenantEmail: updated.tenant.email,
+            tenantName: updated.tenant.name,
+            requestTitle: updated.title,
+            status,
+            propertyName: updated.property.name,
+          }),
+      });
     }
 
     res.json(updated);
