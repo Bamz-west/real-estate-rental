@@ -4,10 +4,11 @@ import {
     sendApplicationConfirmation,
     sendNewApplicationNotification,
     sendApplicationStatusUpdate,
-    sendLeaseCreatedNotification,
 } from "../lib/email";
 import { emitToUser } from "../lib/socket";
 import { initializeTransaction, verifyTransaction } from "../lib/paystack";
+import { handleAppFeeSuccess } from "../lib/paymentHandlers";
+import { tripleNotify } from "../lib/notifications";
 
 export const listApplications = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -207,28 +208,43 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
             }
         });
 
-        // Send emails (non-blocking — don't fail the request if email fails)
+        // Triple-notify tenant: application submitted
         const propertyAddress = `${property.location.address}, ${property.location.city}`;
-        Promise.all([
-            sendApplicationConfirmation({
-                tenantEmail: email,
-                tenantName: name,
-                propertyName: property.name,
-                propertyAddress,
-            }),
-            sendNewApplicationNotification({
-                managerEmail: property.manager.email,
-                managerName: property.manager.name,
-                tenantName: name,
-                propertyName: property.name,
-            }),
-        ]).catch((err) => console.error("Email send error:", err.message));
+        await tripleNotify({
+            userCognitoId: tenantCognitoId,
+            userType: "tenant",
+            type: "ApplicationUpdate",
+            title: "Application Submitted",
+            message: `Your application for "${property.name}" has been submitted.`,
+            metadata: { applicationId: newApplication.id, propertyName: property.name },
+            socketEvent: "application_submitted",
+            socketData: { applicationId: newApplication.id, propertyName: property.name },
+            emailFn: () =>
+                sendApplicationConfirmation({
+                    tenantEmail: email,
+                    tenantName: name,
+                    propertyName: property.name,
+                    propertyAddress,
+                }),
+        });
 
-        // Real-time notification to manager
-        emitToUser(property.managerCognitoId, "new_application", {
-          applicationId: newApplication.id,
-          tenantName: name,
-          propertyName: property.name,
+        // Triple-notify manager: new application received
+        await tripleNotify({
+            userCognitoId: property.managerCognitoId,
+            userType: "manager",
+            type: "ApplicationUpdate",
+            title: "New Application",
+            message: `${name} submitted an application for "${property.name}".`,
+            metadata: { applicationId: newApplication.id, tenantName: name, propertyName: property.name },
+            socketEvent: "new_application",
+            socketData: { applicationId: newApplication.id, tenantName: name, propertyName: property.name },
+            emailFn: () =>
+                sendNewApplicationNotification({
+                    managerEmail: property.manager.email,
+                    managerName: property.manager.name,
+                    tenantName: name,
+                    propertyName: property.name,
+                }),
         });
 
         res.status(201).json(newApplication);
@@ -448,19 +464,24 @@ export const updateApplicationStatus = async (req: Request, res: Response): Prom
             });
         }
 
-        // Notify tenant of status change
+        // Triple-notify tenant of status change
         if (status === "Approved" || status === "Denied") {
-            sendApplicationStatusUpdate({
-                tenantEmail: application.tenant.email,
-                tenantName: application.tenant.name,
-                propertyName: application.property.name,
-                status,
-            }).catch((err) => console.error("Email send error:", err.message));
-
-            emitToUser(application.tenantCognitoId, "application_status", {
-                applicationId: application.id,
-                propertyName: application.property.name,
-                status,
+            await tripleNotify({
+                userCognitoId: application.tenantCognitoId,
+                userType: "tenant",
+                type: "ApplicationUpdate",
+                title: `Application ${status}`,
+                message: `Your application for "${application.property.name}" has been ${status.toLowerCase()}.`,
+                metadata: { applicationId: application.id, propertyName: application.property.name, status },
+                socketEvent: "application_status",
+                socketData: { applicationId: application.id, propertyName: application.property.name, status },
+                emailFn: () =>
+                    sendApplicationStatusUpdate({
+                        tenantEmail: application.tenant.email,
+                        tenantName: application.tenant.name,
+                        propertyName: application.property.name,
+                        status,
+                    }),
             });
         }
 
@@ -541,141 +562,17 @@ export const verifyApplicationFee = async (req: Request, res: Response): Promise
 
         const application = await prisma.application.findFirst({
             where: { applicationFeeRef: reference as string },
-            include: { property: true, tenant: true },
         });
 
         if (!application) { res.status(404).json({ message: "Application not found" }); return; }
-        if (application.applicationFeePaid) { res.json({ message: "Already processed", leaseId: application.leaseId }); return; }
 
-        // Calculate lease dates
-        const startDate = application.moveInDate ? new Date(application.moveInDate) : new Date();
-        const endDate = new Date(startDate);
-        const term = application.preferredLeaseTerm || "OneYear";
-        switch (term) {
-            case "Monthly": endDate.setMonth(endDate.getMonth() + 1); break;
-            case "SixMonths": endDate.setMonth(endDate.getMonth() + 6); break;
-            case "TwoYears": endDate.setFullYear(endDate.getFullYear() + 2); break;
-            default: endDate.setFullYear(endDate.getFullYear() + 1); break;
+        const result = await handleAppFeeSuccess(application.id);
+        if (result.alreadyProcessed) {
+            res.json({ message: "Already processed", invoiceId: result.invoiceId });
+            return;
         }
 
-        // Create lease + payments in transaction
-        const lease = await prisma.$transaction(async (tx) => {
-            const unitsLeased = application.unitsRequested || 1;
-            const newLease = await tx.lease.create({
-                data: {
-                    startDate,
-                    endDate,
-                    rent: application.property.pricePerMonth * unitsLeased,
-                    deposit: application.property.securityDeposit * unitsLeased,
-                    leaseStatus: "Pending",
-                    unitsLeased,
-                    unitNumbers: application.unitNumber,
-                    unitNumber: application.unitNumber,
-                    propertyId: application.propertyId,
-                    tenantCognitoId: application.tenantCognitoId,
-                },
-            });
-
-            // Auto-generate payment records based on property payment frequency
-            const frequency = application.property.paymentFrequency || "Monthly";
-            const payments = [];
-            const payDate = new Date(startDate);
-
-            // Determine interval months and amount per payment period
-            let intervalMonths: number;
-            let amountPerPeriod: number;
-            const baseRent = application.property.pricePerMonth * unitsLeased;
-            switch (frequency) {
-                case "Quarterly":
-                    intervalMonths = 3;
-                    amountPerPeriod = baseRent * 3;
-                    break;
-                case "Biannually":
-                    intervalMonths = 6;
-                    amountPerPeriod = baseRent * 6;
-                    break;
-                case "Annually":
-                    intervalMonths = 12;
-                    amountPerPeriod = application.property.pricePerAnnum
-                        ? application.property.pricePerAnnum * unitsLeased
-                        : baseRent * 12;
-                    break;
-                default: // Monthly
-                    intervalMonths = 1;
-                    amountPerPeriod = baseRent;
-                    break;
-            }
-
-            while (payDate < endDate) {
-                payments.push({
-                    leaseId: newLease.id,
-                    amountDue: amountPerPeriod,
-                    amountPaid: 0,
-                    dueDate: new Date(payDate),
-                    paymentStatus: "Pending" as const,
-                });
-                payDate.setMonth(payDate.getMonth() + intervalMonths);
-            }
-            if (payments.length > 0) {
-                await tx.payment.createMany({ data: payments });
-            }
-
-            // Connect tenant to property
-            await tx.property.update({
-                where: { id: application.propertyId },
-                data: { tenants: { connect: { cognitoId: application.tenantCognitoId } } },
-            });
-
-            // Mark fee paid and link lease
-            await tx.application.update({
-                where: { id: application.id },
-                data: { applicationFeePaid: true, leaseId: newLease.id },
-            });
-
-            // Auto-generate move-in invoice
-            const rentAmount = application.property.pricePerMonth * unitsLeased;
-            const agencyFee = application.property.agencyFee ?? null;
-            const legalFee = application.property.legalFee ?? null;
-            const serviceFee = application.property.serviceFee ?? null;
-            const securityDeposit = application.property.securityDeposit ? application.property.securityDeposit * unitsLeased : null;
-            const totalAmount = rentAmount
-                + (agencyFee ?? 0)
-                + (legalFee ?? 0)
-                + (serviceFee ?? 0)
-                + (securityDeposit ?? 0);
-
-            await tx.moveInInvoice.create({
-                data: {
-                    leaseId: newLease.id,
-                    tenantCognitoId: application.tenantCognitoId,
-                    rentAmount,
-                    agencyFee,
-                    legalFee,
-                    serviceFee,
-                    securityDeposit,
-                    totalAmount,
-                },
-            });
-
-            return newLease;
-        });
-
-        // Send lease created notification
-        sendLeaseCreatedNotification({
-            tenantEmail: application.tenant.email,
-            tenantName: application.tenant.name,
-            propertyName: application.property.name,
-            startDate: startDate.toLocaleDateString(),
-            endDate: endDate.toLocaleDateString(),
-            rent: application.property.pricePerMonth,
-        }).catch((err) => console.error("Email send error:", err.message));
-
-        emitToUser(application.tenantCognitoId, "lease_created", {
-            leaseId: lease.id,
-            propertyName: application.property.name,
-        });
-
-        res.json({ message: "Fee paid, lease created", leaseId: lease.id });
+        res.json({ message: "Fee paid, move-in invoice generated", invoiceId: result.invoiceId });
     } catch (error: any) {
         res.status(500).json({ message: `Error verifying fee: ${error.message}` });
     }

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 import { CancellationPolicy } from "@prisma/client";
+import { tripleNotify } from "../lib/notifications";
 
 // ─── Cancellation Refund Matrix ─────────────────────────────
 // Returns percentage of accommodation cost refunded
@@ -228,6 +229,18 @@ export const confirmBooking = async (
       include: { property: { include: { location: true } } },
     });
 
+    // Triple-notify tenant: booking confirmed
+    await tripleNotify({
+      userCognitoId: booking.tenantCognitoId,
+      userType: "tenant",
+      type: "BookingConfirmed",
+      title: "Booking Confirmed",
+      message: `Your booking for "${booking.property.name}" has been confirmed.`,
+      metadata: { bookingId: booking.id, propertyName: booking.property.name },
+      socketEvent: "booking_confirmed",
+      socketData: { bookingId: booking.id, propertyName: booking.property.name },
+    });
+
     res.json(updated);
   } catch (error: any) {
     res
@@ -304,6 +317,32 @@ export const cancelBooking = async (
       },
       include: { property: { include: { location: true } } },
     });
+
+    // Triple-notify tenant: booking cancelled
+    await tripleNotify({
+      userCognitoId: booking.tenantCognitoId,
+      userType: "tenant",
+      type: "BookingCancelled",
+      title: "Booking Cancelled",
+      message: `Your booking for "${booking.property.name}" has been cancelled.${refundAmount > 0 ? ` Refund: ₦${refundAmount.toLocaleString()}.` : ""}`,
+      metadata: { bookingId: booking.id, propertyName: booking.property.name, refundAmount },
+      socketEvent: "booking_cancelled",
+      socketData: { bookingId: booking.id, propertyName: booking.property.name, refundAmount },
+    });
+
+    // Triple-notify manager if tenant cancelled
+    if (isTenant) {
+      await tripleNotify({
+        userCognitoId: booking.property.managerCognitoId,
+        userType: "manager",
+        type: "BookingCancelled",
+        title: "Booking Cancelled by Tenant",
+        message: `A booking for "${booking.property.name}" has been cancelled by the tenant.`,
+        metadata: { bookingId: booking.id, propertyName: booking.property.name },
+        socketEvent: "booking_cancelled",
+        socketData: { bookingId: booking.id, propertyName: booking.property.name },
+      });
+    }
 
     res.json(updated);
   } catch (error: any) {

@@ -3,6 +3,7 @@ import { prisma } from "./prisma";
 import { recalculateAllRentScores } from "./rentScore";
 import { emitToUser } from "./socket";
 import { sendVerificationExpired } from "./email";
+import { tripleNotify } from "./notifications";
 
 /**
  * Generates monthly payment records for active leases.
@@ -66,17 +67,43 @@ async function markOverduePayments() {
   const now = new Date();
 
   try {
-    const result = await prisma.payment.updateMany({
+    // Find overdue payments before updating so we can notify
+    const overduePayments = await prisma.payment.findMany({
       where: {
         dueDate: { lt: now },
         paymentStatus: { in: ["Pending"] },
       },
-      data: {
-        paymentStatus: "Overdue",
+      include: {
+        lease: {
+          include: { property: { select: { name: true } } },
+        },
       },
     });
 
-    console.log(`[CRON] Marked ${result.count} payments as overdue.`);
+    if (overduePayments.length > 0) {
+      await prisma.payment.updateMany({
+        where: {
+          id: { in: overduePayments.map((p) => p.id) },
+        },
+        data: { paymentStatus: "Overdue" },
+      });
+
+      // Notify each tenant
+      for (const payment of overduePayments) {
+        await tripleNotify({
+          userCognitoId: payment.lease.tenantCognitoId,
+          userType: "tenant",
+          type: "PaymentReminder",
+          title: "Payment Overdue",
+          message: `Your payment of ₦${payment.amountDue.toLocaleString()} for "${payment.lease.property.name}" is overdue.`,
+          metadata: { paymentId: payment.id, amount: payment.amountDue, propertyName: payment.lease.property.name },
+          socketEvent: "payment_overdue",
+          socketData: { paymentId: payment.id, amount: payment.amountDue, propertyName: payment.lease.property.name },
+        }).catch((err) => console.error("[CRON] Notification error:", err.message));
+      }
+    }
+
+    console.log(`[CRON] Marked ${overduePayments.length} payments as overdue.`);
   } catch (error: any) {
     console.error("[CRON] Error marking overdue payments:", error.message);
   }

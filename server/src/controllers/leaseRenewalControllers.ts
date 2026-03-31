@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
+import { tripleNotify } from "../lib/notifications";
 
 export const requestRenewal = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -14,6 +15,19 @@ export const requestRenewal = async (req: Request, res: Response): Promise<void>
     const updated = await prisma.lease.update({
       where: { id: Number(id) },
       data: { renewalStatus: "Requested", renewalNote: req.body.note || null },
+      include: { property: true },
+    });
+
+    // Triple-notify manager: renewal requested
+    await tripleNotify({
+      userCognitoId: updated.property.managerCognitoId,
+      userType: "manager",
+      type: "RenewalRequested",
+      title: "Lease Renewal Requested",
+      message: `A tenant has requested renewal for "${updated.property.name}".`,
+      metadata: { leaseId: updated.id, propertyName: updated.property.name },
+      socketEvent: "renewal_requested",
+      socketData: { leaseId: updated.id, propertyName: updated.property.name },
     });
 
     res.json(updated);
@@ -41,6 +55,19 @@ export const processRenewal = async (req: Request, res: Response): Promise<void>
         where: { id: Number(id) },
         data: { renewalStatus: "Rejected" },
       });
+
+      // Triple-notify tenant: renewal rejected
+      await tripleNotify({
+        userCognitoId: lease.tenantCognitoId,
+        userType: "tenant",
+        type: "RenewalProcessed",
+        title: "Renewal Rejected",
+        message: `Your lease renewal request for "${lease.property.name}" has been rejected.`,
+        metadata: { leaseId: lease.id, propertyName: lease.property.name, action: "rejected" },
+        socketEvent: "renewal_processed",
+        socketData: { leaseId: lease.id, propertyName: lease.property.name, action: "rejected" },
+      });
+
       res.json({ message: "Renewal rejected" });
       return;
     }
@@ -68,6 +95,18 @@ export const processRenewal = async (req: Request, res: Response): Promise<void>
         },
       }),
     ]);
+
+    // Triple-notify tenant: renewal approved
+    await tripleNotify({
+      userCognitoId: lease.tenantCognitoId,
+      userType: "tenant",
+      type: "RenewalProcessed",
+      title: "Renewal Approved",
+      message: `Your lease renewal for "${lease.property.name}" has been approved.`,
+      metadata: { leaseId: lease.id, newLeaseId: newLease.id, propertyName: lease.property.name, action: "approved" },
+      socketEvent: "renewal_processed",
+      socketData: { leaseId: lease.id, newLeaseId: newLease.id, propertyName: lease.property.name, action: "approved" },
+    });
 
     res.json({ message: "Renewal approved", newLease });
   } catch (error: any) {

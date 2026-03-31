@@ -191,6 +191,178 @@ export async function sendLeaseCreatedNotification(params: {
   });
 }
 
+// ── Move-In Invoice & Payment Emails ──
+
+export async function sendMoveInInvoiceNotification(params: {
+  tenantEmail: string;
+  tenantName: string;
+  propertyName: string;
+  rentAmount: number;
+  agencyFee: number | null;
+  legalFee: number | null;
+  serviceFee: number | null;
+  securityDeposit: number | null;
+  totalAmount: number;
+}): Promise<void> {
+  await sendEmail({
+    to: params.tenantEmail,
+    subject: `Move-In Invoice — ${params.propertyName}`,
+    html: `
+      <h2>Your Move-In Invoice</h2>
+      <p>Hi ${params.tenantName},</p>
+      <p>Your application fee has been confirmed. Here is your move-in invoice for <strong>${params.propertyName}</strong>.</p>
+      <div class="detail-row"><span class="detail-label">Rent</span><span class="detail-value">${formatNaira(params.rentAmount)}</span></div>
+      ${params.agencyFee ? `<div class="detail-row"><span class="detail-label">Agency Fee</span><span class="detail-value">${formatNaira(params.agencyFee)}</span></div>` : ""}
+      ${params.legalFee ? `<div class="detail-row"><span class="detail-label">Legal Fee</span><span class="detail-value">${formatNaira(params.legalFee)}</span></div>` : ""}
+      ${params.serviceFee ? `<div class="detail-row"><span class="detail-label">Service Charge</span><span class="detail-value">${formatNaira(params.serviceFee)}</span></div>` : ""}
+      ${params.securityDeposit ? `<div class="detail-row"><span class="detail-label">Security Deposit</span><span class="detail-value">${formatNaira(params.securityDeposit)}</span></div>` : ""}
+      <div class="detail-row"><span class="detail-label"><strong>Total</strong></span><span class="detail-value"><strong>${formatNaira(params.totalAmount)}</strong></span></div>
+      <p>Please pay this invoice to proceed with your lease.</p>
+      <a href="${APP_URL}/tenants/invoices" class="btn">Pay Invoice</a>
+    `,
+  });
+}
+
+export async function sendMoveInPaymentReceipt(params: {
+  tenantEmail: string;
+  tenantName: string;
+  propertyName: string;
+  totalAmount: number;
+  reference: string;
+}): Promise<void> {
+  await sendEmail({
+    to: params.tenantEmail,
+    subject: `Move-In Payment Confirmed — ${params.propertyName}`,
+    html: `
+      <h2>Move-In Payment Received</h2>
+      <p>Hi ${params.tenantName},</p>
+      <p>Your move-in payment of <strong>${formatNaira(params.totalAmount)}</strong> for <strong>${params.propertyName}</strong> has been confirmed.</p>
+      <div class="detail-row"><span class="detail-label">Amount</span><span class="detail-value">${formatNaira(params.totalAmount)}</span></div>
+      <div class="detail-row"><span class="detail-label">Reference</span><span class="detail-value">${params.reference}</span></div>
+      <p>Your lease has been created and is ready for signing. Please review and sign your lease agreement.</p>
+      <a href="${APP_URL}/tenants/leases" class="btn">Sign Your Lease</a>
+    `,
+  });
+}
+
+export async function sendAppFeePaidManagerNotification(params: {
+  managerEmail: string;
+  managerName: string;
+  tenantName: string;
+  propertyName: string;
+}): Promise<void> {
+  await sendEmail({
+    to: params.managerEmail,
+    subject: `Application Fee Paid — ${params.propertyName}`,
+    html: `
+      <h2>Application Fee Received</h2>
+      <p>Hi ${params.managerName},</p>
+      <p><strong>${params.tenantName}</strong> has paid the application fee for <strong>${params.propertyName}</strong>.</p>
+      <p>A move-in invoice has been generated. You will be notified once the tenant completes the move-in payment.</p>
+      <a href="${APP_URL}/managers/applications" class="btn">View Applications</a>
+    `,
+  });
+}
+
+export async function sendLeaseReadyForSigningNotification(params: {
+  tenantEmail: string;
+  tenantName: string;
+  propertyName: string;
+  startDate: string;
+  endDate: string;
+  rent: number;
+}): Promise<void> {
+  await sendEmail({
+    to: params.tenantEmail,
+    subject: `Lease Ready for Signing — ${params.propertyName}`,
+    html: `
+      <h2>Your Lease is Ready for Signing</h2>
+      <p>Hi ${params.tenantName},</p>
+      <p>Your move-in payment is confirmed and your lease for <strong>${params.propertyName}</strong> is now ready for your signature.</p>
+      <div class="detail-row"><span class="detail-label">Property</span><span class="detail-value">${params.propertyName}</span></div>
+      <div class="detail-row"><span class="detail-label">Start Date</span><span class="detail-value">${params.startDate}</span></div>
+      <div class="detail-row"><span class="detail-label">End Date</span><span class="detail-value">${params.endDate}</span></div>
+      <div class="detail-row"><span class="detail-label">Monthly Rent</span><span class="detail-value">${formatNaira(params.rent)}</span></div>
+      <p>Please review and sign the lease to continue.</p>
+      <a href="${APP_URL}/tenants/leases" class="btn">Review & Sign Lease</a>
+    `,
+  });
+}
+
+export async function sendLeaseTenantSignedNotification(params: {
+  managerEmail: string;
+  managerName: string;
+  tenantName: string;
+  propertyName: string;
+}): Promise<void> {
+  await sendEmail({
+    to: params.managerEmail,
+    subject: `Lease Signed by Tenant — ${params.propertyName}`,
+    html: `
+      <h2>Tenant Has Signed the Lease</h2>
+      <p>Hi ${params.managerName},</p>
+      <p><strong>${params.tenantName}</strong> has signed the lease for <strong>${params.propertyName}</strong>.</p>
+      <p>Please review the lease and co-sign to activate it.</p>
+      <a href="${APP_URL}/managers/leases" class="btn">Review & Co-Sign</a>
+    `,
+  });
+}
+
+export async function sendLeaseActivatedNotification(params: {
+  tenantEmail: string;
+  tenantName: string;
+  propertyName: string;
+}): Promise<void> {
+  await sendEmail({
+    to: params.tenantEmail,
+    subject: `Lease Activated — ${params.propertyName}`,
+    html: `
+      <h2>Your Lease is Now Active!</h2>
+      <p>Hi ${params.tenantName},</p>
+      <p>Great news — the manager has co-signed your lease for <strong>${params.propertyName}</strong>. Your lease is now fully active.</p>
+      <p>You can view your lease details, payment schedule, and download the lease agreement from your dashboard.</p>
+      <a href="${APP_URL}/tenants/leases" class="btn">View Your Lease</a>
+    `,
+  });
+}
+
+export async function sendLeaseActivatedManagerConfirmation(params: {
+  managerEmail: string;
+  managerName: string;
+  tenantName: string;
+  propertyName: string;
+}): Promise<void> {
+  await sendEmail({
+    to: params.managerEmail,
+    subject: `Lease Activated — ${params.propertyName}`,
+    html: `
+      <h2>Lease Activated</h2>
+      <p>Hi ${params.managerName},</p>
+      <p>The lease for <strong>${params.propertyName}</strong> with <strong>${params.tenantName}</strong> is now fully active.</p>
+      <a href="${APP_URL}/managers/leases" class="btn">View Lease</a>
+    `,
+  });
+}
+
+export async function sendDepositHeldNotification(params: {
+  tenantEmail: string;
+  tenantName: string;
+  propertyName: string;
+  amount: number;
+}): Promise<void> {
+  await sendEmail({
+    to: params.tenantEmail,
+    subject: `Security Deposit Held — ${params.propertyName}`,
+    html: `
+      <h2>Security Deposit Secured</h2>
+      <p>Hi ${params.tenantName},</p>
+      <p>Your security deposit of <strong>${formatNaira(params.amount)}</strong> for <strong>${params.propertyName}</strong> is now held in escrow by Havyn.</p>
+      <p>This deposit will be returned to you at the end of your lease, minus any deductions for damages if applicable.</p>
+      <a href="${APP_URL}/tenants/billing" class="btn">View Billing</a>
+    `,
+  });
+}
+
 // ── Maintenance Emails ──
 
 export async function sendMaintenanceStatusUpdate(params: {

@@ -104,7 +104,8 @@ enum PaymentFrequency {
 
 enum LeaseStatus {
   Pending
-  Signed
+  TenantSigned
+  Signed       // @deprecated — kept for backward compat, use TenantSigned going forward
   Active
   Expired
   Terminated
@@ -175,6 +176,19 @@ enum NotificationType {
   ListingRejected
   ReportUpdate
   SystemAlert
+  LeaseCreated
+  LeaseTenantSigned
+  LeaseActivated
+  MoveInInvoiceGenerated
+  MoveInPaymentReceived
+  DepositHeld
+  RenewalRequested
+  RenewalProcessed
+  MaintenanceUpdate
+  RefundRequested
+  RefundProcessed
+  BookingConfirmed
+  BookingCancelled
 }
 
 enum SubscriptionPlan {
@@ -426,9 +440,10 @@ model Application {
   viewedAt          DateTime?
   leaseId           Int?              @unique
 
-  property Property @relation(fields: [propertyId], references: [id])
-  tenant   Tenant   @relation(fields: [tenantCognitoId], references: [cognitoId])
-  lease    Lease?   @relation(fields: [leaseId], references: [id])
+  property       Property        @relation(fields: [propertyId], references: [id])
+  tenant         Tenant          @relation(fields: [tenantCognitoId], references: [cognitoId])
+  lease          Lease?          @relation(fields: [leaseId], references: [id])
+  moveInInvoices MoveInInvoice[]
 }
 
 model Lease {
@@ -446,9 +461,12 @@ model Lease {
   renewalStatus   String?  // "Requested" | "Approved" | "Rejected" | null
   renewalRent     Float?
   renewalNote     String?
-  acceptedAt      DateTime?
-  acceptedIp      String?
-  acceptedByName  String?
+  acceptedAt          DateTime?
+  acceptedIp          String?
+  acceptedByName      String?
+  managerSignedAt     DateTime?
+  managerSignedIp     String?
+  managerSignedByName String?
 
   property       Property        @relation(fields: [propertyId], references: [id])
   tenant         Tenant          @relation(fields: [tenantCognitoId], references: [cognitoId])
@@ -664,7 +682,9 @@ model MaintenanceRequest {
 
 model Notification {
   id              Int              @id @default(autoincrement())
-  tenantCognitoId String
+  tenantCognitoId String?
+  userCognitoId   String
+  userType        String           // "tenant" | "manager" | "landlord" | "admin"
   type            NotificationType
   title           String
   message         String
@@ -672,9 +692,10 @@ model Notification {
   metadata        Json?
   createdAt       DateTime         @default(now())
 
-  tenant Tenant @relation(fields: [tenantCognitoId], references: [cognitoId])
+  tenant Tenant? @relation(fields: [tenantCognitoId], references: [cognitoId])
 
   @@index([tenantCognitoId, isRead])
+  @@index([userCognitoId, isRead])
 }
 
 // ─── SAVED SEARCHES ──────────────────────────────────────────
@@ -884,7 +905,8 @@ model EscrowHold {
 
 model MoveInInvoice {
   id                Int           @id @default(autoincrement())
-  leaseId           Int
+  leaseId           Int?
+  applicationId     Int?
   tenantCognitoId   String
   rentAmount        Float
   agencyFee         Float?
@@ -897,9 +919,11 @@ model MoveInInvoice {
   paidAt            DateTime?
   createdAt         DateTime      @default(now())
 
-  lease Lease @relation(fields: [leaseId], references: [id])
+  lease       Lease?       @relation(fields: [leaseId], references: [id])
+  application Application? @relation(fields: [applicationId], references: [id])
 
   @@index([tenantCognitoId])
+  @@index([applicationId])
   @@index([status])
 }
 

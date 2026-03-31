@@ -1,14 +1,59 @@
 import { prisma } from "./prisma";
 import { NotificationType } from "@prisma/client";
+import { emitToUser } from "./socket";
 
 export async function createNotification(params: {
-  tenantCognitoId: string;
+  userCognitoId: string;
+  userType: "tenant" | "manager" | "landlord" | "admin";
   type: NotificationType;
   title: string;
   message: string;
   metadata?: Record<string, any>;
 }) {
-  return prisma.notification.create({ data: params });
+  return prisma.notification.create({
+    data: {
+      userCognitoId: params.userCognitoId,
+      userType: params.userType,
+      tenantCognitoId: params.userType === "tenant" ? params.userCognitoId : null,
+      type: params.type,
+      title: params.title,
+      message: params.message,
+      metadata: params.metadata,
+    },
+  });
+}
+
+/**
+ * Send DB notification + socket event + email (non-blocking) in one call.
+ */
+export async function tripleNotify(params: {
+  userCognitoId: string;
+  userType: "tenant" | "manager" | "landlord" | "admin";
+  type: NotificationType;
+  title: string;
+  message: string;
+  metadata?: Record<string, any>;
+  socketEvent: string;
+  socketData: Record<string, any>;
+  emailFn?: () => Promise<void>;
+}) {
+  // 1. DB notification
+  await createNotification({
+    userCognitoId: params.userCognitoId,
+    userType: params.userType,
+    type: params.type,
+    title: params.title,
+    message: params.message,
+    metadata: params.metadata,
+  });
+
+  // 2. Socket event (real-time)
+  emitToUser(params.userCognitoId, params.socketEvent, params.socketData);
+
+  // 3. Email (non-blocking)
+  if (params.emailFn) {
+    params.emailFn().catch((err) => console.error("Email send error:", err.message));
+  }
 }
 
 export async function notifyApplicationUpdate(
@@ -17,7 +62,8 @@ export async function notifyApplicationUpdate(
   status: string
 ) {
   return createNotification({
-    tenantCognitoId,
+    userCognitoId: tenantCognitoId,
+    userType: "tenant",
     type: "ApplicationUpdate",
     title: `Application ${status}`,
     message: `Your application for "${propertyName}" has been ${status.toLowerCase()}.`,
@@ -32,7 +78,8 @@ export async function notifyPaymentReminder(
   dueDate: Date
 ) {
   return createNotification({
-    tenantCognitoId,
+    userCognitoId: tenantCognitoId,
+    userType: "tenant",
     type: "PaymentReminder",
     title: "Payment Due",
     message: `Rent of ₦${amount.toLocaleString()} for "${propertyName}" is due on ${dueDate.toLocaleDateString()}.`,
@@ -45,7 +92,8 @@ export async function notifyNewMessage(
   senderName: string
 ) {
   return createNotification({
-    tenantCognitoId,
+    userCognitoId: tenantCognitoId,
+    userType: "tenant",
     type: "NewMessage",
     title: "New Message",
     message: `You have a new message from ${senderName}.`,
@@ -59,12 +107,9 @@ export async function notifyListingStatus(
   status: "ListingApproved" | "ListingRejected",
   reason?: string
 ) {
-  // Managers may also be tenants, so we check both tables
-  const tenant = await prisma.tenant.findUnique({ where: { cognitoId: managerCognitoId } });
-  if (!tenant) return; // Notification model only links to Tenant
-
   return createNotification({
-    tenantCognitoId: managerCognitoId,
+    userCognitoId: managerCognitoId,
+    userType: "manager",
     type: status,
     title: status === "ListingApproved" ? "Listing Approved" : "Listing Rejected",
     message: status === "ListingApproved"
