@@ -54,7 +54,7 @@ app.use(bodyParser.urlencoded({ extended: false }));
 
 // CORS — restrict to known origins
 const allowedOrigins = process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(",")
+  ? process.env.ALLOWED_ORIGINS.split(",").map(origin => origin.trim())
   : ["http://localhost:3000"];
 
 app.use(
