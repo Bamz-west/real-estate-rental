@@ -309,9 +309,18 @@ body,
   margin-top: 0.5rem;
 }
 
+[data-amplify-authenticator] .amplify-radiogroupfield legend,
 [data-amplify-authenticator] .amplify-radiogroupfield .amplify-label {
   @apply text-sm;
   color: hsl(var(--foreground)) !important;
+}
+
+[data-amplify-authenticator] .amplify-radio__label {
+  color: hsl(var(--foreground)) !important;
+}
+
+[data-amplify-authenticator] .amplify-radio__input {
+  border-color: hsl(var(--border)) !important;
 }
 
 [data-amplify-authenticator] .amplify-radio__input:checked {

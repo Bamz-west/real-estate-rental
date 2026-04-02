@@ -1,4 +1,5 @@
-import { Building2, Shield, Star, MapPin } from "lucide-react";
+import Link from "next/link";
+import { Building2, Shield, Star, MapPin, ArrowLeft } from "lucide-react";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -79,7 +80,14 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </div>
 
       {/* Right panel — Auth form */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-8">
+      <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-8 relative">
+        <Link
+          href="/"
+          className="absolute top-6 left-6 flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to home
+        </Link>
         <div className="w-full max-w-[420px]">
           {children}
         </div>

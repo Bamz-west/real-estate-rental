@@ -6,6 +6,17 @@ type LeaseWithRelations = Lease & {
   tenant: Tenant;
 };
 
+async function fetchImageBuffer(url: string): Promise<Buffer | null> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return null;
+    const arrayBuffer = await response.arrayBuffer();
+    return Buffer.from(arrayBuffer);
+  } catch {
+    return null;
+  }
+}
+
 // ─── Helpers ───
 
 const formatCurrency = (amount: number) =>
@@ -64,10 +75,16 @@ function drawTableRow(doc: PDFKit.PDFDocument, cols: string[], widths: number[],
 
 // ─── Main Generator ───
 
-export function generateLeasePdf(
+export async function generateLeasePdf(
   lease: LeaseWithRelations,
   manager: Manager
 ): Promise<Buffer> {
+  // Pre-fetch signature images before generating PDF
+  const [managerSigBuffer, tenantSigBuffer] = await Promise.all([
+    lease.managerSignatureUrl ? fetchImageBuffer(lease.managerSignatureUrl) : null,
+    lease.tenantSignatureUrl ? fetchImageBuffer(lease.tenantSignatureUrl) : null,
+  ]);
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: "A4",
@@ -279,7 +296,7 @@ export function generateLeasePdf(
     // 8. EXECUTION
     // ═══════════════════════════════════════════════════════════════
 
-    if (doc.y > 520) doc.addPage();
+    if (doc.y > 480) doc.addPage();
     drawSectionHeader(doc, 8, "Execution");
 
     doc.fontSize(9).font("Helvetica").fillColor("#374151")
@@ -289,23 +306,52 @@ export function generateLeasePdf(
     // Signature boxes
     const sigBoxWidth = (CONTENT_WIDTH - 20) / 2;
     const sigY = doc.y;
-    const sigBoxHeight = 100;
+    const sigBoxHeight = 120;
 
-    // Landlord signature box
-    doc.rect(MARGIN, sigY, sigBoxWidth, sigBoxHeight).strokeColor(BORDER_COLOR).stroke();
-    doc.fontSize(8).font("Helvetica-Bold").fillColor(BRAND_COLOR).text("LANDLORD / AGENT", MARGIN + 12, sigY + 8);
-    doc.moveDown(0.5);
-    doc.fontSize(9).font("Helvetica").fillColor("#1f2937");
-    doc.text(`Name: ${manager.name}`, MARGIN + 12, sigY + 24);
-    doc.text("Signature: _________________________", MARGIN + 12, sigY + 44);
-    doc.text("Date: _____________________________", MARGIN + 12, sigY + 60);
-    doc.text("Witness: ___________________________", MARGIN + 12, sigY + 76);
+    // ── Manager / Agent signature box ──
+    if (lease.managerSignedAt && managerSigBuffer) {
+      // Digitally signed by manager
+      doc.rect(MARGIN, sigY, sigBoxWidth, sigBoxHeight).strokeColor(ACCENT_COLOR).lineWidth(1.5).stroke();
+      doc.rect(MARGIN, sigY, sigBoxWidth, 20).fill(ACCENT_COLOR);
+      doc.fontSize(8).font("Helvetica-Bold").fillColor("#ffffff")
+        .text("\u2713  LANDLORD / AGENT — SIGNED", MARGIN + 12, sigY + 6);
 
-    // Tenant signature box
+      doc.lineWidth(0.5);
+      doc.fontSize(9).font("Helvetica").fillColor("#1f2937");
+      doc.text(`Name: ${lease.managerSignedByName || manager.name}`, MARGIN + 12, sigY + 26);
+      doc.image(managerSigBuffer, MARGIN + 12, sigY + 42, { width: sigBoxWidth - 40, height: 36, fit: [sigBoxWidth - 40, 36] });
+      doc.text(`Date: ${formatDate(lease.managerSignedAt)}`, MARGIN + 12, sigY + 82);
+      doc.fontSize(8).fillColor(MUTED_COLOR);
+      doc.text(`IP: ${lease.managerSignedIp || "N/A"}  |  via Havyn Platform`, MARGIN + 12, sigY + 96);
+    } else {
+      doc.rect(MARGIN, sigY, sigBoxWidth, sigBoxHeight).strokeColor(BORDER_COLOR).stroke();
+      doc.fontSize(8).font("Helvetica-Bold").fillColor(BRAND_COLOR).text("LANDLORD / AGENT", MARGIN + 12, sigY + 8);
+      doc.fontSize(9).font("Helvetica").fillColor("#1f2937");
+      doc.text(`Name: ${manager.name}`, MARGIN + 12, sigY + 28);
+      doc.text("Signature: _________________________", MARGIN + 12, sigY + 52);
+      doc.text("Date: _____________________________", MARGIN + 12, sigY + 72);
+      doc.text("Witness: ___________________________", MARGIN + 12, sigY + 92);
+    }
+
+    // ── Tenant signature box ──
     const tenantSigX = MARGIN + sigBoxWidth + 20;
 
-    if (lease.acceptedAt) {
-      // Digital acceptance - green bordered box
+    if (lease.acceptedAt && tenantSigBuffer) {
+      // Digital acceptance with signature image
+      doc.rect(tenantSigX, sigY, sigBoxWidth, sigBoxHeight).strokeColor(ACCENT_COLOR).lineWidth(1.5).stroke();
+      doc.rect(tenantSigX, sigY, sigBoxWidth, 20).fill(ACCENT_COLOR);
+      doc.fontSize(8).font("Helvetica-Bold").fillColor("#ffffff")
+        .text("\u2713  TENANT — SIGNED", tenantSigX + 12, sigY + 6);
+
+      doc.lineWidth(0.5);
+      doc.fontSize(9).font("Helvetica").fillColor("#1f2937");
+      doc.text(`Name: ${lease.acceptedByName || tenant.name}`, tenantSigX + 12, sigY + 26);
+      doc.image(tenantSigBuffer, tenantSigX + 12, sigY + 42, { width: sigBoxWidth - 40, height: 36, fit: [sigBoxWidth - 40, 36] });
+      doc.text(`Date: ${formatDate(lease.acceptedAt)}`, tenantSigX + 12, sigY + 82);
+      doc.fontSize(8).fillColor(MUTED_COLOR);
+      doc.text(`IP: ${lease.acceptedIp || "N/A"}  |  via Havyn Platform`, tenantSigX + 12, sigY + 96);
+    } else if (lease.acceptedAt) {
+      // Digital acceptance without signature image (legacy)
       doc.rect(tenantSigX, sigY, sigBoxWidth, sigBoxHeight).strokeColor(ACCENT_COLOR).lineWidth(1.5).stroke();
       doc.rect(tenantSigX, sigY, sigBoxWidth, 20).fill(ACCENT_COLOR);
       doc.fontSize(8).font("Helvetica-Bold").fillColor("#ffffff")
@@ -314,18 +360,18 @@ export function generateLeasePdf(
       doc.lineWidth(0.5);
       doc.fontSize(9).font("Helvetica").fillColor("#1f2937");
       doc.text(`Name: ${lease.acceptedByName || tenant.name}`, tenantSigX + 12, sigY + 28);
-      doc.text(`Date: ${formatDate(lease.acceptedAt)}`, tenantSigX + 12, sigY + 44);
+      doc.text(`Date: ${formatDate(lease.acceptedAt)}`, tenantSigX + 12, sigY + 52);
       doc.fontSize(8).fillColor(MUTED_COLOR);
-      doc.text(`IP Address: ${lease.acceptedIp || "N/A"}`, tenantSigX + 12, sigY + 60);
-      doc.text("Accepted via Havyn Platform", tenantSigX + 12, sigY + 74);
+      doc.text(`IP Address: ${lease.acceptedIp || "N/A"}`, tenantSigX + 12, sigY + 72);
+      doc.text("Accepted via Havyn Platform", tenantSigX + 12, sigY + 88);
     } else {
       doc.rect(tenantSigX, sigY, sigBoxWidth, sigBoxHeight).strokeColor(BORDER_COLOR).stroke();
       doc.fontSize(8).font("Helvetica-Bold").fillColor(BRAND_COLOR).text("TENANT", tenantSigX + 12, sigY + 8);
       doc.fontSize(9).font("Helvetica").fillColor("#1f2937");
-      doc.text(`Name: ${tenant.name}`, tenantSigX + 12, sigY + 24);
-      doc.text("Signature: _________________________", tenantSigX + 12, sigY + 44);
-      doc.text("Date: _____________________________", tenantSigX + 12, sigY + 60);
-      doc.text("Witness: ___________________________", tenantSigX + 12, sigY + 76);
+      doc.text(`Name: ${tenant.name}`, tenantSigX + 12, sigY + 28);
+      doc.text("Signature: _________________________", tenantSigX + 12, sigY + 52);
+      doc.text("Date: _____________________________", tenantSigX + 12, sigY + 72);
+      doc.text("Witness: ___________________________", tenantSigX + 12, sigY + 92);
     }
 
     doc.y = sigY + sigBoxHeight + 20;

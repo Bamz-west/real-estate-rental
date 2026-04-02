@@ -8,6 +8,8 @@ import {
   getManagerProperties,
   uploadProfileImage,
   submitVerificationDoc,
+  uploadSignature,
+  getSignature,
 } from "../controllers/managerControllers";
 import {
   validateBody,
@@ -52,6 +54,9 @@ const docUpload = multer({
 });
 
 router.post("/:cognitoId/verification-doc", docUpload.single("verificationDoc"), submitVerificationDoc);
+
+router.post("/:cognitoId/signature", upload.single("signature"), uploadSignature);
+router.get("/:cognitoId/signature", getSignature);
 
 router.post("/", validateBody(createManagerSchema), createManager);
 

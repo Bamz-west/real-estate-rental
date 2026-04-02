@@ -688,6 +688,32 @@ export const api = createApi({
       },
     }),
 
+    uploadSignature: build.mutation<{ signatureUrl: string }, { cognitoId: string; userType: string; file: FormData }>({
+      query: ({ cognitoId, userType, file }) => {
+        const prefix = userType === "manager" ? "managers" : "tenants";
+        return {
+          url: `${prefix}/${cognitoId}/signature`,
+          method: "POST",
+          body: file,
+        };
+      },
+      invalidatesTags: ["Tenants", "Managers"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Signature saved!",
+          error: "Failed to save signature.",
+        });
+      },
+    }),
+
+    getSignature: build.query<{ signatureUrl: string | null }, { cognitoId: string; userType: string }>({
+      query: ({ cognitoId, userType }) => {
+        const prefix = userType === "manager" ? "managers" : "tenants";
+        return `${prefix}/${cognitoId}/signature`;
+      },
+      providesTags: ["Tenants", "Managers"],
+    }),
+
     // ─── REVIEW ENDPOINTS ───
     getPropertyReviews: build.query<any[], number>({
       query: (propertyId) => `reviews/property/${propertyId}`,
@@ -1523,6 +1549,8 @@ export const {
   useVerifyUserMutationMutation,
   useSubmitVerificationDocMutation,
   useGetSmileVerificationTokenMutation,
+  useUploadSignatureMutation,
+  useGetSignatureQuery,
   // Reviews
   useGetPropertyReviewsQuery,
   useCreateReviewMutation,

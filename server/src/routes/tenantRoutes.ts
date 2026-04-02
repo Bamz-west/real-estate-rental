@@ -10,6 +10,8 @@ import {
   removeFavoriteProperty,
   uploadProfileImage,
   submitVerificationDoc,
+  uploadSignature,
+  getSignature,
 } from "../controllers/tenantControllers";
 import {
   validateBody,
@@ -56,6 +58,9 @@ const docUpload = multer({
 });
 
 router.post("/:cognitoId/verification-doc", docUpload.single("verificationDoc"), submitVerificationDoc);
+
+router.post("/:cognitoId/signature", upload.single("signature"), uploadSignature);
+router.get("/:cognitoId/signature", getSignature);
 
 router.post("/:cognitoId/favorites/:propertyId", addFavoriteProperty);
 

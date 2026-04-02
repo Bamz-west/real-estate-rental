@@ -4,6 +4,7 @@ import { Amplify } from 'aws-amplify';
 import { Authenticator, View, Heading, useAuthenticator, RadioGroupField, Radio } from '@aws-amplify/ui-react';
 import '@aws-amplify/ui-react/styles.css';
 import { usePathname, useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 
 Amplify.configure({
@@ -19,22 +20,24 @@ const components = {
     Header() {
         return (
             <View className="mt-4 mb-7">
-                <div className="flex items-center gap-2 mb-4">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" className="w-10 h-10">
-                        <path d="M64 10L108 50V100C108 102.2 106.2 104 104 104H64V10Z" fill="hsl(var(--primary) / 0.8)"/>
-                        <path d="M56 10L12 50V100C12 102.2 13.8 104 16 104H56V10Z" fill="hsl(var(--primary))"/>
-                        <path d="M56 10L64 10L108 50L100 50L60 16L20 50L12 50L56 10Z" fill="#c9a962"/>
-                        <rect x="58" y="10" width="4" height="94" fill="#c9a962" opacity="0.3"/>
-                        <path d="M36 104V70C36 61.2 43.2 54 52 54V104H36Z" fill="#c9a962"/>
-                        <rect x="72" y="58" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
-                        <rect x="72" y="76" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
-                    </svg>
-                    <span className="text-2xl font-bold text-foreground tracking-tight">havyn</span>
-                </div>
+                <div className="flex flex-col items-center text-center">
+                    <Link href="/" className="flex items-center gap-2 mb-5 hover:opacity-80 transition-opacity">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" className="w-10 h-10">
+                            <path d="M64 10L108 50V100C108 102.2 106.2 104 104 104H64V10Z" fill="hsl(var(--primary) / 0.8)"/>
+                            <path d="M56 10L12 50V100C12 102.2 13.8 104 16 104H56V10Z" fill="hsl(var(--primary))"/>
+                            <path d="M56 10L64 10L108 50L100 50L60 16L20 50L12 50L56 10Z" fill="#c9a962"/>
+                            <rect x="58" y="10" width="4" height="94" fill="#c9a962" opacity="0.3"/>
+                            <path d="M36 104V70C36 61.2 43.2 54 52 54V104H36Z" fill="#c9a962"/>
+                            <rect x="72" y="58" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
+                            <rect x="72" y="76" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
+                        </svg>
+                        <span className="text-2xl font-bold text-foreground tracking-tight">havyn</span>
+                    </Link>
 
-                <p className="text-muted-foreground">
-                    <span className="font-semibold text-foreground">Welcome!</span> Please sign in to continue
-                </p>
+                    <p className="text-muted-foreground">
+                        <span className="font-semibold text-foreground">Welcome!</span> Please sign in to continue
+                    </p>
+                </div>
             </View>
         );
     },
