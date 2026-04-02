@@ -87,6 +87,13 @@ export const acceptLease = async (req: Request, res: Response): Promise<void> =>
 
         const clientIp = req.headers["x-forwarded-for"] as string || req.socket.remoteAddress || "unknown";
 
+        // Require signature on file before signing
+        const tenant = await prisma.tenant.findUnique({ where: { cognitoId }, select: { signatureUrl: true } });
+        if (!tenant?.signatureUrl) {
+            res.status(400).json({ message: "Please upload your signature before signing the lease" });
+            return;
+        }
+
         const updated = await prisma.lease.update({
             where: { id: Number(id) },
             data: {
@@ -94,6 +101,7 @@ export const acceptLease = async (req: Request, res: Response): Promise<void> =>
                 acceptedIp: clientIp,
                 acceptedByName: lease.tenant.name || "Unknown",
                 leaseStatus: "TenantSigned",
+                tenantSignatureUrl: tenant.signatureUrl,
             },
         });
 
@@ -158,13 +166,19 @@ export const counterSignLease = async (req: Request, res: Response): Promise<voi
         const clientIp = req.headers["x-forwarded-for"] as string || req.socket.remoteAddress || "unknown";
         const manager = await prisma.manager.findUnique({ where: { cognitoId } });
 
+        if (!manager?.signatureUrl) {
+            res.status(400).json({ message: "Please upload your signature before co-signing the lease" });
+            return;
+        }
+
         const updated = await prisma.lease.update({
             where: { id: Number(id) },
             data: {
                 managerSignedAt: new Date(),
                 managerSignedIp: clientIp,
-                managerSignedByName: manager?.name || "Unknown",
+                managerSignedByName: manager.name || "Unknown",
                 leaseStatus: "Active",
+                managerSignatureUrl: manager.signatureUrl,
             },
         });
 

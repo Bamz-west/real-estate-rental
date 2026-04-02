@@ -4,6 +4,9 @@ import {
   useGetTenantLeasesQuery,
   useRequestLeaseRenewalMutation,
   useAcceptLeaseMutation,
+  useGetAuthUserQuery,
+  useGetSignatureQuery,
+  useUploadSignatureMutation,
 } from "@/state/api";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,10 +21,15 @@ import {
   MapPin,
   Download,
   ShieldCheck,
+  PenLine,
+  X,
 } from "lucide-react";
 import Header from "@/components/Header";
 import { motion } from "framer-motion";
 import { downloadWithAuth } from "@/lib/utils";
+import dynamic from "next/dynamic";
+
+const SignaturePad = dynamic(() => import("@/components/SignaturePad"), { ssr: false });
 
 const renewalStatusConfig: Record<string, { bg: string; text: string; dot: string; label: string }> = {
   Requested: { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-500", label: "Renewal Requested" },
@@ -31,6 +39,7 @@ const renewalStatusConfig: Record<string, { bg: string; text: string; dot: strin
 
 const leaseStatusConfig: Record<string, { bg: string; text: string; label: string }> = {
   Pending: { bg: "bg-blue-50 dark:bg-blue-950/30", text: "text-blue-700 dark:text-blue-400", label: "Awaiting Signature" },
+  TenantSigned: { bg: "bg-amber-50 dark:bg-amber-950/30", text: "text-amber-700 dark:text-amber-400", label: "Signed — Awaiting Manager" },
   Signed: { bg: "bg-amber-50 dark:bg-amber-950/30", text: "text-amber-700 dark:text-amber-400", label: "Signed — Pay First Rent" },
   Active: { bg: "bg-emerald-50 dark:bg-emerald-950/30", text: "text-emerald-700 dark:text-emerald-400", label: "Active" },
   Expired: { bg: "bg-muted", text: "text-muted-foreground", label: "Expired" },
@@ -39,12 +48,20 @@ const leaseStatusConfig: Record<string, { bg: string; text: string; label: strin
 
 const LeasesPage = () => {
   const { data: leases = [], isLoading } = useGetTenantLeasesQuery();
+  const { data: authUser } = useGetAuthUserQuery();
+  const cognitoId = authUser?.cognitoInfo?.userId;
+  const { data: signatureData } = useGetSignatureQuery(
+    { cognitoId: cognitoId!, userType: "tenant" },
+    { skip: !cognitoId }
+  );
+  const [uploadSignature] = useUploadSignatureMutation();
   const [requestRenewal] = useRequestLeaseRenewalMutation();
   const [acceptLease] = useAcceptLeaseMutation();
   const [renewingId, setRenewingId] = useState<number | null>(null);
   const [acceptingId, setAcceptingId] = useState<number | null>(null);
   const [renewNote, setRenewNote] = useState("");
   const [showNoteFor, setShowNoteFor] = useState<number | null>(null);
+  const [showSignModal, setShowSignModal] = useState<number | null>(null);
 
   const handleRequestRenewal = async (leaseId: number) => {
     setRenewingId(leaseId);
@@ -54,9 +71,29 @@ const LeasesPage = () => {
     setRenewNote("");
   };
 
+  const handleSignatureSave = async (blob: Blob) => {
+    if (!cognitoId) return;
+    const formData = new FormData();
+    formData.append("signature", blob, "signature.png");
+    await uploadSignature({ cognitoId, userType: "tenant", file: formData });
+  };
+
   const handleAcceptLease = async (leaseId: number) => {
+    // If no signature on file, show signature modal
+    if (!signatureData?.signatureUrl) {
+      setShowSignModal(leaseId);
+      return;
+    }
     setAcceptingId(leaseId);
     await acceptLease(leaseId);
+    setAcceptingId(null);
+  };
+
+  const handleSignAndAccept = async () => {
+    if (!showSignModal) return;
+    setAcceptingId(showSignModal);
+    setShowSignModal(null);
+    await acceptLease(showSignModal);
     setAcceptingId(null);
   };
 
@@ -276,6 +313,37 @@ const LeasesPage = () => {
               </div>
             </motion.div>
           ))}
+        </div>
+      )}
+      {/* Signature Modal */}
+      {showSignModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-card rounded-2xl border border-border/50 shadow-xl max-w-lg w-full p-6"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <PenLine className="w-5 h-5 text-primary-600" />
+                <h3 className="font-semibold text-foreground">Signature Required</h3>
+              </div>
+              <button onClick={() => setShowSignModal(null)} className="text-muted-foreground hover:text-foreground">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-sm text-muted-foreground mb-4">
+              You need a signature on file before signing a lease. Draw your signature below — it will be saved to your profile and used for all future lease agreements.
+            </p>
+            <SignaturePad
+              onSave={async (blob) => {
+                await handleSignatureSave(blob);
+                // After saving, proceed with lease signing
+                setTimeout(() => handleSignAndAccept(), 500);
+              }}
+              existingSignatureUrl={signatureData?.signatureUrl}
+            />
+          </motion.div>
         </div>
       )}
     </div>

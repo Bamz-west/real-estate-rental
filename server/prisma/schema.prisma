@@ -311,6 +311,7 @@ model Manager {
   smileResultCode       String?
   smileResultText       String?
   smileConfidence       Float?
+  signatureUrl          String?
   createdAt             DateTime @default(now())
 
   managedProperties Property[]
@@ -339,6 +340,7 @@ model Tenant {
   smileResultCode       String?
   smileResultText       String?
   smileConfidence       Float?
+  signatureUrl          String?
   createdAt             DateTime @default(now())
 
   properties          Property[]           @relation("TenantProperties")
@@ -467,6 +469,8 @@ model Lease {
   managerSignedAt     DateTime?
   managerSignedIp     String?
   managerSignedByName String?
+  tenantSignatureUrl  String?
+  managerSignatureUrl String?
 
   property       Property        @relation(fields: [propertyId], references: [id])
   tenant         Tenant          @relation(fields: [tenantCognitoId], references: [cognitoId])

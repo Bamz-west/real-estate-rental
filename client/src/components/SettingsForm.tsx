@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Form } from "./ui/form";
 import { CustomFormField } from "./FormField";
 import { Button } from "./ui/button";
-import { Camera, ShieldCheck, ShieldAlert, User, Upload, Clock, FileCheck, Loader2, XCircle, Fingerprint, ScanFace, AlertTriangle, Scale } from "lucide-react";
+import { Camera, ShieldCheck, ShieldAlert, User, Upload, Clock, FileCheck, Loader2, XCircle, Fingerprint, ScanFace, AlertTriangle, Scale, PenLine } from "lucide-react";
 import Image from "next/image";
 import {
     useUploadProfileImageMutation,
@@ -13,7 +13,12 @@ import {
     useGetSmileVerificationTokenMutation,
     useSubmitAppealMutation,
     useGetMyAppealQuery,
+    useUploadSignatureMutation,
+    useGetSignatureQuery,
 } from "@/state/api";
+import dynamic from "next/dynamic";
+
+const SignaturePad = dynamic(() => import("./SignaturePad"), { ssr: false });
 
 const verificationTierConfig = {
     unverified: {
@@ -64,6 +69,11 @@ const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImage
     const [uploadProfileImage] = useUploadProfileImageMutation();
     const [submitVerificationDoc, { isLoading: submittingDoc }] = useSubmitVerificationDocMutation();
     const [getSmileToken, { isLoading: loadingSmile }] = useGetSmileVerificationTokenMutation();
+    const [uploadSignature] = useUploadSignatureMutation();
+    const { data: signatureData } = useGetSignatureQuery(
+        { cognitoId: cognitoId!, userType: userType === "landlord" ? "tenant" : userType },
+        { skip: !cognitoId }
+    );
     const [submitAppeal, { isLoading: submittingAppeal }] = useSubmitAppealMutation();
     const { data: myAppeal } = useGetMyAppealQuery(undefined, {
         skip: !["rejected", "appeal_pending"].includes((initialData as any)?.verificationStatus || ""),
@@ -172,6 +182,17 @@ const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImage
             // Error toast already handled by RTK Query
         }
     }, [getSmileToken, userType]);
+
+    const handleSignatureSave = async (blob: Blob) => {
+        if (!cognitoId) return;
+        const formData = new FormData();
+        formData.append("signature", blob, "signature.png");
+        await uploadSignature({
+            cognitoId,
+            userType: userType === "landlord" ? "tenant" : userType,
+            file: formData,
+        });
+    };
 
     const showVerificationSection =
         (verificationTier === "profile_complete" || verificationTier === "expired") &&
@@ -498,6 +519,23 @@ const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImage
                         </div>
                     </form>
                 </Form>
+
+                {/* Signature Section */}
+                {(userType === "tenant" || userType === "manager") && (
+                    <div className="mt-8 pt-6 border-t border-border/50">
+                        <div className="flex items-center gap-2 mb-3">
+                            <PenLine className="w-4 h-4 text-primary-600 dark:text-primary-400" />
+                            <h3 className="font-semibold text-sm text-foreground">Digital Signature</h3>
+                        </div>
+                        <p className="text-xs text-muted-foreground mb-4">
+                            Your signature is required for signing lease agreements. It will be embedded in the official lease PDF document.
+                        </p>
+                        <SignaturePad
+                            onSave={handleSignatureSave}
+                            existingSignatureUrl={signatureData?.signatureUrl}
+                        />
+                    </div>
+                )}
             </div>
         </div>
     );

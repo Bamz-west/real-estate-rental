@@ -68,6 +68,12 @@ app.use(
       return callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "x-dev-user-id",
+      "x-dev-user-role",
+    ],
   })
 );
 

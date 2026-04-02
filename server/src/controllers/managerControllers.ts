@@ -170,6 +170,55 @@ export const submitVerificationDoc = async (req: Request, res: Response): Promis
     }
 };
 
+export const uploadSignature = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { cognitoId } = req.params;
+        const file = req.file;
+
+        if (!file) {
+            res.status(400).json({ message: "No signature file provided" });
+            return;
+        }
+
+        const uploadParams = {
+            Bucket: process.env.S3_BUCKET_NAME!,
+            Key: `signatures/managers/${cognitoId}-${Date.now()}.png`,
+            Body: file.buffer,
+            ContentType: "image/png",
+        };
+
+        const uploadResult = await new Upload({
+            client: s3Client,
+            params: uploadParams,
+        }).done();
+
+        const updated = await prisma.manager.update({
+            where: { cognitoId },
+            data: { signatureUrl: uploadResult.Location },
+        });
+
+        res.json({ signatureUrl: updated.signatureUrl });
+    } catch (error: any) {
+        res.status(500).json({ message: `Error uploading signature: ${error.message}` });
+    }
+};
+
+export const getSignature = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { cognitoId } = req.params;
+        const manager = await prisma.manager.findUnique({
+            where: { cognitoId },
+            select: { signatureUrl: true },
+        });
+
+        if (!manager) { res.status(404).json({ message: "Manager not found" }); return; }
+
+        res.json({ signatureUrl: manager.signatureUrl });
+    } catch (error: any) {
+        res.status(500).json({ message: `Error retrieving signature: ${error.message}` });
+    }
+};
+
 export const getManagerProperties = async (req: Request, res: Response): Promise<void> => {
     try {
         const { cognitoId } = req.params;
