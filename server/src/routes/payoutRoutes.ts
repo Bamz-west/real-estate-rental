@@ -50,10 +50,10 @@ router.get(
   getPayouts
 );
 
-// ─── Payment splits (admin/manager) ─────────────────────────
+// ─── Payment splits (admin/manager/landlord) ───────────────
 router.post(
   "/splits",
-  authMiddleware(["admin", "manager"]),
+  authMiddleware(["admin", "manager", "landlord"]),
   configurePropertySplit
 );
 router.get(

@@ -11,11 +11,15 @@ const ContactWidget = ({ onOpenModal}: ContactWidgetProps) => {
     const [sendMessage] = useSendMessageMutation();
     const router = useRouter();
 
+    const isTenant = authUser?.userRole === "tenant";
+
     const handleApplyClick = () => {
-        if (authUser) {
-            onOpenModal();
-        } else {
+        if (!authUser) {
             router.push("/signin");
+            return;
+        }
+        if (isTenant) {
+            onOpenModal();
         }
     };
 
@@ -73,12 +77,20 @@ const ContactWidget = ({ onOpenModal}: ContactWidgetProps) => {
 
             {/* Actions */}
             <div className="space-y-3">
-                <Button
-                    className="w-full bg-primary-700 text-white hover:bg-primary-600 rounded-xl h-11"
-                    onClick={handleApplyClick}
-                >
-                    {authUser ? "Submit Application" : "Sign In to Apply"}
-                </Button>
+                {(!authUser || isTenant) && (
+                    <Button
+                        className="w-full bg-primary-700 text-white hover:bg-primary-600 rounded-xl h-11"
+                        onClick={handleApplyClick}
+                    >
+                        {authUser ? "Submit Application" : "Sign In to Apply"}
+                    </Button>
+                )}
+
+                {authUser && !isTenant && (
+                    <p className="text-xs text-muted-foreground text-center py-2">
+                        Only tenants can apply for properties
+                    </p>
+                )}
 
                 <Button
                     variant="outline"

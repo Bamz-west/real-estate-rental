@@ -117,24 +117,47 @@ export const acceptLease = async (req: Request, res: Response): Promise<void> =>
             socketData: { leaseId: lease.id, propertyName: lease.property.name },
         });
 
-        // Triple-notify manager: tenant signed, please co-sign
+        // Triple-notify the property signer (manager record, or self-managing landlord)
+        let recipientCognitoId: string | null = null;
+        let recipientType: "manager" | "landlord" | null = null;
+        let recipientName: string | null = null;
+        let recipientEmail: string | null = null;
         if (lease.property.manager) {
+            recipientCognitoId = lease.property.managerCognitoId;
+            recipientType = "manager";
+            recipientName = lease.property.manager.name;
+            recipientEmail = lease.property.manager.email;
+        } else if (lease.property.landlordCognitoId) {
+            const landlord = await prisma.landlord.findUnique({
+                where: { cognitoId: lease.property.landlordCognitoId },
+                select: { cognitoId: true, name: true, email: true },
+            });
+            if (landlord) {
+                recipientCognitoId = landlord.cognitoId;
+                recipientType = "landlord";
+                recipientName = landlord.name;
+                recipientEmail = landlord.email;
+            }
+        }
+        if (recipientCognitoId && recipientType) {
             await tripleNotify({
-                userCognitoId: lease.property.managerCognitoId,
-                userType: "manager",
+                userCognitoId: recipientCognitoId,
+                userType: recipientType,
                 type: "LeaseTenantSigned",
                 title: "Tenant Signed Lease",
                 message: `${lease.tenant.name} has signed the lease for "${lease.property.name}". Please review and co-sign.`,
                 metadata: { leaseId: lease.id, propertyName: lease.property.name, tenantName: lease.tenant.name },
                 socketEvent: "lease_tenant_signed",
                 socketData: { leaseId: lease.id, propertyName: lease.property.name, tenantName: lease.tenant.name },
-                emailFn: () =>
-                    sendLeaseTenantSignedNotification({
-                        managerEmail: lease.property.manager!.email,
-                        managerName: lease.property.manager!.name,
-                        tenantName: lease.tenant.name,
-                        propertyName: lease.property.name,
-                    }),
+                emailFn: recipientEmail
+                    ? () =>
+                          sendLeaseTenantSignedNotification({
+                              managerEmail: recipientEmail!,
+                              managerName: recipientName || "",
+                              tenantName: lease.tenant.name,
+                              propertyName: lease.property.name,
+                          })
+                    : undefined,
             });
         }
 
@@ -156,17 +179,40 @@ export const counterSignLease = async (req: Request, res: Response): Promise<voi
         });
 
         if (!lease) { res.status(404).json({ message: "Lease not found" }); return; }
-        if (lease.property.managerCognitoId !== cognitoId) {
-            res.status(403).json({ message: "Only the property manager can co-sign this lease" }); return;
+
+        // Allow either the manager OR the self-managing landlord to countersign
+        const isManager = lease.property.managerCognitoId === cognitoId;
+        const isSelfManagingLandlord =
+            lease.property.landlordCognitoId === cognitoId &&
+            lease.property.landlordCognitoId === lease.property.managerCognitoId;
+        if (!isManager && !isSelfManagingLandlord) {
+            res.status(403).json({ message: "Only the property manager or self-managing landlord can co-sign this lease" }); return;
         }
         if (lease.leaseStatus !== "TenantSigned") {
             res.status(400).json({ message: "Lease must be signed by the tenant first" }); return;
         }
 
         const clientIp = req.headers["x-forwarded-for"] as string || req.socket.remoteAddress || "unknown";
-        const manager = await prisma.manager.findUnique({ where: { cognitoId } });
 
-        if (!manager?.signatureUrl) {
+        let signerName: string | null = null;
+        let signerEmail: string | null = null;
+        let signerSignatureUrl: string | null = null;
+        let signerType: "manager" | "landlord" = "manager";
+        if (isManager) {
+            const manager = await prisma.manager.findUnique({ where: { cognitoId } });
+            signerName = manager?.name || null;
+            signerEmail = manager?.email || null;
+            signerSignatureUrl = manager?.signatureUrl || null;
+            signerType = "manager";
+        } else {
+            const landlord = await prisma.landlord.findUnique({ where: { cognitoId } });
+            signerName = landlord?.name || null;
+            signerEmail = landlord?.email || null;
+            signerSignatureUrl = landlord?.signatureUrl || null;
+            signerType = "landlord";
+        }
+
+        if (!signerSignatureUrl) {
             res.status(400).json({ message: "Please upload your signature before co-signing the lease" });
             return;
         }
@@ -176,9 +222,9 @@ export const counterSignLease = async (req: Request, res: Response): Promise<voi
             data: {
                 managerSignedAt: new Date(),
                 managerSignedIp: clientIp,
-                managerSignedByName: manager.name || "Unknown",
+                managerSignedByName: signerName || "Unknown",
                 leaseStatus: "Active",
-                managerSignatureUrl: manager.signatureUrl,
+                managerSignatureUrl: signerSignatureUrl,
             },
         });
 
@@ -200,23 +246,25 @@ export const counterSignLease = async (req: Request, res: Response): Promise<voi
                 }),
         });
 
-        // Triple-notify manager: lease activated confirmation
+        // Triple-notify the signer (manager or self-managing landlord): lease activated confirmation
         await tripleNotify({
             userCognitoId: cognitoId,
-            userType: "manager",
+            userType: signerType,
             type: "LeaseActivated",
             title: "Lease Activated",
             message: `Lease for "${lease.property.name}" with ${lease.tenant.name} is now active.`,
             metadata: { leaseId: lease.id, propertyName: lease.property.name, tenantName: lease.tenant.name },
             socketEvent: "lease_activated",
             socketData: { leaseId: lease.id, propertyName: lease.property.name, tenantName: lease.tenant.name },
-            emailFn: () =>
-                sendLeaseActivatedManagerConfirmation({
-                    managerEmail: lease.property.manager!.email,
-                    managerName: lease.property.manager!.name,
-                    tenantName: lease.tenant.name,
-                    propertyName: lease.property.name,
-                }),
+            emailFn: signerEmail
+                ? () =>
+                      sendLeaseActivatedManagerConfirmation({
+                          managerEmail: signerEmail!,
+                          managerName: signerName || "",
+                          tenantName: lease.tenant.name,
+                          propertyName: lease.property.name,
+                      })
+                : undefined,
         });
 
         res.json(updated);

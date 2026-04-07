@@ -291,69 +291,124 @@ export const subscriptionWebhook = async (req: Request, res: Response): Promise<
     const event = req.body;
     const metadata = event.data?.metadata;
 
-    // Only process subscription-related events
-    if (metadata?.type !== "subscription") {
-      res.sendStatus(200);
-      return;
-    }
+    // ─── Manager subscription events ───
+    if (metadata?.type === "subscription") {
+      const managerCognitoId = metadata?.managerCognitoId;
 
-    const managerCognitoId = metadata?.managerCognitoId;
-
-    if (event.event === "charge.success" && managerCognitoId) {
-      // First check for a Pending subscription to activate
-      const pendingSub = await prisma.subscription.findFirst({
-        where: { managerCognitoId, status: "Pending" },
-        orderBy: { createdAt: "desc" },
-      });
-
-      if (pendingSub) {
-        // Activate pending subscription on first payment
-        await prisma.subscription.update({
-          where: { id: pendingSub.id },
-          data: {
-            status: "Active",
-            ...(event.data.subscription_code && {
-              paystackSubCode: event.data.subscription_code,
-            }),
-          },
-        });
-      } else {
-        // Extend existing active subscription on recurring charge
-        const subscription = await prisma.subscription.findFirst({
-          where: { managerCognitoId, status: "Active", plan: { not: "Free" } },
-          orderBy: { startDate: "desc" },
+      if (event.event === "charge.success" && managerCognitoId) {
+        const pendingSub = await prisma.subscription.findFirst({
+          where: { managerCognitoId, status: "Pending" },
+          orderBy: { createdAt: "desc" },
         });
 
-        if (subscription) {
-          const newEndDate = new Date(subscription.endDate);
-          newEndDate.setDate(newEndDate.getDate() + 30);
-
+        if (pendingSub) {
           await prisma.subscription.update({
-            where: { id: subscription.id },
+            where: { id: pendingSub.id },
             data: {
-              endDate: newEndDate,
-              featuredListingsUsed: 0,
+              status: "Active",
               ...(event.data.subscription_code && {
                 paystackSubCode: event.data.subscription_code,
               }),
             },
           });
+        } else {
+          const subscription = await prisma.subscription.findFirst({
+            where: { managerCognitoId, status: "Active", plan: { not: "Free" } },
+            orderBy: { startDate: "desc" },
+          });
+
+          if (subscription) {
+            const newEndDate = new Date(subscription.endDate);
+            newEndDate.setDate(newEndDate.getDate() + 30);
+
+            await prisma.subscription.update({
+              where: { id: subscription.id },
+              data: {
+                endDate: newEndDate,
+                featuredListingsUsed: 0,
+                ...(event.data.subscription_code && {
+                  paystackSubCode: event.data.subscription_code,
+                }),
+              },
+            });
+          }
         }
       }
-    }
 
-    if (event.event === "subscription.disable" && managerCognitoId) {
-      await prisma.subscription.updateMany({
-        where: { managerCognitoId, status: "Active", plan: { not: "Free" } },
-        data: { status: "Cancelled" },
-      });
-    }
+      if (event.event === "subscription.disable" && managerCognitoId) {
+        await prisma.subscription.updateMany({
+          where: { managerCognitoId, status: "Active", plan: { not: "Free" } },
+          data: { status: "Cancelled" },
+        });
+      }
 
-    if (event.event === "invoice.payment_failed" && managerCognitoId) {
-      await prisma.subscription.updateMany({
-        where: { managerCognitoId, status: "Active", plan: { not: "Free" } },
-        data: { status: "PastDue" },
-      });
+      if (event.event === "invoice.payment_failed" && managerCognitoId) {
+        await prisma.subscription.updateMany({
+          where: { managerCognitoId, status: "Active", plan: { not: "Free" } },
+          data: { status: "PastDue" },
+        });
+      }
+
+    // ─── Landlord subscription events ───
+    } else if (metadata?.type === "landlord_subscription") {
+      const landlordCognitoId = metadata?.landlordCognitoId;
+
+      if (event.event === "charge.success" && landlordCognitoId) {
+        const pendingSub = await prisma.landlordSubscription.findFirst({
+          where: { landlordCognitoId, status: "Pending" },
+          orderBy: { createdAt: "desc" },
+        });
+
+        if (pendingSub) {
+          await prisma.landlordSubscription.update({
+            where: { id: pendingSub.id },
+            data: {
+              status: "Active",
+              ...(event.data.subscription_code && {
+                paystackSubCode: event.data.subscription_code,
+              }),
+            },
+          });
+        } else {
+          const subscription = await prisma.landlordSubscription.findFirst({
+            where: { landlordCognitoId, status: "Active", plan: { not: "Basic" } },
+            orderBy: { startDate: "desc" },
+          });
+
+          if (subscription) {
+            const newEndDate = new Date(subscription.endDate);
+            newEndDate.setDate(newEndDate.getDate() + 30);
+
+            await prisma.landlordSubscription.update({
+              where: { id: subscription.id },
+              data: {
+                endDate: newEndDate,
+                featuredListingsUsed: 0,
+                ...(event.data.subscription_code && {
+                  paystackSubCode: event.data.subscription_code,
+                }),
+              },
+            });
+          }
+        }
+      }
+
+      if (event.event === "subscription.disable" && landlordCognitoId) {
+        await prisma.landlordSubscription.updateMany({
+          where: { landlordCognitoId, status: "Active", plan: { not: "Basic" } },
+          data: { status: "Cancelled" },
+        });
+      }
+
+      if (event.event === "invoice.payment_failed" && landlordCognitoId) {
+        await prisma.landlordSubscription.updateMany({
+          where: { landlordCognitoId, status: "Active", plan: { not: "Basic" } },
+          data: { status: "PastDue" },
+        });
+      }
+    } else {
+      res.sendStatus(200);
+      return;
     }
 
     res.sendStatus(200);
@@ -408,15 +463,20 @@ export const adminUpdateSubscription = async (req: Request, res: Response): Prom
  */
 export const getSubscriptionAnalytics = async (_req: Request, res: Response): Promise<void> => {
   try {
-    const [free, pro, agency, enterprise] = await Promise.all([
+    const [free, pro, agency, enterprise, landlordBasic, landlordPro, landlordPortfolio] = await Promise.all([
       prisma.subscription.count({ where: { plan: "Free", status: "Active" } }),
       prisma.subscription.count({ where: { plan: "Pro", status: "Active" } }),
       prisma.subscription.count({ where: { plan: "Agency", status: "Active" } }),
       prisma.subscription.count({ where: { plan: "Enterprise", status: "Active" } }),
+      prisma.landlordSubscription.count({ where: { plan: "Basic", status: "Active" } }),
+      prisma.landlordSubscription.count({ where: { plan: "Professional", status: "Active" } }),
+      prisma.landlordSubscription.count({ where: { plan: "Portfolio", status: "Active" } }),
     ]);
 
     const totalManagers = await prisma.manager.count();
-    const mrr = (pro * 20000) + (agency * 50000) + (enterprise * 100000);
+    const totalLandlords = await prisma.landlord.count();
+    const agentMrr = (pro * 20000) + (agency * 50000) + (enterprise * 100000);
+    const landlordMrr = (landlordPro * 10000) + (landlordPortfolio * 30000);
 
     const recentSubscriptions = await prisma.subscription.findMany({
       where: { plan: { not: "Free" } },
@@ -431,8 +491,13 @@ export const getSubscriptionAnalytics = async (_req: Request, res: Response): Pr
       tiers: { free, pro, agency, enterprise },
       totalManagers,
       paidSubscribers: pro + agency + enterprise,
-      mrr,
+      mrr: agentMrr,
       recentSubscriptions,
+      landlordTiers: { basic: landlordBasic, professional: landlordPro, portfolio: landlordPortfolio },
+      totalLandlords,
+      paidLandlordSubscribers: landlordPro + landlordPortfolio,
+      landlordMrr,
+      totalMrr: agentMrr + landlordMrr,
     });
   } catch (error: any) {
     res.status(500).json({ message: `Error fetching analytics: ${error.message}` });

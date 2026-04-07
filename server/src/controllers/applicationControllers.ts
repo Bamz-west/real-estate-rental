@@ -154,22 +154,49 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
             }
         }
 
-        // Check unit availability for multi-unit properties
+        // Block if tenant already has an active/pending lease on this property
+        const existingLease = await prisma.lease.findFirst({
+            where: {
+                propertyId,
+                tenantCognitoId,
+                leaseStatus: { in: ["Pending", "TenantSigned", "Signed", "Active"] },
+            },
+        });
+        if (existingLease) {
+            res.status(409).json({ message: "You already have an active lease for this property" });
+            return;
+        }
+
+        // Check unit availability — count leases + approved (reserved) applications
         const requestedUnits = Number(unitsRequested) || 1;
-        if (requestedUnits > 1 || property.totalUnits > 1) {
-            const activeLeaseUnits = await prisma.lease.aggregate({
-                where: { propertyId, endDate: { gte: new Date() } },
+        const [leaseAgg, approvedAppAgg] = await Promise.all([
+            prisma.lease.aggregate({
+                where: {
+                    propertyId,
+                    endDate: { gte: new Date() },
+                    leaseStatus: { in: ["Pending", "TenantSigned", "Signed", "Active"] },
+                },
                 _sum: { unitsLeased: true },
+            }),
+            prisma.application.aggregate({
+                where: { propertyId, status: "Approved", leaseId: null },
+                _sum: { unitsRequested: true },
+            }),
+        ]);
+        const occupiedUnits =
+            (leaseAgg._sum.unitsLeased || 0) +
+            (approvedAppAgg._sum.unitsRequested || 0);
+        const availableUnits = property.totalUnits - occupiedUnits;
+        if (availableUnits <= 0) {
+            res.status(409).json({ message: "This property is fully booked" });
+            return;
+        }
+        if (requestedUnits > availableUnits) {
+            res.status(409).json({
+                message: `Only ${availableUnits} unit(s) available. You requested ${requestedUnits}.`,
+                availableUnits,
             });
-            const occupiedUnits = activeLeaseUnits._sum.unitsLeased || 0;
-            const availableUnits = property.totalUnits - occupiedUnits;
-            if (requestedUnits > availableUnits) {
-                res.status(409).json({
-                    message: `Only ${availableUnits} unit(s) available. You requested ${requestedUnits}.`,
-                    availableUnits,
-                });
-                return;
-            }
+            return;
         }
 
         // Create application only — lease is created when approved
@@ -419,37 +446,118 @@ export const updateApplicationStatus = async (req: Request, res: Response): Prom
         }
 
         if (status === "Approved") {
-            // Check occupancy: count active leased units vs totalUnits
-            const activeLeaseUnits = await prisma.lease.aggregate({
-                where: {
-                    propertyId: application.propertyId,
-                    endDate: { gte: new Date() },
-                    leaseStatus: { in: ["Signed", "Active"] },
-                },
-                _sum: { unitsLeased: true },
-            });
-            const occupiedUnits = activeLeaseUnits._sum.unitsLeased || 0;
             const unitsNeeded = application.unitsRequested || 1;
-            if (occupiedUnits + unitsNeeded > application.property.totalUnits) {
-                res.status(409).json({
-                    message: `Only ${application.property.totalUnits - occupiedUnits} unit(s) available. This application requires ${unitsNeeded}.`,
+            const propertyId = application.propertyId;
+            const totalUnits = application.property.totalUnits;
+
+            // Transactional approval: lock-equivalent recheck, then auto-reject conflicts.
+            let autoRejectedIds: number[] = [];
+            try {
+                await prisma.$transaction(async (tx) => {
+                    // Re-fetch authoritative occupancy inside the transaction
+                    const [leaseAgg, approvedAppAgg] = await Promise.all([
+                        tx.lease.aggregate({
+                            where: {
+                                propertyId,
+                                endDate: { gte: new Date() },
+                                leaseStatus: { in: ["Pending", "TenantSigned", "Signed", "Active"] },
+                            },
+                            _sum: { unitsLeased: true },
+                        }),
+                        tx.application.aggregate({
+                            where: {
+                                propertyId,
+                                status: "Approved",
+                                leaseId: null,
+                                id: { not: Number(id) },
+                            },
+                            _sum: { unitsRequested: true },
+                        }),
+                    ]);
+                    const occupiedUnits =
+                        (leaseAgg._sum.unitsLeased || 0) +
+                        (approvedAppAgg._sum.unitsRequested || 0);
+                    const availableUnits = totalUnits - occupiedUnits;
+
+                    if (unitsNeeded > availableUnits) {
+                        throw new Error(
+                            `Only ${availableUnits} unit(s) available. This application requires ${unitsNeeded}.`
+                        );
+                    }
+
+                    // Assign unit numbers for multi-unit properties
+                    let unitNumber: string | null = null;
+                    if (totalUnits > 1) {
+                        const startUnit = occupiedUnits + 1;
+                        const unitNumbers = Array.from(
+                            { length: unitsNeeded },
+                            (_, i) => `Unit ${startUnit + i}`
+                        );
+                        unitNumber = req.body.unitNumber || unitNumbers.join(",");
+                    }
+
+                    // Approve this application
+                    await tx.application.update({
+                        where: { id: Number(id) },
+                        data: { status: "Approved", unitNumber },
+                    });
+
+                    // If this approval consumes the last available unit(s),
+                    // auto-reject all OTHER pending applications for this property.
+                    const remaining = availableUnits - unitsNeeded;
+                    if (remaining <= 0) {
+                        const conflicting = await tx.application.findMany({
+                            where: {
+                                propertyId,
+                                status: "Pending",
+                                id: { not: Number(id) },
+                            },
+                            select: { id: true, tenantCognitoId: true },
+                        });
+                        if (conflicting.length > 0) {
+                            await tx.application.updateMany({
+                                where: { id: { in: conflicting.map((c) => c.id) } },
+                                data: {
+                                    status: "Denied",
+                                    rejectionReason:
+                                        "This property is no longer available — another applicant was approved.",
+                                },
+                            });
+                            autoRejectedIds = conflicting.map((c) => c.id);
+                        }
+                    }
                 });
+            } catch (txErr: any) {
+                res.status(409).json({ message: txErr.message || "Failed to approve application" });
                 return;
             }
 
-            // Assign unit numbers for multi-unit properties
-            let unitNumber = null;
-            if (application.property.totalUnits > 1) {
-                const startUnit = occupiedUnits + 1;
-                const unitNumbers = Array.from({ length: unitsNeeded }, (_, i) => `Unit ${startUnit + i}`);
-                unitNumber = req.body.unitNumber || unitNumbers.join(",");
+            // Notify auto-rejected tenants outside the transaction
+            if (autoRejectedIds.length > 0) {
+                const rejectedApps = await prisma.application.findMany({
+                    where: { id: { in: autoRejectedIds } },
+                    include: { property: true, tenant: true },
+                });
+                for (const ra of rejectedApps) {
+                    await tripleNotify({
+                        userCognitoId: ra.tenantCognitoId,
+                        userType: "tenant",
+                        type: "ApplicationUpdate",
+                        title: "Application Denied",
+                        message: `Your application for "${ra.property.name}" was not approved — the property is no longer available.`,
+                        metadata: { applicationId: ra.id, propertyName: ra.property.name, status: "Denied" },
+                        socketEvent: "application_status",
+                        socketData: { applicationId: ra.id, propertyName: ra.property.name, status: "Denied" },
+                        emailFn: () =>
+                            sendApplicationStatusUpdate({
+                                tenantEmail: ra.tenant.email,
+                                tenantName: ra.tenant.name,
+                                propertyName: ra.property.name,
+                                status: "Denied",
+                            }),
+                    });
+                }
             }
-
-            // Approve but don't create lease yet — tenant must pay application fee first
-            await prisma.application.update({
-                where: { id: Number(id) },
-                data: { status, unitNumber },
-            });
         } else if (status === "Denied") {
             // Deny with reason
             await prisma.application.update({

@@ -8,11 +8,15 @@ import {
   submitVerificationDoc,
   getLandlordProperties,
   assignAgent,
+  removeAgent,
+  getLandlordAnalytics,
   submitOwnershipVerification,
   getMyOwnershipVerifications,
   reviewOwnershipVerification,
   getAllOwnershipVerifications,
   uploadManagementAgreement,
+  uploadSignature,
+  getSignature,
 } from "../controllers/landlordControllers";
 import { authMiddleware } from "../middleware/authMiddleware";
 import {
@@ -70,8 +74,20 @@ router.post(
 );
 router.get("/:cognitoId/properties", getLandlordProperties);
 
+// ─── Signature ──────────────────────────────────────────────
+router.post(
+  "/:cognitoId/signature",
+  imageUpload.single("signature"),
+  uploadSignature
+);
+router.get("/:cognitoId/signature", getSignature);
+
 // ─── Agent Assignment ───────────────────────────────────────
 router.post("/assign-agent", assignAgent);
+router.post("/remove-agent", removeAgent);
+
+// ─── Analytics ──────────────────────────────────────────────
+router.get("/analytics", getLandlordAnalytics);
 
 // ─── Ownership Verification (Landlord) ──────────────────────
 router.post(

@@ -71,7 +71,7 @@ const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImage
     const [getSmileToken, { isLoading: loadingSmile }] = useGetSmileVerificationTokenMutation();
     const [uploadSignature] = useUploadSignatureMutation();
     const { data: signatureData } = useGetSignatureQuery(
-        { cognitoId: cognitoId!, userType: userType === "landlord" ? "tenant" : userType },
+        { cognitoId: cognitoId!, userType },
         { skip: !cognitoId }
     );
     const [submitAppeal, { isLoading: submittingAppeal }] = useSubmitAppealMutation();
@@ -189,7 +189,7 @@ const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImage
         formData.append("signature", blob, "signature.png");
         await uploadSignature({
             cognitoId,
-            userType: userType === "landlord" ? "tenant" : userType,
+            userType,
             file: formData,
         });
     };
@@ -521,7 +521,7 @@ const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImage
                 </Form>
 
                 {/* Signature Section */}
-                {(userType === "tenant" || userType === "manager") && (
+                {(userType === "tenant" || userType === "manager" || userType === "landlord") && (
                     <div className="mt-8 pt-6 border-t border-border/50">
                         <div className="flex items-center gap-2 mb-3">
                             <PenLine className="w-4 h-4 text-primary-600 dark:text-primary-400" />

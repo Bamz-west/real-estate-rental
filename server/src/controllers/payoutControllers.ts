@@ -13,6 +13,7 @@ import {
 import crypto from "crypto";
 import { handleMoveInPaymentSuccess } from "../lib/paymentHandlers";
 import { tripleNotify } from "../lib/notifications";
+import { LANDLORD_SUBSCRIPTION_TIERS } from "../lib/landlordSubscriptionTiers";
 
 // ─── List Nigerian Banks ────────────────────────────────────
 export const getBanks = async (
@@ -166,6 +167,8 @@ export const configurePropertySplit = async (
 ): Promise<void> => {
   try {
     const { propertyId, havynPercentage, agentPercentage } = req.body;
+    const userRole = req.user?.role;
+    const userCognitoId = req.user?.id;
 
     const property = await prisma.property.findUnique({
       where: { id: Number(propertyId) },
@@ -175,6 +178,30 @@ export const configurePropertySplit = async (
     if (!property) {
       res.status(404).json({ message: "Property not found" });
       return;
+    }
+
+    // Landlord tier gate for custom splits
+    if (userRole === "landlord") {
+      if (property.landlordCognitoId !== userCognitoId) {
+        res.status(403).json({ message: "You can only configure splits for your own properties" });
+        return;
+      }
+
+      const landlordSub = await prisma.landlordSubscription.findFirst({
+        where: { landlordCognitoId: userCognitoId!, status: "Active" },
+        orderBy: { startDate: "desc" },
+      });
+      const plan = landlordSub?.plan || "Basic";
+      const tierConfig = LANDLORD_SUBSCRIPTION_TIERS[plan];
+
+      if (!tierConfig.hasCustomSplitPercent) {
+        res.status(403).json({
+          message: "Custom split configuration requires a Professional or Portfolio subscription.",
+          code: "SPLIT_CONFIG_UPGRADE_REQUIRED",
+          currentPlan: plan,
+        });
+        return;
+      }
     }
 
     const havynPct = havynPercentage ?? 3.0;

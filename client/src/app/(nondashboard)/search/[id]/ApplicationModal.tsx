@@ -102,6 +102,7 @@ const ApplicationModal = ({
   const handleBack = () => setStep((s) => Math.max(s - 1, 1));
 
   const onSubmit = async (data: ApplicationFormData) => {
+    if (step !== 4) return; // Guard: only allow submission from final step
     if (!authUser || authUser.userRole !== "tenant") {
       console.error("Only tenants can submit applications.");
       return;
@@ -196,7 +197,15 @@ const ApplicationModal = ({
         </div>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && step !== 4) {
+                e.preventDefault();
+              }
+            }}
+            className="space-y-4"
+          >
             {/* Step 1: Personal Info */}
             {step === 1 && (
               <div className="space-y-4">

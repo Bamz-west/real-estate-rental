@@ -1,6 +1,6 @@
 "use client";
 
-import { Bath, Bed, Heart, House, MapPin, Star } from "lucide-react";
+import { Bath, Bed, Heart, House, MapPin, Star, ShieldCheck, Crown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -49,6 +49,16 @@ const CardCompact = ({
                     {property.isParkingIncluded && (
                         <span className="bg-white/90 backdrop-blur-sm text-foreground text-[10px] font-semibold px-2 py-0.5 rounded-md w-fit">
                             Parking
+                        </span>
+                    )}
+                    {property.landlordBadge === "verified" && (
+                        <span className="bg-sky-500/90 backdrop-blur-sm text-white text-[10px] font-semibold px-2 py-0.5 rounded-md w-fit flex items-center gap-0.5">
+                            <ShieldCheck className="w-2.5 h-2.5" /> Verified
+                        </span>
+                    )}
+                    {property.landlordBadge === "top-host" && (
+                        <span className="bg-amber-600/90 backdrop-blur-sm text-white text-[10px] font-semibold px-2 py-0.5 rounded-md w-fit flex items-center gap-0.5">
+                            <Crown className="w-2.5 h-2.5" /> Top Host
                         </span>
                     )}
                 </div>

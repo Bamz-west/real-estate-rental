@@ -197,8 +197,12 @@ body,
   --amplify-colors-border-secondary: hsl(var(--border)) !important;
 }
 
+[data-amplify-authenticator],
 [data-amplify-authenticator][data-variation="default"] {
-  height: 100%;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: auto;
   padding: 0 !important;
   background: transparent !important;
 }
@@ -206,7 +210,9 @@ body,
 [data-amplify-authenticator] [data-amplify-router] {
   border: none !important;
   box-shadow: none !important;
-  max-width: 420px !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  width: 100% !important;
   margin: 0 auto;
   background: transparent !important;
 }
@@ -215,11 +221,13 @@ body,
   border-radius: var(--radius);
   padding: 0 !important;
   border: none;
+  min-width: 0 !important;
   background: transparent !important;
 }
 
 [data-amplify-authenticator] [data-amplify-form] {
   padding: 0 !important;
+  min-width: 0 !important;
   background: transparent !important;
 }
 
@@ -259,6 +267,8 @@ body,
   color: hsl(var(--foreground)) !important;
   border-radius: var(--radius) !important;
   height: 2.75rem;
+  min-width: 0 !important;
+  width: 100% !important;
   @apply text-sm;
 }
 

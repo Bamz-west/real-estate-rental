@@ -437,6 +437,88 @@ export async function sendVerificationRejected(params: {
   });
 }
 
+// ── Support Ticket Emails ──
+
+export async function sendTicketCreatedConfirmation(params: {
+  email: string;
+  name: string;
+  ticketNumber: string;
+  subject: string;
+  category: string;
+}): Promise<void> {
+  await sendEmail({
+    to: params.email,
+    subject: `Ticket ${params.ticketNumber} — We've Received Your Request`,
+    html: `
+      <h2>Support Ticket Created</h2>
+      <p>Hi ${params.name},</p>
+      <p>We've received your support request and a member of our team will respond shortly.</p>
+      <div class="detail-row"><span class="detail-label">Ticket Number</span><span class="detail-value">${params.ticketNumber}</span></div>
+      <div class="detail-row"><span class="detail-label">Subject</span><span class="detail-value">${params.subject}</span></div>
+      <div class="detail-row"><span class="detail-label">Category</span><span class="detail-value">${params.category}</span></div>
+      <p>You can track and reply to this ticket from your dashboard.</p>
+      <a href="${APP_URL}/tenants/support" class="btn">View Ticket</a>
+    `,
+  });
+}
+
+export async function sendTicketNewReply(params: {
+  email: string;
+  name: string;
+  ticketNumber: string;
+  subject: string;
+}): Promise<void> {
+  await sendEmail({
+    to: params.email,
+    subject: `New Reply on Ticket ${params.ticketNumber}`,
+    html: `
+      <h2>New Reply on Your Ticket</h2>
+      <p>Hi ${params.name},</p>
+      <p>There's a new reply on your support ticket <strong>${params.ticketNumber}</strong>: "${params.subject}".</p>
+      <p>Log in to your dashboard to view the reply and respond.</p>
+      <a href="${APP_URL}/tenants/support" class="btn">View Ticket</a>
+    `,
+  });
+}
+
+export async function sendTicketResolved(params: {
+  email: string;
+  name: string;
+  ticketNumber: string;
+  subject: string;
+}): Promise<void> {
+  await sendEmail({
+    to: params.email,
+    subject: `Ticket ${params.ticketNumber} Resolved`,
+    html: `
+      <h2>Your Ticket Has Been Resolved</h2>
+      <p>Hi ${params.name},</p>
+      <p>Your support ticket <strong>${params.ticketNumber}</strong>: "${params.subject}" has been resolved.</p>
+      <p>If you're satisfied with the resolution, we'd appreciate your feedback. You can also reopen the ticket if the issue persists.</p>
+      <a href="${APP_URL}/tenants/support" class="btn">Rate & Review</a>
+    `,
+  });
+}
+
+export async function sendSlaWarning(params: {
+  email: string;
+  name: string;
+  ticketNumber: string;
+  subject: string;
+}): Promise<void> {
+  await sendEmail({
+    to: params.email,
+    subject: `SLA Breach Warning — Ticket ${params.ticketNumber}`,
+    html: `
+      <h2>SLA Breach Warning</h2>
+      <p>Hi ${params.name},</p>
+      <p>Ticket <strong>${params.ticketNumber}</strong>: "${params.subject}" has exceeded its SLA deadline without a first response.</p>
+      <p>Please respond to this ticket immediately.</p>
+      <a href="${APP_URL}/admin/support" class="btn">View Ticket</a>
+    `,
+  });
+}
+
 export async function sendVerificationExpired(params: {
   email: string;
   name: string;

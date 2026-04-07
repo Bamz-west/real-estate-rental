@@ -88,7 +88,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <ArrowLeft className="w-4 h-4" />
           Back to home
         </Link>
-        <div className="w-full max-w-[420px]">
+        <div className="w-full max-w-[480px] bg-card rounded-xl border border-border/50 shadow-sm px-8 py-8 sm:px-10 sm:py-10 overflow-hidden">
           {children}
         </div>
       </div>

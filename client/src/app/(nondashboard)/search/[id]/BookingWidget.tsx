@@ -75,12 +75,14 @@ const BookingWidget = () => {
     nights <= (property?.maxNights || 30) &&
     availability?.available;
 
+  const isTenant = authUser?.userRole === "tenant";
+
   const handleBook = async () => {
     if (!authUser) {
       router.push("/signin");
       return;
     }
-    if (!canBook) return;
+    if (!isTenant || !canBook) return;
 
     await createBooking({
       propertyId: Number(id),
@@ -232,19 +234,25 @@ const BookingWidget = () => {
         )}
 
       {/* Book Button */}
-      <Button
-        className="w-full bg-primary-700 text-white hover:bg-primary-600 rounded-xl h-11"
-        onClick={handleBook}
-        disabled={booking || (!!checkIn && !!checkOut && !canBook)}
-      >
-        {!authUser
-          ? "Sign In to Book"
-          : booking
-          ? "Booking..."
-          : property?.instantBook
-          ? "Book Now"
-          : "Request to Book"}
-      </Button>
+      {(!authUser || isTenant) ? (
+        <Button
+          className="w-full bg-primary-700 text-white hover:bg-primary-600 rounded-xl h-11"
+          onClick={handleBook}
+          disabled={booking || (!!checkIn && !!checkOut && !canBook)}
+        >
+          {!authUser
+            ? "Sign In to Book"
+            : booking
+            ? "Booking..."
+            : property?.instantBook
+            ? "Book Now"
+            : "Request to Book"}
+        </Button>
+      ) : (
+        <p className="text-xs text-muted-foreground text-center py-2">
+          Only tenants can book properties
+        </p>
+      )}
 
       {/* Cancellation Policy */}
       {property?.cancellationPolicy && (

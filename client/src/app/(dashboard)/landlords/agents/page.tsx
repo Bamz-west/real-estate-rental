@@ -5,9 +5,10 @@ import {
   useGetAuthUserQuery,
   useGetLandlordPropertiesQuery,
   useAssignAgentMutation,
+  useRemoveAgentMutation,
   useSearchManagersQuery,
 } from "@/state/api";
-import { UserCheck, Building, Search, CheckCircle } from "lucide-react";
+import { UserCheck, Building, Search, CheckCircle, X, ArrowLeftRight } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 
 const AgentsPage = () => {
@@ -18,6 +19,7 @@ const AgentsPage = () => {
     { skip: !cognitoId }
   );
   const [assignAgent] = useAssignAgentMutation();
+  const [removeAgentMutation, { isLoading: isRemoving }] = useRemoveAgentMutation();
 
   const [selectedProperty, setSelectedProperty] = useState("");
   const [selectedAgent, setSelectedAgent] = useState<any>(null);
@@ -59,6 +61,16 @@ const AgentsPage = () => {
   const handleClearAgent = () => {
     setSelectedAgent(null);
     setSearchQuery("");
+  };
+
+  const handleRemoveAgent = async (propertyId: number) => {
+    if (!confirm("Remove this agent? The property will become self-managed.")) return;
+    await removeAgentMutation({ propertyId });
+  };
+
+  const handleReassign = (propertyId: number) => {
+    setSelectedProperty(String(propertyId));
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleAssign = async (e: React.FormEvent) => {
@@ -235,35 +247,62 @@ const AgentsPage = () => {
           </div>
         ) : (
           <div className="space-y-3">
-            {properties.map((property: any) => (
-              <div
-                key={property.id}
-                className="flex items-center justify-between p-4 bg-card border border-border rounded-xl"
-              >
-                <div>
-                  <p className="font-medium text-foreground">{property.name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {property.location?.address}, {property.location?.city}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <UserCheck className="h-4 w-4 text-primary" />
-                  <div className="text-right">
-                    <p className="text-sm font-medium text-foreground">
-                      {property.manager?.name || "Self-managed"}
+            {properties.map((property: any) => {
+              const isSelfManaged = property.managerCognitoId === cognitoId;
+              return (
+                <div
+                  key={property.id}
+                  className="flex items-center justify-between p-4 bg-card border border-border rounded-xl"
+                >
+                  <div>
+                    <p className="font-medium text-foreground">{property.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {property.location?.address}, {property.location?.city}
                     </p>
-                    <p className="text-xs text-muted-foreground">
-                      {property.manager?.email}
-                    </p>
-                    {property.agentCommission && (
-                      <p className="text-xs text-muted-foreground">
-                        {property.agentCommission}% commission
-                      </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
+                      <UserCheck className="h-4 w-4 text-primary" />
+                      <div className="text-right">
+                        <p className="text-sm font-medium text-foreground">
+                          {isSelfManaged ? "Self-managed" : property.manager?.name || "Self-managed"}
+                        </p>
+                        {!isSelfManaged && (
+                          <p className="text-xs text-muted-foreground">
+                            {property.manager?.email}
+                          </p>
+                        )}
+                        {property.agentCommission && !isSelfManaged && (
+                          <p className="text-xs text-muted-foreground">
+                            {property.agentCommission}% commission
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {!isSelfManaged && (
+                      <div className="flex gap-1 ml-2">
+                        <button
+                          onClick={() => handleReassign(property.id)}
+                          className="p-1.5 rounded-lg text-muted-foreground hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors"
+                          title="Reassign agent"
+                        >
+                          <ArrowLeftRight className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleRemoveAgent(property.id)}
+                          disabled={isRemoving}
+                          className="p-1.5 rounded-lg text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors disabled:opacity-50"
+                          title="Remove agent (self-manage)"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "./ui/sidebar";
-import { Building, FileText, Heart, Home, Menu, Settings, X, LayoutDashboard, Users, AlertTriangle, MessageSquare, Wrench, Search, CreditCard, RefreshCw, Bell, ShieldAlert, CalendarDays, Shield, UserCheck, Wallet, DollarSign, Receipt, Plus, RotateCcw } from "lucide-react";
+import { Building, FileText, Heart, Home, Menu, Settings, X, LayoutDashboard, Users, AlertTriangle, MessageSquare, Wrench, Search, CreditCard, RefreshCw, Bell, ShieldAlert, CalendarDays, Shield, UserCheck, Wallet, DollarSign, Receipt, Plus, RotateCcw, Headset, LifeBuoy } from "lucide-react";
 import { NAVBAR_HEIGHT } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -21,14 +21,17 @@ const AppSidebar = ({ userType }: AppSidebarProps) => {
             { icon: ShieldAlert, label: "Fraud Detection", href: "/admin/fraud" },
             { icon: RotateCcw, label: "Refunds", href: "/admin/refunds" },
             { icon: AlertTriangle, label: "Reports", href: "/admin/reports" },
+            { icon: Headset, label: "Support", href: "/admin/support" },
         ] : userType === "landlord"
         ? [
             { icon: Building, label: "Properties", href: "/landlords/properties" },
             { icon: Plus, label: "Add Property", href: "/landlords/newproperty" },
             { icon: Shield, label: "Ownership", href: "/landlords/ownership" },
             { icon: UserCheck, label: "Agents", href: "/landlords/agents" },
-            { icon: DollarSign, label: "Earnings", href: "/landlords/earnings" },
+            { icon: DollarSign, label: "Analytics & Earnings", href: "/landlords/earnings" },
             { icon: Wallet, label: "Bank Account", href: "/landlords/bank-account" },
+            { icon: CreditCard, label: "Subscription", href: "/landlords/subscription" },
+            { icon: LifeBuoy, label: "Support", href: "/landlords/support" },
             { icon: Settings, label: "Settings", href: "/landlords/settings" },
         ] : userType === "manager"
         ? [
@@ -42,6 +45,7 @@ const AppSidebar = ({ userType }: AppSidebarProps) => {
             { icon: CreditCard, label: "Subscription", href: "/managers/subscription" },
             { icon: MessageSquare, label: "Messages", href: "/messages" },
             { icon: Bell, label: "Notifications", href: "/notifications" },
+            { icon: LifeBuoy, label: "Support", href: "/managers/support" },
             { icon: Settings, label: "Settings", href: "/managers/settings" },
         ] : [
             { icon: Heart, label: "Favorites", href: "/tenants/favorites" },
@@ -56,6 +60,7 @@ const AppSidebar = ({ userType }: AppSidebarProps) => {
             { icon: Search, label: "Saved Searches", href: "/tenants/saved-searches" },
             { icon: MessageSquare, label: "Messages", href: "/messages" },
             { icon: Bell, label: "Notifications", href: "/notifications" },
+            { icon: LifeBuoy, label: "Support", href: "/tenants/support" },
             { icon: Settings, label: "Settings", href: "/tenants/settings" },
         ]
 
