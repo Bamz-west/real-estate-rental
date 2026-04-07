@@ -1,6 +1,6 @@
 "use client";
 
-import { Bath, Bed, Heart, House, MapPin, Star } from "lucide-react";
+import { Bath, Bed, Heart, House, MapPin, Star, ShieldCheck, Crown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -67,6 +67,16 @@ const Card = ({
                     {property.totalUnits > 1 && (
                         <span className="bg-blue-600/90 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-lg">
                             {property.totalUnits} units
+                        </span>
+                    )}
+                    {property.landlordBadge === "verified" && (
+                        <span className="bg-sky-500/90 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-lg flex items-center gap-1">
+                            <ShieldCheck className="w-3 h-3" /> Verified
+                        </span>
+                    )}
+                    {property.landlordBadge === "top-host" && (
+                        <span className="bg-amber-600/90 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-lg flex items-center gap-1">
+                            <Crown className="w-3 h-3" /> Top Host
                         </span>
                     )}
                 </div>

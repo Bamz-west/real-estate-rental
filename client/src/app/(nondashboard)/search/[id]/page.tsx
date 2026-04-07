@@ -50,7 +50,7 @@ const SingleListing = () => {
                 </div>
             </div>
 
-            {authUser && !isShortlet && (
+            {authUser && authUser.userRole === "tenant" && !isShortlet && (
                 <ApplicationModal
                     isOpen={isModalOpen}
                     onClose={() => setIsModalOpen(false)}

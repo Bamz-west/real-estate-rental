@@ -73,7 +73,7 @@ router.post(
 
 router.post(
   "/:id/promote",
-  authMiddleware(["manager"]),
+  authMiddleware(["manager", "landlord"]),
   promoteProperty
 );
 

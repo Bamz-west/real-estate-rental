@@ -5,6 +5,7 @@ import { NIGERIAN_CITIES } from "@/lib/constants";
 import { useGetCityStatsQuery } from "@/state/api";
 import { MapPin, ArrowRight, Building, TrendingUp } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -84,18 +85,25 @@ const TrendingCitiesSection = () => {
                     <div
                       className={`relative h-48 overflow-hidden bg-gradient-to-br ${city.gradient}`}
                     >
+                      <Image
+                        src={city.image}
+                        alt={`${city.name} skyline`}
+                        width={400}
+                        height={200}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
                       {/* Subtle grid pattern */}
-                      <div
+                      {/* <div
                         className="absolute inset-0 opacity-[0.07]"
                         style={{
                           backgroundImage:
                             "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)",
                           backgroundSize: "20px 20px",
                         }}
-                      />
+                      /> */}
 
                       {/* City skyline silhouette */}
-                      <svg
+                      {/* <svg
                         className="absolute bottom-0 left-0 w-full h-20 opacity-20 group-hover:opacity-30 transition-opacity duration-300"
                         viewBox="0 0 200 80"
                         preserveAspectRatio="none"
@@ -104,7 +112,7 @@ const TrendingCitiesSection = () => {
                           d={citySkylines[city.key] || citySkylines.Lagos}
                           fill="white"
                         />
-                      </svg>
+                      </svg> */}
 
                       {/* Gradient overlay for text */}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />

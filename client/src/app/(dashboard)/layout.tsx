@@ -45,6 +45,41 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
             });
         });
 
+        socket.on("support_ticket_created", (data: { ticketNumber?: string; subject?: string }) => {
+            toast.info("New support ticket", {
+                description: data.ticketNumber ? `${data.ticketNumber}: ${data.subject}` : "A new support ticket needs attention.",
+                duration: 5000,
+            });
+        });
+
+        socket.on("support_ticket_reply", (data: { ticketNumber?: string }) => {
+            toast.info("New reply on support ticket", {
+                description: data.ticketNumber ? `Ticket ${data.ticketNumber} has a new reply.` : "You have a new reply on a support ticket.",
+                duration: 5000,
+            });
+        });
+
+        socket.on("support_ticket_resolved", (data: { ticketNumber?: string }) => {
+            toast.success("Support ticket resolved", {
+                description: data.ticketNumber ? `Ticket ${data.ticketNumber} has been resolved.` : "Your support ticket has been resolved.",
+                duration: 5000,
+            });
+        });
+
+        socket.on("support_ticket_escalated", (data: { ticketNumber?: string; subject?: string }) => {
+            toast.warning("Ticket escalated", {
+                description: data.ticketNumber ? `${data.ticketNumber}: ${data.subject} requires immediate attention.` : "A ticket has been escalated.",
+                duration: 8000,
+            });
+        });
+
+        socket.on("sla_warning", (data: { ticketNumber?: string }) => {
+            toast.error("SLA Breach Warning", {
+                description: data.ticketNumber ? `Ticket ${data.ticketNumber} has exceeded its SLA deadline.` : "A ticket has breached its SLA.",
+                duration: 10000,
+            });
+        });
+
         socket.on("application_status", (data: { status: string; propertyTitle?: string }) => {
             const status = data.status?.toLowerCase();
             if (status === "approved") {
@@ -66,6 +101,11 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
                 s.off("verification_update");
                 s.off("new_application");
                 s.off("application_status");
+                s.off("support_ticket_created");
+                s.off("support_ticket_reply");
+                s.off("support_ticket_resolved");
+                s.off("support_ticket_escalated");
+                s.off("sla_warning");
             }
             disconnectSocket();
         };

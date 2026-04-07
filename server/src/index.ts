@@ -36,6 +36,8 @@ import bookingRoutes from "./routes/bookingRoutes";
 import refundRoutes from "./routes/refundRoutes";
 import landlordRoutes from "./routes/landlordRoutes";
 import payoutRoutes from "./routes/payoutRoutes";
+import supportRoutes from "./routes/supportRoutes";
+import landlordSubscriptionRoutes from "./routes/landlordSubscriptionRoutes";
 
 // CONFIGURATIONS
 dotenv.config();
@@ -142,6 +144,7 @@ app.use("/saved-searches", savedSearchRoutes);
 app.use("/places", placesRoutes);
 
 app.use("/subscriptions", subscriptionRoutes);
+app.use("/landlord-subscriptions", landlordSubscriptionRoutes);
 
 app.use("/analytics", analyticsRoutes);
 
@@ -151,6 +154,7 @@ app.use("/bookings", bookingRoutes);
 app.use("/refunds", refundRoutes);
 app.use("/landlords", authMiddleware(["landlord"]), landlordRoutes);
 app.use("/payouts", payoutRoutes);
+app.use("/support", supportRoutes);
 
 // SERVER
 const port = Number(process.env.PORT) || 3002;

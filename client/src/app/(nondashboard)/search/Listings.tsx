@@ -6,19 +6,22 @@ import CardCompact from "@/components/CardCompact";
 import { useAddFavoritePropertyMutation, useGetAuthUserQuery, useGetPropertiesQuery, useGetTenantQuery, useRemoveFavoritePropertyMutation } from "@/state/api";
 import { useAppSelector } from "@/state/redux";
 import { Property } from "@/types/prismaTypes";
-import { SearchX, ChevronLeft, ChevronRight } from "lucide-react";
+import { SearchX, ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { PropertyListSkeleton } from "@/components/Skeleton";
+import { useAppDispatch } from "@/state/redux";
+import { setFilters } from "@/state";
 
 const Listings = () => {
     const { data: authUser } = useGetAuthUserQuery();
     const { data: tenant } = useGetTenantQuery(
         authUser?.cognitoInfo.userId || "",
         {
-            skip: !authUser?.cognitoInfo?.userId
+            skip: !authUser?.cognitoInfo?.userId || authUser?.userRole !== "tenant"
         }
     );
     const [addFavorite] = useAddFavoritePropertyMutation();
     const [removeFavorite] = useRemoveFavoritePropertyMutation();
+    const dispatch = useAppDispatch();
 
     const viewMode = useAppSelector((state) => state.global.viewMode);
     const filters = useAppSelector((state) => state.global.filters);
@@ -32,6 +35,29 @@ const Listings = () => {
 
     const properties = data?.properties ?? [];
     const pagination = data?.pagination;
+    const nearbyCities = data?.nearbyCities;
+
+    const handleCitySuggestionClick = async (city: string) => {
+        // Geocode the city via Mapbox to get coordinates
+        const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
+        try {
+            const res = await fetch(
+                `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(city + ", Nigeria")}.json?access_token=${token}&limit=1&country=ng`
+            );
+            const json = await res.json();
+            const feature = json.features?.[0];
+            if (feature) {
+                dispatch(setFilters({
+                    location: feature.place_name || city,
+                    coordinates: feature.center as [number, number],
+                }));
+                setCurrentPage(1);
+            }
+        } catch {
+            // Fallback: just set the location name
+            dispatch(setFilters({ location: city }));
+        }
+    };
 
     const handleFavoriteToggle = async (propertyId: number) => {
         if (!authUser) return;
@@ -90,10 +116,32 @@ const Listings = () => {
                     <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mb-4">
                         <SearchX className="w-7 h-7 text-muted-foreground" />
                     </div>
-                    <h4 className="font-semibold text-foreground mb-1">No properties found</h4>
+                    <h4 className="font-semibold text-foreground mb-1">
+                        No properties in {filters.location.split(",")[0]}
+                    </h4>
                     <p className="text-sm text-muted-foreground max-w-xs">
-                        We couldn&apos;t find any properties matching your filters. Try adjusting your search criteria or broadening your location.
+                        We don&apos;t have listings in this area yet. Try adjusting your filters or exploring a nearby location.
                     </p>
+
+                    {nearbyCities && nearbyCities.length > 0 && (
+                        <div className="mt-6 w-full max-w-sm">
+                            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-3">
+                                Explore nearby
+                            </p>
+                            <div className="flex flex-wrap justify-center gap-2">
+                                {nearbyCities.map((city) => (
+                                    <button
+                                        key={city}
+                                        onClick={() => handleCitySuggestionClick(city)}
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium hover:bg-primary/20 transition-colors"
+                                    >
+                                        <MapPin className="w-3 h-3" />
+                                        {city}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </div>
             ) : (
                 <>

@@ -4,6 +4,7 @@ import { Upload } from "@aws-sdk/lib-storage";
 import { prisma } from "../lib/prisma";
 import { getLandlordVerificationTier } from "../lib/profileCompleteness";
 import { compressProfileImage } from "../lib/imageCompression";
+import { LANDLORD_SUBSCRIPTION_TIERS } from "../lib/landlordSubscriptionTiers";
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
@@ -129,6 +130,57 @@ export const uploadProfileImage = async (
   }
 };
 
+// ─── Signature Upload / Get ─────────────────────────────────
+export const uploadSignature = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { cognitoId } = req.params;
+    const file = req.file;
+    if (!file) {
+      res.status(400).json({ message: "No signature file provided" });
+      return;
+    }
+    const uploadResult = await new Upload({
+      client: s3Client,
+      params: {
+        Bucket: process.env.S3_BUCKET_NAME!,
+        Key: `signatures/landlords/${cognitoId}-${Date.now()}.png`,
+        Body: file.buffer,
+        ContentType: "image/png",
+      },
+    }).done();
+    const updated = await prisma.landlord.update({
+      where: { cognitoId },
+      data: { signatureUrl: uploadResult.Location },
+    });
+    res.json({ signatureUrl: updated.signatureUrl });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error uploading signature: ${error.message}` });
+  }
+};
+
+export const getSignature = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { cognitoId } = req.params;
+    const landlord = await prisma.landlord.findUnique({
+      where: { cognitoId },
+      select: { signatureUrl: true },
+    });
+    if (!landlord) {
+      res.status(404).json({ message: "Landlord not found" });
+      return;
+    }
+    res.json({ signatureUrl: landlord.signatureUrl });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error retrieving signature: ${error.message}` });
+  }
+};
+
 // ─── Submit Verification Document ────────────────────────────
 export const submitVerificationDoc = async (
   req: Request,
@@ -245,6 +297,83 @@ export const assignAgent = async (
     res
       .status(500)
       .json({ message: `Error assigning agent: ${error.message}` });
+  }
+};
+
+// ─── Remove Agent from Property ─────────────────────────────
+export const removeAgent = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const landlordCognitoId = req.user!.id;
+    const { propertyId } = req.body;
+
+    const property = await prisma.property.findFirst({
+      where: { id: Number(propertyId), landlordCognitoId },
+    });
+
+    if (!property) {
+      res.status(404).json({ message: "Property not found or not owned by you" });
+      return;
+    }
+
+    // Check if agent is already the landlord (self-managed)
+    if (property.managerCognitoId === landlordCognitoId) {
+      res.status(400).json({ message: "This property is already self-managed" });
+      return;
+    }
+
+    // Check landlord subscription — Basic cannot self-manage
+    const landlordSub = await prisma.landlordSubscription.findFirst({
+      where: { landlordCognitoId, status: "Active" },
+      orderBy: { startDate: "desc" },
+    });
+
+    const plan = landlordSub?.plan || "Basic";
+    const tierConfig = LANDLORD_SUBSCRIPTION_TIERS[plan];
+
+    if (!tierConfig.canSelfManage) {
+      res.status(403).json({
+        message: "Your Basic plan requires an agent for all properties. You can reassign to a different agent, or upgrade to Professional to self-manage.",
+        code: "SELF_MANAGE_REQUIRED_UPGRADE",
+        currentPlan: plan,
+      });
+      return;
+    }
+
+    // Ensure shadow manager record exists for landlord
+    const shadowManager = await prisma.manager.findUnique({
+      where: { cognitoId: landlordCognitoId },
+    });
+
+    if (!shadowManager) {
+      const landlord = await prisma.landlord.findUnique({
+        where: { cognitoId: landlordCognitoId },
+      });
+      await prisma.manager.create({
+        data: {
+          cognitoId: landlordCognitoId,
+          name: landlord!.name,
+          email: landlord!.email,
+          phoneNumber: landlord!.phoneNumber,
+        },
+      });
+    }
+
+    // Transfer management to landlord (self-manage) and clear commission
+    const updated = await prisma.property.update({
+      where: { id: Number(propertyId) },
+      data: {
+        managerCognitoId: landlordCognitoId,
+        agentCommission: null,
+      },
+      include: { location: true, manager: { select: { name: true, email: true } } },
+    });
+
+    res.json(updated);
+  } catch (error: any) {
+    res.status(500).json({ message: `Error removing agent: ${error.message}` });
   }
 };
 
@@ -457,5 +586,156 @@ export const uploadManagementAgreement = async (
     res
       .status(500)
       .json({ message: `Error uploading agreement: ${error.message}` });
+  }
+};
+
+// ─── Landlord Analytics Dashboard ───────────────────────────
+export const getLandlordAnalytics = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const landlordCognitoId = req.user!.id;
+
+    // Tier-gate: analytics requires Professional or higher
+    const landlordSub = await prisma.landlordSubscription.findFirst({
+      where: { landlordCognitoId, status: "Active" },
+      select: { plan: true },
+    });
+    const plan = landlordSub?.plan || "Basic";
+    const tierConfig = LANDLORD_SUBSCRIPTION_TIERS[plan];
+    if (!tierConfig.hasAnalytics) {
+      res.status(403).json({
+        message: "Analytics requires a Professional or Portfolio subscription",
+        code: "ANALYTICS_UPGRADE_REQUIRED",
+      });
+      return;
+    }
+
+    // Get all landlord's properties
+    const properties = await prisma.property.findMany({
+      where: { landlordCognitoId, status: { notIn: ["Removed"] } },
+      select: { id: true, name: true, totalUnits: true, pricePerMonth: true, status: true },
+    });
+
+    const propertyIds = properties.map((p) => p.id);
+
+    // Active leases and occupancy
+    const activeLeases = await prisma.lease.findMany({
+      where: {
+        propertyId: { in: propertyIds },
+        leaseStatus: { in: ["Active", "Signed", "TenantSigned"] },
+        endDate: { gte: new Date() },
+      },
+      select: { propertyId: true, rent: true, unitsLeased: true, startDate: true, endDate: true },
+    });
+
+    // Compute occupancy per property
+    const occupancyByProperty = properties.map((p) => {
+      const leases = activeLeases.filter((l) => l.propertyId === p.id);
+      const occupiedUnits = leases.reduce((sum, l) => sum + l.unitsLeased, 0);
+      return {
+        propertyId: p.id,
+        propertyName: p.name,
+        totalUnits: p.totalUnits,
+        occupiedUnits: Math.min(occupiedUnits, p.totalUnits),
+        occupancyRate: p.totalUnits > 0 ? Math.round((Math.min(occupiedUnits, p.totalUnits) / p.totalUnits) * 100) : 0,
+        monthlyRent: p.pricePerMonth,
+      };
+    });
+
+    const totalUnits = properties.reduce((sum, p) => sum + p.totalUnits, 0);
+    const totalOccupied = occupancyByProperty.reduce((sum, o) => sum + o.occupiedUnits, 0);
+    const overallOccupancyRate = totalUnits > 0 ? Math.round((totalOccupied / totalUnits) * 100) : 0;
+
+    // Earnings data — monthly breakdown for last 6 months
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+
+    const payouts = await prisma.payout.findMany({
+      where: {
+        recipientCognitoId: landlordCognitoId,
+        createdAt: { gte: sixMonthsAgo },
+      },
+      select: { amount: true, status: true, createdAt: true, feeType: true },
+    });
+
+    // Group payouts by month
+    const monthlyEarnings: Record<string, number> = {};
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date();
+      d.setMonth(d.getMonth() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      monthlyEarnings[key] = 0;
+    }
+    for (const p of payouts) {
+      if (p.status === "Completed" || p.status === "Sent") {
+        const key = `${p.createdAt.getFullYear()}-${String(p.createdAt.getMonth() + 1).padStart(2, "0")}`;
+        if (monthlyEarnings[key] !== undefined) {
+          monthlyEarnings[key] += p.amount;
+        }
+      }
+    }
+
+    const earningsChart = Object.entries(monthlyEarnings).map(([month, amount]) => ({
+      month,
+      amount: Math.round(amount),
+    }));
+
+    // Total earnings
+    const totalEarnings = payouts
+      .filter((p) => p.status === "Completed" || p.status === "Sent")
+      .reduce((sum, p) => sum + p.amount, 0);
+    const pendingEarnings = payouts
+      .filter((p) => p.status === "Pending")
+      .reduce((sum, p) => sum + p.amount, 0);
+
+    // Property views (last 30 days)
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    const viewCounts = await prisma.propertyView.groupBy({
+      by: ["propertyId"],
+      where: {
+        propertyId: { in: propertyIds },
+        createdAt: { gte: thirtyDaysAgo },
+      },
+      _count: { id: true },
+    });
+
+    const viewsByProperty = viewCounts.reduce<Record<number, number>>((acc, v) => {
+      acc[v.propertyId] = v._count.id;
+      return acc;
+    }, {});
+
+    const totalViews = Object.values(viewsByProperty).reduce((sum, v) => sum + v, 0);
+
+    // Property performance (combine occupancy + views + earnings)
+    const propertyPerformance = occupancyByProperty.map((o) => ({
+      ...o,
+      views30d: viewsByProperty[o.propertyId] || 0,
+    }));
+
+    // Active lease count and expected monthly revenue
+    const expectedMonthlyRevenue = activeLeases.reduce((sum, l) => sum + l.rent, 0);
+
+    res.json({
+      summary: {
+        totalProperties: properties.length,
+        liveProperties: properties.filter((p) => p.status === "Live").length,
+        totalUnits,
+        totalOccupied,
+        overallOccupancyRate,
+        activeLeaseCount: activeLeases.length,
+        expectedMonthlyRevenue: Math.round(expectedMonthlyRevenue),
+        totalEarnings: Math.round(totalEarnings),
+        pendingEarnings: Math.round(pendingEarnings),
+        totalViews30d: totalViews,
+      },
+      earningsChart,
+      propertyPerformance,
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching analytics: ${error.message}` });
   }
 };

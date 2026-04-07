@@ -87,8 +87,17 @@ export const getPropertiesQuerySchema = z.object({
   squareFeetMax: z.string().optional(),
   amenities: z.string().optional(),
   availableFrom: z.string().optional(),
-  latitute: z.string().optional(),
+  latitude: z.string().optional(),
   longitude: z.string().optional(),
+  location: z.string().optional(),
+  neighborhood: z.string().optional(),
+  isFurnished: z.string().optional(),
+  isServiced: z.string().optional(),
+  listingMode: z.string().optional(),
+  nightlyPriceMin: z.string().optional(),
+  nightlyPriceMax: z.string().optional(),
+  page: z.string().optional(),
+  limit: z.string().optional(),
 });
 
 // ─── Validation Middleware ───

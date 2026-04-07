@@ -46,7 +46,7 @@ export const api = createApi({
   // Keep unused data cached longer (helps with poor network)
   keepUnusedDataFor: 300, // 5 minutes default
   // State that this API will manage and save in the Redux store
-  tagTypes: ["Tenants", "Managers", "Properties", "PropertyDetails", "Leases", "Payments", "Applications", "AdminListings", "AdminUsers", "AdminReports", "AdminAnalytics", "Reviews", "Conversations", "Messages", "Notifications", "Maintenance", "SavedSearches", "AuthUser", "Subscriptions", "Bookings", "Refunds", "Landlords", "OwnershipVerifications", "PayoutAccounts", "PaymentSplits", "Invoices", "Escrow", "Payouts"],
+  tagTypes: ["Tenants", "Managers", "Properties", "PropertyDetails", "Leases", "Payments", "Applications", "AdminListings", "AdminUsers", "AdminReports", "AdminAnalytics", "Reviews", "Conversations", "Messages", "Notifications", "Maintenance", "SavedSearches", "AuthUser", "Subscriptions", "Bookings", "Refunds", "Landlords", "OwnershipVerifications", "PayoutAccounts", "PaymentSplits", "Invoices", "Escrow", "Payouts", "SupportTickets", "SupportTicketDetail", "FaqArticles", "CannedResponses", "LandlordSubscriptions"],
   // This is where we define our endpoints
   // Queries are used for fetching data (e.g., GET requests)
   endpoints: (build) => ({
@@ -114,7 +114,7 @@ export const api = createApi({
 
     // PROPERTY RELATED ENDPOINTS
     getProperties: build.query<
-      { properties: Property[]; pagination: { page: number; limit: number; total: number; totalPages: number } },
+      { properties: Property[]; pagination: { page: number; limit: number; total: number; totalPages: number }; nearbyCities?: string[] },
       Partial<FiltersState> & { favoriteIds?: number[]; page?: number; limit?: number }
     >({
       query: (filters) => {
@@ -690,7 +690,10 @@ export const api = createApi({
 
     uploadSignature: build.mutation<{ signatureUrl: string }, { cognitoId: string; userType: string; file: FormData }>({
       query: ({ cognitoId, userType, file }) => {
-        const prefix = userType === "manager" ? "managers" : "tenants";
+        const prefix =
+          userType === "manager" ? "managers" :
+          userType === "landlord" ? "landlords" :
+          "tenants";
         return {
           url: `${prefix}/${cognitoId}/signature`,
           method: "POST",
@@ -708,7 +711,10 @@ export const api = createApi({
 
     getSignature: build.query<{ signatureUrl: string | null }, { cognitoId: string; userType: string }>({
       query: ({ cognitoId, userType }) => {
-        const prefix = userType === "manager" ? "managers" : "tenants";
+        const prefix =
+          userType === "manager" ? "managers" :
+          userType === "landlord" ? "landlords" :
+          "tenants";
         return `${prefix}/${cognitoId}/signature`;
       },
       providesTags: ["Tenants", "Managers"],
@@ -1137,6 +1143,72 @@ export const api = createApi({
       },
     }),
 
+    // ─── LANDLORD SUBSCRIPTION ENDPOINTS ───
+    getLandlordSubscriptionPlans: build.query<any[], void>({
+      query: () => "landlord-subscriptions/plans",
+    }),
+
+    getMyLandlordSubscription: build.query<any, void>({
+      query: () => "landlord-subscriptions/my",
+      providesTags: ["LandlordSubscriptions"],
+    }),
+
+    landlordSubscribe: build.mutation<{ authorization_url: string; reference: string }, { plan: string }>({
+      query: (body) => ({
+        url: "landlord-subscriptions/subscribe",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["LandlordSubscriptions"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          error: "Failed to initiate subscription.",
+        });
+      },
+    }),
+
+    verifyLandlordSubscription: build.mutation<{ message: string; subscription: any }, string>({
+      query: (reference) => ({
+        url: `landlord-subscriptions/verify?reference=${reference}`,
+        method: "GET",
+      }),
+      invalidatesTags: ["LandlordSubscriptions"],
+    }),
+
+    cancelLandlordSubscription: build.mutation<{ message: string }, void>({
+      query: () => ({
+        url: "landlord-subscriptions/cancel",
+        method: "POST",
+      }),
+      invalidatesTags: ["LandlordSubscriptions"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Subscription cancelled.",
+          error: "Failed to cancel subscription.",
+        });
+      },
+    }),
+
+    adminUpdateLandlordSubscription: build.mutation<any, { landlordCognitoId: string; plan: string; status?: string }>({
+      query: ({ landlordCognitoId, ...body }) => ({
+        url: `landlord-subscriptions/admin/${landlordCognitoId}`,
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["LandlordSubscriptions"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Landlord subscription updated.",
+          error: "Failed to update subscription.",
+        });
+      },
+    }),
+
+    getLandlordSubscriptionAnalytics: build.query<any, void>({
+      query: () => "landlord-subscriptions/admin/analytics",
+      providesTags: ["LandlordSubscriptions"],
+    }),
+
     // ─── BOOKING ENDPOINTS ───
     getMyBookings: build.query<any[], { status?: string }>({
       query: ({ status }) => {
@@ -1336,6 +1408,26 @@ export const api = createApi({
       },
     }),
 
+    removeAgent: build.mutation<any, { propertyId: number }>({
+      query: (body) => ({
+        url: "landlords/remove-agent",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Properties", "Landlords"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Agent removed — property is now self-managed.",
+          error: "Failed to remove agent.",
+        });
+      },
+    }),
+
+    getLandlordAnalytics: build.query<any, void>({
+      query: () => "landlords/analytics",
+      providesTags: ["Properties", "Landlords"],
+    }),
+
     submitOwnershipVerification: build.mutation<any, FormData>({
       query: (body) => ({
         url: "landlords/ownership-verification",
@@ -1506,6 +1598,312 @@ export const api = createApi({
         });
       },
     }),
+
+    // ── Support Tickets ──────────────────────────────────────
+
+    getMyTickets: build.query<any, { page?: number; status?: string }>({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params.page) searchParams.set("page", String(params.page));
+        if (params.status) searchParams.set("status", params.status);
+        return `support/tickets/my?${searchParams.toString()}`;
+      },
+      providesTags: ["SupportTickets"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, { error: "Failed to fetch tickets." });
+      },
+    }),
+
+    getTicketDetail: build.query<any, number>({
+      query: (id) => `support/tickets/${id}`,
+      providesTags: (result, error, id) => [{ type: "SupportTicketDetail", id }],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, { error: "Failed to fetch ticket." });
+      },
+    }),
+
+    createTicket: build.mutation<any, { subject: string; description: string; category: string; priority?: string; propertyId?: number; leaseId?: number; paymentReference?: string; attachmentUrls?: string[] }>({
+      query: (body) => ({
+        url: "support/tickets",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["SupportTickets"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Ticket submitted!",
+          error: "Failed to submit ticket.",
+        });
+      },
+    }),
+
+    addTicketReply: build.mutation<any, { id: number; content: string; attachmentUrls?: string[] }>({
+      query: ({ id, ...body }) => ({
+        url: `support/tickets/${id}/replies`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        "SupportTickets",
+        { type: "SupportTicketDetail", id },
+      ],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Reply sent!",
+          error: "Failed to send reply.",
+        });
+      },
+    }),
+
+    rateTicket: build.mutation<any, { id: number; rating: number; comment?: string }>({
+      query: ({ id, ...body }) => ({
+        url: `support/tickets/${id}/rate`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        "SupportTickets",
+        { type: "SupportTicketDetail", id },
+      ],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Thank you for your feedback!",
+          error: "Failed to submit rating.",
+        });
+      },
+    }),
+
+    closeTicket: build.mutation<any, number>({
+      query: (id) => ({
+        url: `support/tickets/${id}/close`,
+        method: "POST",
+      }),
+      invalidatesTags: ["SupportTickets"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Ticket closed.",
+          error: "Failed to close ticket.",
+        });
+      },
+    }),
+
+    reopenTicket: build.mutation<any, number>({
+      query: (id) => ({
+        url: `support/tickets/${id}/reopen`,
+        method: "POST",
+      }),
+      invalidatesTags: ["SupportTickets"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Ticket reopened.",
+          error: "Failed to reopen ticket.",
+        });
+      },
+    }),
+
+    getFaqArticles: build.query<any[], { category?: string } | void>({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params?.category) searchParams.set("category", params.category);
+        return `support/faq?${searchParams.toString()}`;
+      },
+      providesTags: ["FaqArticles"],
+    }),
+
+    getFaqArticle: build.query<any, number>({
+      query: (id) => `support/faq/${id}`,
+    }),
+
+    // ── Admin Support ────────────────────────────────────────
+
+    getAllTickets: build.query<any, { page?: number; status?: string; category?: string; priority?: string; assignedAdminId?: number; search?: string }>({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params.page) searchParams.set("page", String(params.page));
+        if (params.status) searchParams.set("status", params.status);
+        if (params.category) searchParams.set("category", params.category);
+        if (params.priority) searchParams.set("priority", params.priority);
+        if (params.assignedAdminId) searchParams.set("assignedAdminId", String(params.assignedAdminId));
+        if (params.search) searchParams.set("search", params.search);
+        return `admin/support/tickets?${searchParams.toString()}`;
+      },
+      providesTags: ["SupportTickets"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, { error: "Failed to fetch tickets." });
+      },
+    }),
+
+    assignTicket: build.mutation<any, { id: number; adminId: number }>({
+      query: ({ id, adminId }) => ({
+        url: `admin/support/tickets/${id}/assign`,
+        method: "PUT",
+        body: { adminId },
+      }),
+      invalidatesTags: ["SupportTickets"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Ticket assigned!",
+          error: "Failed to assign ticket.",
+        });
+      },
+    }),
+
+    updateTicketStatus: build.mutation<any, { id: number; status: string }>({
+      query: ({ id, status }) => ({
+        url: `admin/support/tickets/${id}/status`,
+        method: "PUT",
+        body: { status },
+      }),
+      invalidatesTags: (result, error, { id }) => [
+        "SupportTickets",
+        { type: "SupportTicketDetail", id },
+      ],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Status updated!",
+          error: "Failed to update status.",
+        });
+      },
+    }),
+
+    updateTicketPriority: build.mutation<any, { id: number; priority: string }>({
+      query: ({ id, priority }) => ({
+        url: `admin/support/tickets/${id}/priority`,
+        method: "PUT",
+        body: { priority },
+      }),
+      invalidatesTags: ["SupportTickets"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Priority updated!",
+          error: "Failed to update priority.",
+        });
+      },
+    }),
+
+    escalateTicket: build.mutation<any, number>({
+      query: (id) => ({
+        url: `admin/support/tickets/${id}/escalate`,
+        method: "PUT",
+      }),
+      invalidatesTags: ["SupportTickets"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Ticket escalated!",
+          error: "Failed to escalate ticket.",
+        });
+      },
+    }),
+
+    addInternalNote: build.mutation<any, { id: number; content: string }>({
+      query: ({ id, content }) => ({
+        url: `admin/support/tickets/${id}/internal-note`,
+        method: "POST",
+        body: { content },
+      }),
+      invalidatesTags: (result, error, { id }) => [{ type: "SupportTicketDetail", id }],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Note added!",
+          error: "Failed to add note.",
+        });
+      },
+    }),
+
+    getSupportAnalytics: build.query<any, void>({
+      query: () => "admin/support/analytics",
+      providesTags: ["SupportTickets"],
+    }),
+
+    getSlABreaches: build.query<any[], void>({
+      query: () => "admin/support/sla-breaches",
+      providesTags: ["SupportTickets"],
+    }),
+
+    getCannedResponses: build.query<any[], { category?: string } | void>({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params?.category) searchParams.set("category", params.category);
+        return `admin/support/canned-responses?${searchParams.toString()}`;
+      },
+      providesTags: ["CannedResponses"],
+    }),
+
+    createCannedResponse: build.mutation<any, { title: string; content: string; category?: string }>({
+      query: (body) => ({
+        url: "admin/support/canned-responses",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["CannedResponses"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Canned response created!",
+          error: "Failed to create response.",
+        });
+      },
+    }),
+
+    updateCannedResponse: build.mutation<any, { id: number; title?: string; content?: string; category?: string; isActive?: boolean }>({
+      query: ({ id, ...body }) => ({
+        url: `admin/support/canned-responses/${id}`,
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["CannedResponses"],
+    }),
+
+    deleteCannedResponse: build.mutation<any, number>({
+      query: (id) => ({
+        url: `admin/support/canned-responses/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["CannedResponses"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Response deleted.",
+          error: "Failed to delete response.",
+        });
+      },
+    }),
+
+    createFaqArticle: build.mutation<any, { title: string; content: string; category: string; sortOrder?: number }>({
+      query: (body) => ({
+        url: "admin/support/faq",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["FaqArticles"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Article created!",
+          error: "Failed to create article.",
+        });
+      },
+    }),
+
+    updateFaqArticle: build.mutation<any, { id: number; title?: string; content?: string; category?: string; sortOrder?: number; isPublished?: boolean }>({
+      query: ({ id, ...body }) => ({
+        url: `admin/support/faq/${id}`,
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["FaqArticles"],
+    }),
+
+    deleteFaqArticle: build.mutation<any, number>({
+      query: (id) => ({
+        url: `admin/support/faq/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["FaqArticles"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Article deleted.",
+          error: "Failed to delete article.",
+        });
+      },
+    }),
   }),
 });
 
@@ -1608,6 +2006,14 @@ export const {
   useCancelSubscriptionMutation,
   useGetSubscriptionAnalyticsQuery,
   useAdminUpdateSubscriptionMutation,
+  // Landlord Subscriptions
+  useGetLandlordSubscriptionPlansQuery,
+  useGetMyLandlordSubscriptionQuery,
+  useLandlordSubscribeMutation,
+  useVerifyLandlordSubscriptionMutation,
+  useCancelLandlordSubscriptionMutation,
+  useAdminUpdateLandlordSubscriptionMutation,
+  useGetLandlordSubscriptionAnalyticsQuery,
   // Application Fee
   usePayApplicationFeeMutation,
   useVerifyApplicationFeeQuery,
@@ -1639,6 +2045,8 @@ export const {
   useUpdateLandlordMutation,
   useGetLandlordPropertiesQuery,
   useAssignAgentMutation,
+  useRemoveAgentMutation,
+  useGetLandlordAnalyticsQuery,
   useSubmitOwnershipVerificationMutation,
   useGetMyOwnershipVerificationsQuery,
   useGetAllOwnershipVerificationsQuery,
@@ -1659,4 +2067,30 @@ export const {
   useGetEscrowHoldsQuery,
   useReleaseDepositMutation,
   useTriggerPayoutMutation,
+  // Support Tickets
+  useGetMyTicketsQuery,
+  useGetTicketDetailQuery,
+  useCreateTicketMutation,
+  useAddTicketReplyMutation,
+  useRateTicketMutation,
+  useCloseTicketMutation,
+  useReopenTicketMutation,
+  useGetFaqArticlesQuery,
+  useGetFaqArticleQuery,
+  // Admin Support
+  useGetAllTicketsQuery,
+  useAssignTicketMutation,
+  useUpdateTicketStatusMutation,
+  useUpdateTicketPriorityMutation,
+  useEscalateTicketMutation,
+  useAddInternalNoteMutation,
+  useGetSupportAnalyticsQuery,
+  useGetSlABreachesQuery,
+  useGetCannedResponsesQuery,
+  useCreateCannedResponseMutation,
+  useUpdateCannedResponseMutation,
+  useDeleteCannedResponseMutation,
+  useCreateFaqArticleMutation,
+  useUpdateFaqArticleMutation,
+  useDeleteFaqArticleMutation,
 } = api;

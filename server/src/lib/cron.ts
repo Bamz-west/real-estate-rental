@@ -2,7 +2,7 @@ import cron from "node-cron";
 import { prisma } from "./prisma";
 import { recalculateAllRentScores } from "./rentScore";
 import { emitToUser } from "./socket";
-import { sendVerificationExpired } from "./email";
+import { sendVerificationExpired, sendSlaWarning } from "./email";
 import { tripleNotify } from "./notifications";
 
 /**
@@ -221,6 +221,96 @@ async function checkVerificationExpiry() {
   }
 }
 
+/**
+ * Checks for SLA breaches on support tickets.
+ * Runs every 15 minutes.
+ */
+async function checkSlaBreaches() {
+  console.log("[CRON] Checking support ticket SLA breaches...");
+  const now = new Date();
+
+  try {
+    const breached = await prisma.supportTicket.findMany({
+      where: {
+        slaDeadline: { lt: now },
+        firstResponseAt: null,
+        status: { notIn: ["Resolved", "Closed"] },
+      },
+      include: {
+        assignedAdmin: { select: { cognitoId: true, email: true, name: true } },
+      },
+    });
+
+    for (const ticket of breached) {
+      if (ticket.assignedAdmin) {
+        await tripleNotify({
+          userCognitoId: ticket.assignedAdmin.cognitoId,
+          userType: "admin",
+          type: "SystemAlert",
+          title: "SLA Breach",
+          message: `Ticket ${ticket.ticketNumber}: "${ticket.subject}" has breached its SLA deadline.`,
+          metadata: { ticketId: ticket.id, ticketNumber: ticket.ticketNumber },
+          socketEvent: "sla_warning",
+          socketData: { ticketId: ticket.id, ticketNumber: ticket.ticketNumber },
+          emailFn: () => sendSlaWarning({
+            email: ticket.assignedAdmin!.email,
+            name: ticket.assignedAdmin!.name,
+            ticketNumber: ticket.ticketNumber,
+            subject: ticket.subject,
+          }),
+        }).catch((err) => console.error("[CRON] SLA notification error:", err.message));
+      }
+
+      // Auto-escalate if SLA breached by 2x
+      const slaMs = ticket.slaDeadline!.getTime() - ticket.createdAt.getTime();
+      const elapsedMs = now.getTime() - ticket.createdAt.getTime();
+      if (elapsedMs > slaMs * 2 && ticket.status !== "Escalated") {
+        const superAdmin = await prisma.admin.findFirst({ where: { role: "SuperAdmin", isActive: true } });
+        await prisma.supportTicket.update({
+          where: { id: ticket.id },
+          data: {
+            status: "Escalated",
+            priority: "Urgent",
+            assignedAdminId: superAdmin?.id || ticket.assignedAdminId,
+          },
+        });
+        console.log(`[CRON] Auto-escalated ticket ${ticket.ticketNumber}`);
+      }
+    }
+
+    if (breached.length > 0) {
+      console.log(`[CRON] Found ${breached.length} SLA-breached tickets.`);
+    }
+  } catch (error: any) {
+    console.error("[CRON] SLA check error:", error.message);
+  }
+}
+
+/**
+ * Auto-closes resolved tickets after 72 hours with no reopen.
+ * Runs daily at 04:00.
+ */
+async function autoCloseResolvedTickets() {
+  console.log("[CRON] Auto-closing resolved tickets...");
+  const cutoff = new Date(Date.now() - 72 * 60 * 60 * 1000);
+
+  try {
+    const result = await prisma.supportTicket.updateMany({
+      where: {
+        status: "Resolved",
+        resolvedAt: { lt: cutoff },
+      },
+      data: { status: "Closed", closedAt: new Date() },
+    });
+
+    if (result.count > 0) {
+      console.log(`[CRON] Auto-closed ${result.count} resolved tickets.`);
+    }
+  } catch (error: any) {
+    console.error("[CRON] Auto-close error:", error.message);
+  }
+}
+
 export function startCronJobs() {
   // 1st of every month at 00:05
   cron.schedule("5 0 1 * *", generateMonthlyPayments);
@@ -236,6 +326,12 @@ export function startCronJobs() {
 
   // Daily at 03:00
   cron.schedule("0 3 * * *", checkVerificationExpiry);
+
+  // Every 15 minutes — SLA breach check
+  cron.schedule("*/15 * * * *", checkSlaBreaches);
+
+  // Daily at 04:00 — auto-close resolved tickets
+  cron.schedule("0 4 * * *", autoCloseResolvedTickets);
 
   console.log("[CRON] Scheduled automation jobs.");
 }

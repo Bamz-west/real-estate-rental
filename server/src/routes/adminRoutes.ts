@@ -18,6 +18,23 @@ import {
   getFlaggedListings,
   batchVerifyUsers,
 } from "../controllers/adminControllers";
+import {
+  getAllTickets,
+  assignTicket,
+  updateTicketStatus,
+  updateTicketPriority,
+  escalateTicket,
+  addInternalNote,
+  getSupportAnalytics,
+  getSlABreaches,
+  getCannedResponses,
+  createCannedResponse,
+  updateCannedResponse,
+  deleteCannedResponse,
+  createFaqArticle,
+  updateFaqArticle,
+  deleteFaqArticle,
+} from "../controllers/adminSupportControllers";
 
 const router = express.Router();
 
@@ -51,5 +68,26 @@ router.get("/analytics/overview", getAnalyticsOverview);
 
 // Fraud Detection
 router.get("/listings/flagged", getFlaggedListings);
+
+// Support Tickets
+router.get("/support/tickets", getAllTickets);
+router.get("/support/analytics", getSupportAnalytics);
+router.get("/support/sla-breaches", getSlABreaches);
+router.put("/support/tickets/:id/assign", assignTicket);
+router.put("/support/tickets/:id/status", updateTicketStatus);
+router.put("/support/tickets/:id/priority", updateTicketPriority);
+router.put("/support/tickets/:id/escalate", escalateTicket);
+router.post("/support/tickets/:id/internal-note", addInternalNote);
+
+// Canned Responses
+router.get("/support/canned-responses", getCannedResponses);
+router.post("/support/canned-responses", createCannedResponse);
+router.put("/support/canned-responses/:id", updateCannedResponse);
+router.delete("/support/canned-responses/:id", deleteCannedResponse);
+
+// FAQ Management
+router.post("/support/faq", createFaqArticle);
+router.put("/support/faq/:id", updateFaqArticle);
+router.delete("/support/faq/:id", deleteFaqArticle);
 
 export default router;

@@ -189,6 +189,10 @@ enum NotificationType {
   RefundProcessed
   BookingConfirmed
   BookingCancelled
+  SupportTicketCreated
+  SupportTicketReply
+  SupportTicketResolved
+  SupportTicketEscalated
 }
 
 enum SubscriptionPlan {
@@ -205,6 +209,44 @@ enum SubscriptionStatus {
   Cancelled
   Expired
   PastDue
+}
+
+enum LandlordPlan {
+  Basic
+  Professional
+  Portfolio
+}
+
+enum TicketCategory {
+  PaymentNotReflected
+  CautionFeeDispute
+  RentDispute
+  AgentVerificationIssue
+  PropertyIssue
+  LeaseDispute
+  RefundDelay
+  AccountAccess
+  ListingProblem
+  BookingIssue
+  GeneralInquiry
+  Other
+}
+
+enum TicketStatus {
+  Open
+  AwaitingAgent
+  AwaitingUser
+  InProgress
+  Escalated
+  Resolved
+  Closed
+}
+
+enum TicketPriority {
+  Low
+  Medium
+  High
+  Urgent
 }
 
 // ─── CORE MODELS ─────────────────────────────────────────────
@@ -280,6 +322,7 @@ model Property {
   propertyViews            PropertyView[]
   ownershipVerifications   OwnershipVerification[]
   paymentSplit             PaymentSplit?
+  supportTickets           SupportTicket[]
 
   @@index([status])
   @@index([neighborhood])
@@ -375,10 +418,12 @@ model Landlord {
   smileResultCode       String?
   smileResultText       String?
   smileConfidence       Float?
+  signatureUrl          String?
   createdAt             DateTime @default(now())
 
   properties              Property[]
   ownershipVerifications  OwnershipVerification[]
+  subscriptions           LandlordSubscription[]
 }
 
 model OwnershipVerification {
@@ -569,8 +614,9 @@ model Admin {
   isActive  Boolean   @default(true)
   createdAt DateTime  @default(now())
 
-  actions  AdminAction[]
-  reports  Report[]      @relation("AssignedReports")
+  actions          AdminAction[]
+  reports          Report[]         @relation("AssignedReports")
+  assignedTickets  SupportTicket[]  @relation("AssignedTickets")
 }
 
 model AdminAction {
@@ -751,6 +797,26 @@ model Subscription {
   manager Manager @relation(fields: [managerCognitoId], references: [cognitoId])
 
   @@index([managerCognitoId])
+  @@index([status])
+}
+
+model LandlordSubscription {
+  id                   Int                @id @default(autoincrement())
+  landlordCognitoId    String
+  plan                 LandlordPlan
+  status               SubscriptionStatus
+  paystackSubCode      String?
+  paystackCustomerCode String?
+  paystackPlanCode     String?
+  startDate            DateTime
+  endDate              DateTime
+  featuredListingsUsed Int                @default(0)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  landlord Landlord @relation(fields: [landlordCognitoId], references: [cognitoId])
+
+  @@index([landlordCognitoId])
   @@index([status])
 }
 
@@ -945,4 +1011,85 @@ model VerificationAppeal {
 
   @@index([cognitoId])
   @@index([status])
+}
+
+// ─── SUPPORT & TICKETING ────────────────────────────────────
+
+model SupportTicket {
+  id                 Int             @id @default(autoincrement())
+  ticketNumber       String          @unique // e.g. "HVN-00001"
+  subject            String
+  description        String
+  category           TicketCategory
+  priority           TicketPriority  @default(Medium)
+  status             TicketStatus    @default(Open)
+  creatorCognitoId   String
+  creatorType        String          // "tenant" | "manager" | "landlord"
+  assignedAdminId    Int?
+  propertyId         Int?
+  leaseId            Int?
+  paymentReference   String?
+  attachmentUrls     String[]
+  satisfactionRating Int?            // 1-5
+  satisfactionComment String?
+  slaDeadline        DateTime?
+  firstResponseAt    DateTime?
+  resolvedAt         DateTime?
+  closedAt           DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  assignedAdmin Admin?    @relation("AssignedTickets", fields: [assignedAdminId], references: [id])
+  property      Property? @relation(fields: [propertyId], references: [id])
+  replies       TicketReply[]
+
+  @@index([creatorCognitoId])
+  @@index([status])
+  @@index([assignedAdminId])
+  @@index([category])
+  @@index([priority])
+  @@index([slaDeadline])
+}
+
+model TicketReply {
+  id              Int      @id @default(autoincrement())
+  ticketId        Int
+  senderCognitoId String
+  senderType      String   // "tenant" | "manager" | "landlord" | "admin"
+  senderName      String
+  content         String
+  attachmentUrls  String[]
+  isInternal      Boolean  @default(false) // admin-only internal notes
+  createdAt       DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id])
+
+  @@index([ticketId])
+}
+
+model CannedResponse {
+  id        Int             @id @default(autoincrement())
+  title     String
+  content   String
+  category  TicketCategory?
+  createdBy Int
+  isActive  Boolean         @default(true)
+  createdAt DateTime        @default(now())
+
+  @@index([category])
+}
+
+model FaqArticle {
+  id          Int      @id @default(autoincrement())
+  title       String
+  content     String   // markdown
+  category    String
+  sortOrder   Int      @default(0)
+  isPublished Boolean  @default(true)
+  viewCount   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@index([isPublished])
 }

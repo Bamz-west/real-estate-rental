@@ -5,10 +5,11 @@ import {
   useGetAuthUserQuery,
   useGetBanksQuery,
   useGetMyPayoutAccountQuery,
+  useResolveAccountQuery,
   useSavePayoutAccountMutation,
 } from "@/state/api";
-import { CheckCircle, Building2 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { CheckCircle, Building2, Loader2, AlertCircle, UserCheck } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
 
 const BankAccountPage = () => {
   const { data: authUser } = useGetAuthUserQuery();
@@ -24,23 +25,76 @@ const BankAccountPage = () => {
   const [accountNumber, setAccountNumber] = useState("");
   const [accountName, setAccountName] = useState("");
   const [bankName, setBankName] = useState("");
+  const [bankSearch, setBankSearch] = useState("");
+  const [showBankDropdown, setShowBankDropdown] = useState(false);
+
+  // Auto-resolve: only query when we have both bankCode and 10-digit account number
+  const shouldResolve = bankCode.length > 0 && accountNumber.length === 10;
+  const {
+    data: resolvedData,
+    isFetching: isResolving,
+    isError: resolveError,
+  } = useResolveAccountQuery(
+    { accountNumber, bankCode },
+    { skip: !shouldResolve }
+  );
+
+  // Auto-fill account name when resolved
+  useEffect(() => {
+    if (resolvedData?.account_name) {
+      setAccountName(resolvedData.account_name);
+    }
+  }, [resolvedData]);
+
+  // Clear resolved name when bank or account number changes to incomplete
+  useEffect(() => {
+    if (!shouldResolve) {
+      setAccountName("");
+    }
+  }, [shouldResolve]);
 
   useEffect(() => {
     if (existingAccount) {
       setBankName(existingAccount.bankName || "");
       setAccountNumber(existingAccount.accountNumber || "");
       setAccountName(existingAccount.accountName || "");
+      // Find bank code from existing bank name
+      if (banks && existingAccount.bankName) {
+        const bank = banks.find((b: any) => b.name === existingAccount.bankName);
+        if (bank) {
+          setBankCode(bank.code);
+          setBankSearch(bank.name);
+        }
+      }
     }
-  }, [existingAccount]);
+  }, [existingAccount, banks]);
 
-  const handleBankChange = (code: string) => {
+  const handleBankSelect = (code: string, name: string) => {
     setBankCode(code);
-    const bank = banks?.find((b: any) => b.code === code);
-    setBankName(bank?.name || "");
+    setBankName(name);
+    setBankSearch(name);
+    setShowBankDropdown(false);
+    setAccountName("");
   };
+
+  const handleAccountNumberChange = (value: string) => {
+    const digits = value.replace(/\D/g, "").slice(0, 10);
+    setAccountNumber(digits);
+    if (digits.length < 10) {
+      setAccountName("");
+    }
+  };
+
+  const filteredBanks = useMemo(() => {
+    if (!banks) return [];
+    if (!bankSearch.trim()) return banks;
+    const q = bankSearch.toLowerCase();
+    return banks.filter((b: any) => b.name.toLowerCase().includes(q));
+  }, [banks, bankSearch]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!accountName) return;
     await saveAccount({
       userType,
       bankName,
@@ -78,55 +132,113 @@ const BankAccountPage = () => {
       )}
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-        <div>
+        {/* Bank — searchable dropdown */}
+        <div className="relative">
           <label className="text-sm font-medium text-foreground">Bank</label>
-          <select
-            value={bankCode}
-            onChange={(e) => handleBankChange(e.target.value)}
+          <input
+            type="text"
+            value={bankSearch}
+            onChange={(e) => {
+              setBankSearch(e.target.value);
+              setShowBankDropdown(true);
+              if (!e.target.value) {
+                setBankCode("");
+                setBankName("");
+              }
+            }}
+            onFocus={() => setShowBankDropdown(true)}
+            placeholder="Search for your bank..."
             className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
             required
-          >
-            <option value="">Select bank...</option>
-            {banks?.map((bank: any) => (
-              <option key={bank.id} value={bank.code}>
-                {bank.name}
-              </option>
-            ))}
-          </select>
+            autoComplete="off"
+          />
+          {showBankDropdown && filteredBanks.length > 0 && (
+            <div className="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-lg border border-border bg-background shadow-lg">
+              {filteredBanks.map((bank: any) => (
+                <button
+                  type="button"
+                  key={bank.id}
+                  onClick={() => handleBankSelect(bank.code, bank.name)}
+                  className={`w-full text-left px-3 py-2 text-sm hover:bg-accent transition-colors ${
+                    bank.code === bankCode ? "bg-primary-50 dark:bg-primary-950/30 text-primary-700 dark:text-primary-300 font-medium" : "text-foreground"
+                  }`}
+                >
+                  {bank.name}
+                </button>
+              ))}
+            </div>
+          )}
+          {showBankDropdown && bankSearch && filteredBanks.length === 0 && (
+            <div className="absolute z-50 mt-1 w-full rounded-lg border border-border bg-background shadow-lg p-3 text-sm text-muted-foreground">
+              No banks found
+            </div>
+          )}
+          {/* Click-away listener */}
+          {showBankDropdown && (
+            <div className="fixed inset-0 z-40" onClick={() => setShowBankDropdown(false)} />
+          )}
         </div>
 
+        {/* Account Number */}
         <div>
           <label className="text-sm font-medium text-foreground">
             Account Number
           </label>
           <input
             type="text"
+            inputMode="numeric"
             value={accountNumber}
-            onChange={(e) => setAccountNumber(e.target.value)}
+            onChange={(e) => handleAccountNumberChange(e.target.value)}
             placeholder="10-digit account number"
             maxLength={10}
             className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
             required
           />
+          {accountNumber.length > 0 && accountNumber.length < 10 && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {10 - accountNumber.length} digit{10 - accountNumber.length !== 1 ? "s" : ""} remaining
+            </p>
+          )}
         </div>
 
+        {/* Account Name — auto-resolved, read-only */}
         <div>
           <label className="text-sm font-medium text-foreground">
             Account Name
           </label>
-          <input
-            type="text"
-            value={accountName}
-            onChange={(e) => setAccountName(e.target.value)}
-            placeholder="Name on the account"
-            className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-            required
-          />
+
+          {isResolving ? (
+            <div className="mt-1 flex items-center gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 px-3 py-2.5">
+              <Loader2 className="h-4 w-4 text-amber-600 animate-spin" />
+              <span className="text-sm text-amber-700 dark:text-amber-400">Verifying account...</span>
+            </div>
+          ) : resolveError && shouldResolve ? (
+            <div className="mt-1 flex items-center gap-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50/50 dark:bg-rose-950/20 px-3 py-2.5">
+              <AlertCircle className="h-4 w-4 text-rose-600" />
+              <span className="text-sm text-rose-700 dark:text-rose-400">
+                Could not verify this account. Please check the number and bank.
+              </span>
+            </div>
+          ) : accountName ? (
+            <div className="mt-1 flex items-center gap-2 rounded-lg border border-green-200 dark:border-green-800 bg-green-50/50 dark:bg-green-950/20 px-3 py-2.5">
+              <UserCheck className="h-4 w-4 text-green-600" />
+              <span className="text-sm font-semibold text-green-700 dark:text-green-400">
+                {accountName}
+              </span>
+            </div>
+          ) : (
+            <div className="mt-1 rounded-lg border border-input bg-muted/30 px-3 py-2.5">
+              <span className="text-sm text-muted-foreground">
+                {!bankCode ? "Select a bank first" : accountNumber.length < 10 ? "Enter your 10-digit account number" : "—"}
+              </span>
+            </div>
+          )}
         </div>
 
         <button
           type="submit"
-          className="px-6 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
+          disabled={!accountName || isResolving}
+          className="px-6 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {existingAccount ? "Update Bank Account" : "Save Bank Account"}
         </button>

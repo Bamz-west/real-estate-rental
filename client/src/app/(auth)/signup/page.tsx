@@ -1,5 +1,12 @@
 "use client";
 
+import { Authenticator } from "@aws-amplify/ui-react";
+import { authComponents, authFormFields } from "../authConfig";
+
 export default function SignUpPage() {
-  return <div className="min-h-screen flex items-center justify-center" />;
+  return (
+    <Authenticator initialState="signUp" components={authComponents} formFields={authFormFields}>
+      {() => <div />}
+    </Authenticator>
+  );
 }
