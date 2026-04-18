@@ -363,6 +363,73 @@ export async function sendDepositHeldNotification(params: {
   });
 }
 
+export async function sendPaymentReceivedManagerNotification(params: {
+  managerEmail: string;
+  managerName: string;
+  tenantName: string;
+  propertyName: string;
+  amount: number;
+  paymentDate: string;
+  reference: string;
+}): Promise<void> {
+  await sendEmail({
+    to: params.managerEmail,
+    subject: `Rent Payment Received — ${params.propertyName}`,
+    html: `
+      <h2>Rent Payment Received</h2>
+      <p>Hi ${params.managerName},</p>
+      <p><strong>${params.tenantName}</strong> has made a payment for <strong>${params.propertyName}</strong>.</p>
+      <div class="detail-row"><span class="detail-label">Amount</span><span class="detail-value">${formatNaira(params.amount)}</span></div>
+      <div class="detail-row"><span class="detail-label">Date</span><span class="detail-value">${params.paymentDate}</span></div>
+      <div class="detail-row"><span class="detail-label">Reference</span><span class="detail-value">${params.reference}</span></div>
+      <a href="${APP_URL}/managers/billing" class="btn">View Payments</a>
+    `,
+  });
+}
+
+export async function sendLeaseRenewalRequestNotification(params: {
+  managerEmail: string;
+  managerName: string;
+  tenantName: string;
+  propertyName: string;
+}): Promise<void> {
+  await sendEmail({
+    to: params.managerEmail,
+    subject: `Lease Renewal Request — ${params.propertyName}`,
+    html: `
+      <h2>Lease Renewal Requested</h2>
+      <p>Hi ${params.managerName},</p>
+      <p><strong>${params.tenantName}</strong> has requested to renew their lease for <strong>${params.propertyName}</strong>.</p>
+      <p>Please review the request and respond in your dashboard.</p>
+      <a href="${APP_URL}/managers/leases" class="btn">Review Request</a>
+    `,
+  });
+}
+
+export async function sendLeaseRenewalDecisionNotification(params: {
+  tenantEmail: string;
+  tenantName: string;
+  propertyName: string;
+  approved: boolean;
+}): Promise<void> {
+  const isApproved = params.approved;
+  await sendEmail({
+    to: params.tenantEmail,
+    subject: `Lease Renewal ${isApproved ? "Approved" : "Rejected"} — ${params.propertyName}`,
+    html: `
+      <h2>Lease Renewal ${isApproved ? "Approved" : "Rejected"}</h2>
+      <p>Hi ${params.tenantName},</p>
+      ${isApproved
+        ? `<p>Great news — your lease renewal for <strong>${params.propertyName}</strong> has been approved! Your new lease is ready for signing.</p>
+           <a href="${APP_URL}/tenants/leases" class="btn">View Lease</a>`
+        : `<p>Unfortunately, your lease renewal request for <strong>${params.propertyName}</strong> was not approved.</p>
+           <p>Please contact your property manager for more details or search for alternative properties.</p>
+           <a href="${APP_URL}/search" class="btn">Browse Properties</a>`
+      }
+    `,
+  });
+}
+
 // ── Maintenance Emails ──
 
 export async function sendMaintenanceStatusUpdate(params: {

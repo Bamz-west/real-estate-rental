@@ -4,9 +4,11 @@ import {
   createPayment,
   updatePaymentStatus,
   getOverduePayments,
+  getManagedPropertyPayments,
   initiatePaystackPayment,
   verifyPaystackPayment,
   paystackWebhook,
+  downloadPaymentReceipt,
 } from "../controllers/paymentControllers";
 
 const router = express.Router();
@@ -36,6 +38,20 @@ router.put(
   "/:id",
   authMiddleware(["manager", "tenant"]),
   updatePaymentStatus
+);
+
+// Download payment receipt PDF
+router.get(
+  "/:id/receipt/pdf",
+  authMiddleware(["tenant", "manager", "landlord"]),
+  downloadPaymentReceipt
+);
+
+// Get all tenant payments for manager's properties
+router.get(
+  "/managed",
+  authMiddleware(["manager", "landlord"]),
+  getManagedPropertyPayments
 );
 
 // Get overdue payments

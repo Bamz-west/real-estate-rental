@@ -5,17 +5,40 @@ import {
   useGetConversationMessagesQuery,
   useSendMessageMutation,
   useGetAuthUserQuery,
+  useGetApplicationsQuery,
+  useGetTenantLeasesQuery,
+  useStartPropertyConversationMutation,
 } from "@/state/api";
-import { useState, useRef, useEffect } from "react";
-import { Send, MessageSquare, ArrowLeft } from "lucide-react";
+import { useState, useRef, useEffect, useMemo, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { Send, MessageSquare, ArrowLeft, Plus, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { toast } from "sonner";
 
-const MessagesPage = () => {
+const MessagesContent = () => {
   const { data: authUser } = useGetAuthUserQuery();
   const { data: conversations = [], isLoading } = useGetConversationsQuery();
   const [selectedConvId, setSelectedConvId] = useState<number | null>(null);
+  const searchParams = useSearchParams();
+  const initialConvParam = searchParams.get("conversation");
+
+  // Auto-select conversation from query string (set by "Message Agent" flow)
+  useEffect(() => {
+    if (initialConvParam) {
+      const id = Number(initialConvParam);
+      if (!Number.isNaN(id) && id > 0) setSelectedConvId(id);
+    }
+  }, [initialConvParam]);
+
   const { data: messages = [] } = useGetConversationMessagesQuery(selectedConvId!, {
     skip: !selectedConvId,
     pollingInterval: 5000,
@@ -24,6 +47,70 @@ const MessagesPage = () => {
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const cognitoId = authUser?.cognitoInfo?.userId;
+  const userRole = (authUser?.userRole as string) || "";
+  const isTenant = userRole === "tenant";
+
+  // New conversation picker state
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [startConversation, { isLoading: isStarting }] =
+    useStartPropertyConversationMutation();
+
+  // Fetch tenant's applications/leases to derive contactable managers
+  const { data: tenantApplications = [] } = useGetApplicationsQuery(
+    { userId: cognitoId, userType: "tenant" },
+    { skip: !isTenant || !cognitoId }
+  );
+  const { data: tenantLeases = [] } = useGetTenantLeasesQuery(undefined, {
+    skip: !isTenant || !cognitoId,
+  });
+
+  // Build a unique list of {propertyId, propertyName, managerName} eligible to message
+  const eligibleContacts = useMemo(() => {
+    if (!isTenant) return [];
+    const seen = new Set<number>();
+    const list: {
+      propertyId: number;
+      propertyName: string;
+      managerName: string;
+    }[] = [];
+
+    const addEntry = (
+      propertyId: number | undefined,
+      propertyName: string | undefined,
+      managerName: string | undefined
+    ) => {
+      if (!propertyId || seen.has(propertyId)) return;
+      seen.add(propertyId);
+      list.push({
+        propertyId,
+        propertyName: propertyName || "Property",
+        managerName: managerName || "Agent",
+      });
+    };
+
+    (tenantApplications as any[]).forEach((app) =>
+      addEntry(app?.property?.id, app?.property?.name, app?.property?.manager?.name)
+    );
+    (tenantLeases as any[]).forEach((lease) =>
+      addEntry(
+        lease?.property?.id,
+        lease?.property?.name,
+        lease?.property?.manager?.name
+      )
+    );
+
+    return list;
+  }, [isTenant, tenantApplications, tenantLeases]);
+
+  const handlePickContact = async (propertyId: number) => {
+    try {
+      const result = await startConversation({ propertyId }).unwrap();
+      setSelectedConvId(result.conversationId);
+      setPickerOpen(false);
+    } catch (err: any) {
+      toast.error(err?.data?.message || "Could not start conversation");
+    }
+  };
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -54,9 +141,21 @@ const MessagesPage = () => {
     <div className="flex h-[calc(100vh-64px)]">
       {/* Conversations List */}
       <div className={`w-full md:w-80 border-r border-border/50 flex flex-col bg-card ${selectedConvId ? "hidden md:flex" : "flex"}`}>
-        <div className="p-5 border-b border-border/50">
-          <h2 className="font-bold text-lg text-foreground">Messages</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">{conversations.length} conversations</p>
+        <div className="p-5 border-b border-border/50 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-bold text-lg text-foreground">Messages</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">{conversations.length} conversations</p>
+          </div>
+          {isTenant && eligibleContacts.length > 0 && (
+            <Button
+              size="sm"
+              className="bg-primary-700 hover:bg-primary-800 text-white rounded-xl h-8 px-3 flex-shrink-0"
+              onClick={() => setPickerOpen(true)}
+            >
+              <Plus className="w-4 h-4 mr-1" />
+              New
+            </Button>
+          )}
         </div>
         <div className="flex-1 overflow-y-auto">
           {conversations.length === 0 ? (
@@ -180,8 +279,61 @@ const MessagesPage = () => {
           </>
         )}
       </div>
+
+      {/* New Message Picker */}
+      <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Start a new conversation</DialogTitle>
+            <DialogDescription>
+              Choose a property to message its agent. You can only message agents from properties you&apos;ve applied to or are leasing.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[400px] overflow-y-auto -mx-2">
+            {eligibleContacts.length === 0 ? (
+              <div className="px-2 py-8 text-center text-sm text-muted-foreground">
+                No eligible contacts. Apply to a property to start messaging its agent.
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {eligibleContacts.map((c) => (
+                  <button
+                    key={c.propertyId}
+                    onClick={() => handlePickContact(c.propertyId)}
+                    disabled={isStarting}
+                    className="w-full text-left px-3 py-3 rounded-xl hover:bg-muted transition-colors disabled:opacity-50 flex items-center gap-3"
+                  >
+                    <Avatar className="h-10 w-10 flex-shrink-0">
+                      <AvatarFallback className="bg-primary-100 text-primary-700 text-sm font-semibold">
+                        {c.managerName.charAt(0).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-sm text-foreground truncate">{c.managerName}</p>
+                      <div className="flex items-center gap-1 mt-0.5">
+                        <Building2 className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+                        <p className="text-xs text-muted-foreground truncate">{c.propertyName}</p>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
+
+const MessagesPage = () => (
+  <Suspense fallback={
+    <div className="flex items-center justify-center h-[calc(100vh-64px)]">
+      <div className="w-6 h-6 border-2 border-primary-700 border-t-transparent rounded-full animate-spin" />
+    </div>
+  }>
+    <MessagesContent />
+  </Suspense>
+);
 
 export default MessagesPage;

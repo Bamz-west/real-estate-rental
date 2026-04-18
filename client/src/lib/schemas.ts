@@ -63,6 +63,9 @@ export const applicationSchema = z.object({
   }),
   employerName: z.string().optional(),
   monthlyIncome: z.string().min(1, "Income range is required"),
+  maritalStatus: z.enum(["Single", "Married", "Divorced", "Widowed", "Other"], {
+    required_error: "Marital status is required",
+  }),
   // Step 3: Move-in Details
   moveInDate: z.string().min(1, "Move-in date is required"),
   numberOfOccupants: z.coerce.number().int().min(1, "At least 1 occupant").max(20),

@@ -1,4 +1,5 @@
 import { cleanParams, createNewUserInDatabase, withToast } from "@/lib/utils";
+import { toast } from "sonner";
 import { Application, Lease, Manager, Payment, Property, Tenant } from "@/types/prismaTypes";
 import { createApi, fetchBaseQuery, retry } from "@reduxjs/toolkit/query/react";
 import { fetchAuthSession, getCurrentUser } from "aws-amplify/auth";
@@ -380,11 +381,14 @@ export const api = createApi({
       }),
       invalidatesTags: ["Applications"],
       async onQueryStarted(_, { queryFulfilled }) {
-        await withToast(queryFulfilled, {
-          success: "Application submitted successfully!",
-          error: "Failed to submit application."
-        });
-      }
+        try {
+          await queryFulfilled;
+          toast.success("Application submitted successfully!");
+        } catch (err: any) {
+          const serverMessage = err?.error?.data?.message;
+          toast.error(serverMessage || "Failed to submit application.");
+        }
+      },
     }),
 
     updateApplication: build.mutation<Application, { id: number } & Partial<Application>>({
@@ -402,10 +406,14 @@ export const api = createApi({
       }
     }),
 
-    resubmitApplication: build.mutation<Application, number>({
-      query: (id) => ({
+    resubmitApplication: build.mutation<
+      Application,
+      { id: number } & Partial<Application>
+    >({
+      query: ({ id, ...body }) => ({
         url: `applications/${id}/resubmit`,
         method: "PUT",
+        body,
       }),
       invalidatesTags: ["Applications"],
     }),
@@ -468,9 +476,15 @@ export const api = createApi({
       providesTags: ["AdminAnalytics"],
     }),
 
-    getAdminListings: build.query<any, { status?: string; page?: number }>({
-      query: ({ status = "all", page = 1 }) =>
-        `admin/listings?status=${status}&page=${page}&limit=20`,
+    getAdminListings: build.query<any, { status?: string; page?: number; search?: string }>({
+      query: ({ status = "all", page = 1, search }) => {
+        const params = new URLSearchParams();
+        params.set("status", status);
+        params.set("page", String(page));
+        params.set("limit", "20");
+        if (search) params.set("search", search);
+        return `admin/listings?${params.toString()}`;
+      },
       providesTags: ["AdminListings"],
     }),
 
@@ -524,6 +538,21 @@ export const api = createApi({
         await withToast(queryFulfilled, {
           success: "Listing suspended.",
           error: "Failed to suspend listing.",
+        });
+      },
+    }),
+
+    setListingVerified: build.mutation<Property, { id: number; verified: boolean }>({
+      query: ({ id, verified }) => ({
+        url: `admin/listings/${id}/verify`,
+        method: "PUT",
+        body: { verified },
+      }),
+      invalidatesTags: ["AdminListings", "Properties"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Verification updated.",
+          error: "Failed to update verification.",
         });
       },
     }),
@@ -842,6 +871,15 @@ export const api = createApi({
       },
     }),
 
+    startPropertyConversation: build.mutation<{ conversationId: number }, { propertyId: number }>({
+      query: (body) => ({
+        url: "messages/start",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Conversations"],
+    }),
+
     getUnreadCount: build.query<{ unreadCount: number }, void>({
       query: () => "messages/unread",
       providesTags: ["Messages"],
@@ -952,6 +990,14 @@ export const api = createApi({
       invalidatesTags: ["Leases"],
       async onQueryStarted(_, { queryFulfilled }) {
         await withToast(queryFulfilled, { success: "Lease accepted successfully!", error: "Failed to accept lease." });
+      },
+    }),
+
+    counterSignLease: build.mutation<any, number>({
+      query: (id) => ({ url: `leases/${id}/countersign`, method: "POST" }),
+      invalidatesTags: ["Leases"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, { success: "Lease co-signed and activated!", error: "Failed to co-sign lease." });
       },
     }),
 
@@ -1525,6 +1571,17 @@ export const api = createApi({
       providesTags: ["Payouts"],
     }),
 
+    getManagedPropertyPayments: build.query<any[], { status?: string; propertyId?: number }>({
+      query: ({ status, propertyId } = {}) => {
+        const params = new URLSearchParams();
+        if (status) params.set("status", status);
+        if (propertyId) params.set("propertyId", String(propertyId));
+        const qs = params.toString();
+        return `payments/managed${qs ? `?${qs}` : ""}`;
+      },
+      providesTags: ["Payments"],
+    }),
+
     configurePropertySplit: build.mutation<any, { propertyId: number; havynPercentage?: number; agentPercentage?: number }>({
       query: (body) => ({
         url: "payouts/splits",
@@ -1562,6 +1619,19 @@ export const api = createApi({
     getMoveInInvoice: build.query<any, number>({
       query: (leaseId) => `payouts/invoices/${leaseId}`,
       providesTags: ["Invoices"],
+    }),
+
+    payMoveInInvoice: build.mutation<{ authorization_url: string }, number>({
+      query: (id) => ({
+        url: `payouts/invoices/${id}/pay`,
+        method: "POST",
+      }),
+      invalidatesTags: ["Invoices"],
+    }),
+
+    verifyMoveInPayment: build.query<any, string>({
+      query: (reference) => `payouts/invoices/verify-movein?reference=${reference}`,
+      providesTags: ["Invoices", "Leases"],
     }),
 
     getEscrowHolds: build.query<any[], { status?: string }>({
@@ -1939,6 +2009,7 @@ export const {
   useApproveListingMutationMutation,
   useRejectListingMutationMutation,
   useSuspendListingMutationMutation,
+  useSetListingVerifiedMutation,
   useGetAdminUsersQuery,
   useGetAdminReportsQuery,
   useResolveReportMutationMutation,
@@ -1963,6 +2034,7 @@ export const {
   useGetConversationsQuery,
   useGetConversationMessagesQuery,
   useSendMessageMutation,
+  useStartPropertyConversationMutation,
   useGetUnreadCountQuery,
   // Notifications
   useGetNotificationsQuery,
@@ -1981,6 +2053,7 @@ export const {
   // Tenant Leases
   useGetTenantLeasesQuery,
   useAcceptLeaseMutation,
+  useCounterSignLeaseMutation,
   // Lease Renewal
   useRequestLeaseRenewalMutation,
   useProcessLeaseRenewalMutation,
@@ -2059,11 +2132,14 @@ export const {
   useGetMyPayoutAccountQuery,
   useGetEarningsSummaryQuery,
   useGetMyPayoutsQuery,
+  useGetManagedPropertyPaymentsQuery,
   useConfigurePropertySplitMutation,
   useGetPropertySplitQuery,
   useGenerateMoveInInvoiceMutation,
   useGetMyInvoicesQuery,
   useGetMoveInInvoiceQuery,
+  usePayMoveInInvoiceMutation,
+  useVerifyMoveInPaymentQuery,
   useGetEscrowHoldsQuery,
   useReleaseDepositMutation,
   useTriggerPayoutMutation,

@@ -5,11 +5,12 @@ import {
   useApproveListingMutationMutation,
   useRejectListingMutationMutation,
   useSuspendListingMutationMutation,
+  useSetListingVerifiedMutation,
 } from "@/state/api";
 import { formatNaira } from "@/lib/utils";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, XCircle, Ban, Eye, Building, Filter } from "lucide-react";
+import { CheckCircle, XCircle, Ban, Eye, Building, Filter, Search, ShieldCheck, ShieldOff } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -36,12 +37,24 @@ const tabs = [
 const AdminListings = () => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
 
-  const { data, isLoading } = useGetAdminListingsQuery({ status: statusFilter, page });
+  // Debounce search input
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  const { data, isLoading } = useGetAdminListingsQuery({ status: statusFilter, page, search });
 
   const [approveListing] = useApproveListingMutationMutation();
   const [rejectListing] = useRejectListingMutationMutation();
   const [suspendListing] = useSuspendListingMutationMutation();
+  const [setListingVerified] = useSetListingVerifiedMutation();
 
   const listings = data?.listings ?? [];
   const totalPages = data?.totalPages ?? 1;
@@ -51,6 +64,18 @@ const AdminListings = () => {
       <div>
         <h1 className="text-2xl font-bold text-foreground">Listing Management</h1>
         <p className="text-muted-foreground text-sm mt-1">Review, approve, and moderate property listings</p>
+      </div>
+
+      {/* Search */}
+      <div className="relative max-w-md">
+        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <input
+          type="text"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          placeholder="Search by property name, manager, or location"
+          className="w-full pl-9 pr-3 py-2 rounded-xl border border-border/50 bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+        />
       </div>
 
       {/* Filter Tabs */}
@@ -118,10 +143,18 @@ const AdminListings = () => {
                       <td className="px-6 py-4 text-sm text-muted-foreground">{listing.manager?.name}</td>
                       <td className="px-6 py-4 text-sm font-semibold text-foreground">{formatNaira(listing.pricePerMonth)}/mo</td>
                       <td className="px-3 sm:px-6 py-3 sm:py-4">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${cfg.bg} ${cfg.text}`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
-                          {listing.status === "PendingReview" ? "Pending" : listing.status}
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${cfg.bg} ${cfg.text}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
+                            {listing.status === "PendingReview" ? "Pending" : listing.status}
+                          </span>
+                          {listing.verifiedAt && (
+                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-400">
+                              <ShieldCheck className="w-3 h-3" />
+                              Verified
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-3 sm:px-6 py-3 sm:py-4">
                         <div className="flex gap-1 justify-end">
@@ -157,6 +190,18 @@ const AdminListings = () => {
                               <Ban className="w-4 h-4 text-orange-600" />
                             </Button>
                           )}
+                          <Button
+                            variant="ghost" size="sm"
+                            className="h-8 w-8 p-0 rounded-lg hover:bg-sky-50"
+                            title={listing.verifiedAt ? "Remove verification" : "Mark as verified"}
+                            onClick={() => setListingVerified({ id: listing.id, verified: !listing.verifiedAt })}
+                          >
+                            {listing.verifiedAt ? (
+                              <ShieldOff className="w-4 h-4 text-muted-foreground" />
+                            ) : (
+                              <ShieldCheck className="w-4 h-4 text-sky-600" />
+                            )}
+                          </Button>
                         </div>
                       </td>
                     </motion.tr>

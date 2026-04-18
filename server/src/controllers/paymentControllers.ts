@@ -6,14 +6,88 @@ import {
   verifyTransaction,
   validateWebhookSignature,
 } from "../lib/paystack";
-import { sendPaymentReceipt } from "../lib/email";
+import { sendPaymentReceipt, sendPaymentReceivedManagerNotification } from "../lib/email";
 import { calculateRentScore } from "../lib/rentScore";
 import { handleAppFeeSuccess, handleMoveInPaymentSuccess } from "../lib/paymentHandlers";
 import { tripleNotify } from "../lib/notifications";
+import { generateReceiptPdf } from "../lib/receiptPdfGenerator";
 
 // Generate a unique reference for each transaction
 function generateReference(): string {
   return `RNT-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
+}
+
+/**
+ * Notify the property manager or self-managing landlord when a payment is received.
+ * Resolves the correct recipient and sends tripleNotify + email.
+ */
+async function notifyPropertyOwnerPayment(
+  updatedPayment: any,
+  amount: number,
+  reference: string
+): Promise<void> {
+  const property = updatedPayment.lease.property;
+  const tenant = updatedPayment.lease.tenant;
+
+  // Resolve recipient: manager or self-managing landlord
+  let recipientId: string | null = null;
+  let recipientType: "manager" | "landlord" | null = null;
+  let recipientName: string | null = null;
+  let recipientEmail: string | null = null;
+
+  if (property.managerCognitoId) {
+    const manager = await prisma.manager.findUnique({
+      where: { cognitoId: property.managerCognitoId },
+      select: { cognitoId: true, name: true, email: true },
+    });
+    if (manager) {
+      recipientId = manager.cognitoId;
+      recipientType = "manager";
+      recipientName = manager.name;
+      recipientEmail = manager.email;
+    }
+  }
+
+  // If no manager found (or self-managing landlord), try landlord
+  if (!recipientId && property.landlordCognitoId) {
+    const landlord = await prisma.landlord.findUnique({
+      where: { cognitoId: property.landlordCognitoId },
+      select: { cognitoId: true, name: true, email: true },
+    });
+    if (landlord) {
+      recipientId = landlord.cognitoId;
+      recipientType = "landlord";
+      recipientName = landlord.name;
+      recipientEmail = landlord.email;
+    }
+  }
+
+  if (recipientId && recipientType) {
+    await tripleNotify({
+      userCognitoId: recipientId,
+      userType: recipientType,
+      type: "PaymentReceived",
+      title: "Rent Payment Received",
+      message: `${tenant.name} paid ₦${amount.toLocaleString()} for "${property.name}".`,
+      metadata: { paymentId: updatedPayment.id, amount, tenantName: tenant.name, propertyName: property.name },
+      socketEvent: "payment_received",
+      socketData: { paymentId: updatedPayment.id, amount, tenantName: tenant.name, propertyName: property.name },
+      emailFn: recipientEmail
+        ? () =>
+            sendPaymentReceivedManagerNotification({
+              managerEmail: recipientEmail!,
+              managerName: recipientName || "",
+              tenantName: tenant.name,
+              propertyName: property.name,
+              amount,
+              paymentDate: updatedPayment.paymentDate
+                ? new Date(updatedPayment.paymentDate).toLocaleDateString()
+                : new Date().toLocaleDateString(),
+              reference,
+            })
+        : undefined,
+    });
+  }
 }
 
 /**
@@ -150,6 +224,9 @@ export const verifyPaystackPayment = async (req: Request, res: Response): Promis
           }),
       });
 
+      // Notify property manager/landlord about received payment
+      await notifyPropertyOwnerPayment(updatedPayment, amountPaidNaira, reference);
+
       // Recalculate tenant RentScore after payment
       const tenantPayments = await prisma.payment.findMany({
         where: { lease: { tenantCognitoId: updatedPayment.lease.tenant.cognitoId } },
@@ -233,6 +310,9 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
               reference,
             }),
         });
+
+        // Notify property manager/landlord about received payment
+        await notifyPropertyOwnerPayment(updatedPayment, amountPaidNaira, reference);
       }
 
       // 2. Check MoveInInvoice references
@@ -373,6 +453,47 @@ export const updatePaymentStatus = async (req: Request, res: Response): Promise<
 };
 
 /**
+ * Get all tenant payments for properties managed by the current user.
+ * GET /payments/managed
+ */
+export const getManagedPropertyPayments = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const cognitoId = req.user!.id;
+    const { status, propertyId } = req.query;
+
+    const where: any = {
+      lease: {
+        property: { managerCognitoId: cognitoId },
+      },
+    };
+
+    if (status) {
+      where.paymentStatus = status as string;
+    }
+    if (propertyId) {
+      where.lease.propertyId = Number(propertyId);
+    }
+
+    const payments = await prisma.payment.findMany({
+      where,
+      include: {
+        lease: {
+          include: {
+            property: { select: { id: true, name: true } },
+            tenant: { select: { name: true, email: true, cognitoId: true } },
+          },
+        },
+      },
+      orderBy: { dueDate: "desc" },
+    });
+
+    res.json(payments);
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching managed payments: ${error.message}` });
+  }
+};
+
+/**
  * Get overdue payments.
  * GET /payments/overdue
  */
@@ -409,5 +530,60 @@ export const getOverduePayments = async (req: Request, res: Response): Promise<v
     res.json(overduePayments);
   } catch (error: any) {
     res.status(500).json({ message: `Error fetching overdue payments: ${error.message}` });
+  }
+};
+
+/**
+ * Download a payment receipt as PDF.
+ * GET /payments/:id/receipt/pdf
+ * Accessible by: tenant (own payment), manager (managed property), landlord (owned property)
+ */
+export const downloadPaymentReceipt = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const cognitoId = req.user?.id;
+
+    if (!cognitoId) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+
+    const payment = await prisma.payment.findUnique({
+      where: { id: Number(id) },
+      include: {
+        lease: {
+          include: {
+            property: {
+              include: { location: true },
+            },
+            tenant: true,
+          },
+        },
+      },
+    });
+
+    if (!payment) {
+      res.status(404).json({ message: "Payment not found" });
+      return;
+    }
+
+    // Authorization: tenant, manager, or landlord of the property
+    const isTenant = payment.lease.tenantCognitoId === cognitoId;
+    const isManager = payment.lease.property.managerCognitoId === cognitoId;
+    const isLandlord = payment.lease.property.landlordCognitoId === cognitoId;
+
+    if (!isTenant && !isManager && !isLandlord) {
+      res.status(403).json({ message: "You do not have access to this receipt" });
+      return;
+    }
+
+    const pdfBuffer = await generateReceiptPdf(payment as any);
+
+    const filename = `receipt-${payment.reference || payment.id}.pdf`;
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.send(pdfBuffer);
+  } catch (error: any) {
+    res.status(500).json({ message: `Error generating receipt PDF: ${error.message}` });
   }
 };

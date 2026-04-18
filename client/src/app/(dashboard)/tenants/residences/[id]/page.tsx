@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useGetAuthUserQuery, useGetLeasesQuery, useGetPaymentsQuery, useGetPropertyQuery } from "@/state/api";
 import { Lease, Payment, Property } from "@/types/prismaTypes";
 import { ArrowDownToLineIcon, Check, CreditCard, Download, Edit, FileText, Mail, MapPin, User } from "lucide-react";
-import { formatNaira, downloadWithAuth } from "@/lib/utils";
+import { formatNaira, downloadWithAuth, formatDateSafe } from "@/lib/utils";
 import { useParams } from "next/navigation";
 
 const PaymentMethod = () => {
@@ -112,7 +112,7 @@ const ResidenceCard = ({ property, currentLease }: { property: Property; current
                         <div className="text-muted-foreground mr-2">Start Date: </div>
 
                         <div className="font-semibold">
-                            {new Date(currentLease.startDate).toLocaleDateString()}
+                            {formatDateSafe(currentLease.startDate, "Not started")}
                         </div>
                     </div>
 
@@ -122,17 +122,17 @@ const ResidenceCard = ({ property, currentLease }: { property: Property; current
                         <div className="text-muted-foreground mr-2">End Date: </div>
 
                         <div className="font-semibold">
-                            {new Date(currentLease.endDate).toLocaleDateString()}
+                            {formatDateSafe(currentLease.endDate, "Not set")}
                         </div>
                     </div>
 
                     <div className="border-[0.5px] border-primary-300 h-4" />
-                    
+
                     <div className="xl:flex">
                         <div className="text-muted-foreground mr-2">Next Payment: </div>
 
                         <div className="font-semibold">
-                            {new Date(currentLease.endDate).toLocaleDateString()}
+                            {formatDateSafe(currentLease.endDate, "Not set")}
                         </div>
                     </div>
                 </div>

@@ -39,7 +39,7 @@ const AdminUsers = () => {
 
   const handleSearch = () => setSearchQuery(search);
 
-  const allUsers = [...(data?.tenants ?? []), ...(data?.managers ?? [])];
+  const allUsers = [...(data?.tenants ?? []), ...(data?.managers ?? []), ...(data?.landlords ?? [])];
   const pendingUsers = [
     ...(pendingData?.tenants ?? []),
     ...(pendingData?.managers ?? []),
@@ -147,6 +147,7 @@ const AdminUsers = () => {
                 { key: "", label: "All Users" },
                 { key: "tenant", label: "Tenants" },
                 { key: "manager", label: "Managers" },
+                { key: "landlord", label: "Landlords" },
               ].map((tab) => (
                 <button
                   key={tab.key}
@@ -205,12 +206,17 @@ const AdminUsers = () => {
                           <div className="flex items-center gap-3">
                             <Avatar className="h-9 w-9">
                               <AvatarFallback className={`text-xs font-semibold ${
-                                user.userType === "tenant" ? "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300" : "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300"
+                                user.userType === "tenant" ? "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300" : user.userType === "landlord" ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" : "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300"
                               }`}>
                                 {user.name?.charAt(0)?.toUpperCase()}
                               </AvatarFallback>
                             </Avatar>
-                            <p className="font-medium text-foreground">{user.name}</p>
+                            <div>
+                              <p className="font-medium text-foreground">{user.name}</p>
+                              {user.userType === "landlord" && user.propertyCount !== undefined && (
+                                <p className="text-[10px] text-muted-foreground mt-0.5">{user.propertyCount} {user.propertyCount === 1 ? "property" : "properties"}</p>
+                              )}
+                            </div>
                           </div>
                         </td>
                         <td className="px-6 py-4">
@@ -221,9 +227,11 @@ const AdminUsers = () => {
                           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${
                             user.userType === "tenant"
                               ? "bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
+                              : user.userType === "landlord"
+                              ? "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
                               : "bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300"
                           }`}>
-                            {user.userType === "tenant" ? "Tenant" : "Manager"}
+                            {user.userType === "tenant" ? "Tenant" : user.userType === "landlord" ? "Landlord" : "Manager"}
                           </span>
                         </td>
                         <td className="px-6 py-4">

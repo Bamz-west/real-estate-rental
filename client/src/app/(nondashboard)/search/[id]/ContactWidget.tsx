@@ -1,14 +1,15 @@
 import { Button } from '@/components/ui/button';
-import { useGetAuthUserQuery, useGetPropertyQuery, useSendMessageMutation } from '@/state/api';
+import { useGetAuthUserQuery, useGetPropertyQuery, useStartPropertyConversationMutation } from '@/state/api';
 import { Building2, MessageCircle, Clock, CheckCircle } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import Image from 'next/image';
+import { toast } from 'sonner';
 
 const ContactWidget = ({ onOpenModal}: ContactWidgetProps) => {
     const { data: authUser } = useGetAuthUserQuery();
     const { id } = useParams();
     const { data: property } = useGetPropertyQuery(Number(id));
-    const [sendMessage] = useSendMessageMutation();
+    const [startConversation, { isLoading: isStarting }] = useStartPropertyConversationMutation();
     const router = useRouter();
 
     const isTenant = authUser?.userRole === "tenant";
@@ -23,13 +24,17 @@ const ContactWidget = ({ onOpenModal}: ContactWidgetProps) => {
         }
     };
 
-    const handleMessageClick = () => {
+    const handleMessageClick = async () => {
         if (!authUser) {
             router.push("/signin");
             return;
         }
-        // Navigate to messages with this manager's conversation
-        router.push(`/messages?to=${property?.manager?.cognitoId}&propertyId=${id}`);
+        try {
+            const result = await startConversation({ propertyId: Number(id) }).unwrap();
+            router.push(`/messages?conversation=${result.conversationId}`);
+        } catch (err: any) {
+            toast.error(err?.data?.message || "Could not start conversation");
+        }
     };
 
     const agencyName = property?.manager?.agencyName;
@@ -96,9 +101,10 @@ const ContactWidget = ({ onOpenModal}: ContactWidgetProps) => {
                     variant="outline"
                     className="w-full rounded-xl h-11 border-border"
                     onClick={handleMessageClick}
+                    disabled={isStarting}
                 >
                     <MessageCircle className="w-4 h-4 mr-2" />
-                    {authUser ? "Message Agent" : "Sign In to Message"}
+                    {authUser ? (isStarting ? "Opening…" : "Message Agent") : "Sign In to Message"}
                 </Button>
             </div>
 

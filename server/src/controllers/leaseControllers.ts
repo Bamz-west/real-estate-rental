@@ -17,8 +17,8 @@ export const getLeases = async (req: Request, res: Response): Promise<void> => {
                 property: { managerCognitoId: cognitoId }
             } : undefined,
             include: {
-                tenant: true,
-                property: true
+                tenant: { select: { cognitoId: true, name: true, email: true, phoneNumber: true } },
+                property: { include: { location: true } },
             },
             orderBy: { endDate: "desc" },
         });

@@ -88,6 +88,14 @@ enum EmploymentStatus {
   Retired
 }
 
+enum MaritalStatus {
+  Single
+  Married
+  Divorced
+  Widowed
+  Other
+}
+
 enum LeaseTerm {
   Monthly
   SixMonths
@@ -471,6 +479,7 @@ model Application {
   // Enhanced fields
   employmentStatus  EmploymentStatus?
   employerName      String?
+  maritalStatus     MaritalStatus?
   monthlyIncome     String?           // Bracket e.g. "200000-500000"
   moveInDate        DateTime?
   numberOfOccupants Int?
@@ -516,6 +525,7 @@ model Lease {
   managerSignedByName String?
   tenantSignatureUrl  String?
   managerSignatureUrl String?
+  lawyerStampUrl      String?    // Override: per-lease lawyer stamp (falls back to platform default)
 
   property       Property        @relation(fields: [propertyId], references: [id])
   tenant         Tenant          @relation(fields: [tenantCognitoId], references: [cognitoId])
@@ -1092,4 +1102,13 @@ model FaqArticle {
 
   @@index([category])
   @@index([isPublished])
+}
+
+// ─── PLATFORM SETTINGS ───────────────────────────────────────
+
+model PlatformSetting {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
 }

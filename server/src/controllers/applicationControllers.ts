@@ -100,6 +100,7 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
             employmentStatus,
             employerName,
             monthlyIncome,
+            maritalStatus,
             moveInDate,
             numberOfOccupants,
             hasPets,
@@ -211,6 +212,7 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
                 employmentStatus,
                 employerName,
                 monthlyIncome,
+                maritalStatus,
                 moveInDate: moveInDate ? new Date(moveInDate) : undefined,
                 numberOfOccupants,
                 hasPets,
@@ -255,23 +257,43 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
                 }),
         });
 
-        // Triple-notify manager: new application received
+        // Triple-notify property owner (manager or self-managing landlord): new application
+        let ownerCognitoId = property.managerCognitoId;
+        let ownerType: "manager" | "landlord" = "manager";
+        let ownerEmail: string | null = property.manager?.email || null;
+        let ownerName: string | null = property.manager?.name || null;
+
+        if (!property.manager && property.landlordCognitoId) {
+            const landlord = await prisma.landlord.findUnique({
+                where: { cognitoId: property.landlordCognitoId },
+                select: { cognitoId: true, name: true, email: true },
+            });
+            if (landlord) {
+                ownerCognitoId = landlord.cognitoId;
+                ownerType = "landlord";
+                ownerEmail = landlord.email;
+                ownerName = landlord.name;
+            }
+        }
+
         await tripleNotify({
-            userCognitoId: property.managerCognitoId,
-            userType: "manager",
+            userCognitoId: ownerCognitoId,
+            userType: ownerType,
             type: "ApplicationUpdate",
             title: "New Application",
             message: `${name} submitted an application for "${property.name}".`,
             metadata: { applicationId: newApplication.id, tenantName: name, propertyName: property.name },
             socketEvent: "new_application",
             socketData: { applicationId: newApplication.id, tenantName: name, propertyName: property.name },
-            emailFn: () =>
-                sendNewApplicationNotification({
-                    managerEmail: property.manager.email,
-                    managerName: property.manager.name,
-                    tenantName: name,
-                    propertyName: property.name,
-                }),
+            emailFn: ownerEmail
+                ? () =>
+                    sendNewApplicationNotification({
+                        managerEmail: ownerEmail!,
+                        managerName: ownerName || "",
+                        tenantName: name,
+                        propertyName: property.name,
+                    })
+                : undefined,
         });
 
         res.status(201).json(newApplication);
@@ -285,7 +307,7 @@ export const updateApplication = async (req: Request, res: Response): Promise<vo
         const { id } = req.params;
         const {
             name, email, phoneNumber, message,
-            employmentStatus, employerName, monthlyIncome,
+            employmentStatus, employerName, monthlyIncome, maritalStatus,
             moveInDate, numberOfOccupants, hasPets, petDetails,
             currentAddress, preferredLeaseTerm,
         } = req.body;
@@ -314,7 +336,7 @@ export const updateApplication = async (req: Request, res: Response): Promise<vo
             where: { id: Number(id) },
             data: {
                 name, email, phoneNumber, message,
-                employmentStatus, employerName, monthlyIncome,
+                employmentStatus, employerName, monthlyIncome, maritalStatus,
                 moveInDate: moveInDate ? new Date(moveInDate) : undefined,
                 numberOfOccupants, hasPets, petDetails,
                 currentAddress, preferredLeaseTerm,
@@ -361,7 +383,7 @@ export const resubmitApplication = async (req: Request, res: Response): Promise<
         const { id } = req.params;
         const {
             name, email, phoneNumber, message,
-            employmentStatus, employerName, monthlyIncome,
+            employmentStatus, employerName, monthlyIncome, maritalStatus,
             moveInDate, numberOfOccupants, hasPets, petDetails,
             currentAddress, preferredLeaseTerm, unitsRequested,
         } = req.body;
@@ -394,7 +416,7 @@ export const resubmitApplication = async (req: Request, res: Response): Promise<
                 viewedAt: null,
                 resubmissionCount: { increment: 1 },
                 name, email, phoneNumber, message,
-                employmentStatus, employerName, monthlyIncome,
+                employmentStatus, employerName, monthlyIncome, maritalStatus,
                 moveInDate: moveInDate ? new Date(moveInDate) : undefined,
                 numberOfOccupants, hasPets, petDetails,
                 currentAddress, preferredLeaseTerm,

@@ -227,6 +227,24 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
     }
     if (payments.length > 0) {
       await tx.payment.createMany({ data: payments });
+
+      // Mark the first payment as Paid since rent was included in the move-in invoice
+      if (invoice.rentAmount > 0) {
+        const firstPayment = await tx.payment.findFirst({
+          where: { leaseId: newLease.id },
+          orderBy: { dueDate: "asc" },
+        });
+        if (firstPayment) {
+          await tx.payment.update({
+            where: { id: firstPayment.id },
+            data: {
+              amountPaid: firstPayment.amountDue,
+              paymentStatus: "Paid",
+              paymentDate: new Date(),
+            },
+          });
+        }
+      }
     }
 
     // Connect tenant to property

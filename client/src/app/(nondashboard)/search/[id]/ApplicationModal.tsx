@@ -10,19 +10,24 @@ import {
 } from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
 import { ApplicationFormData, applicationSchema } from "@/lib/schemas";
-import { useCreateApplicationMutation, useGetAuthUserQuery, useGetPropertyQuery } from "@/state/api";
+import {
+  useCreateApplicationMutation,
+  useGetAuthUserQuery,
+  useGetPropertyQuery,
+  useResubmitApplicationMutation,
+} from "@/state/api";
+import { toast } from "sonner";
 import { zodResolver } from "@hookform/resolvers/zod/dist/zod.js";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { ArrowLeft, ArrowRight, Check, User, Briefcase, Home, MessageSquare, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, User, Briefcase, Home, ShieldAlert } from "lucide-react";
 import { DatePicker } from "@/components/DatePicker";
 import Link from "next/link";
 
 const STEPS = [
   { id: 1, title: "Personal Info", icon: User },
   { id: 2, title: "Employment", icon: Briefcase },
-  { id: 3, title: "Move-in Details", icon: Home },
-  { id: 4, title: "Additional Info", icon: MessageSquare },
+  { id: 3, title: "Move-in & Submit", icon: Home },
 ];
 
 const INCOME_RANGES = [
@@ -39,8 +44,13 @@ const ApplicationModal = ({
   isOpen,
   onClose,
   propertyId,
+  existingApplication,
+  mode = "create",
 }: ApplicationModalProps) => {
-  const [createApplication] = useCreateApplicationMutation();
+  const [createApplication, { isLoading: isCreating }] = useCreateApplicationMutation();
+  const [resubmitApplication, { isLoading: isResubmitting }] = useResubmitApplicationMutation();
+  const isSubmitting = isCreating || isResubmitting;
+  const isResubmitMode = mode === "resubmit" && !!existingApplication;
   const { data: authUser } = useGetAuthUserQuery();
   const { data: property } = useGetPropertyQuery(propertyId);
   const [step, setStep] = useState(1);
@@ -56,6 +66,7 @@ const ApplicationModal = ({
       employmentStatus: undefined,
       employerName: "",
       monthlyIncome: "",
+      maritalStatus: undefined,
       moveInDate: "",
       numberOfOccupants: 1,
       unitsRequested: 1,
@@ -66,16 +77,40 @@ const ApplicationModal = ({
     },
   });
 
-  // Auto-populate from user profile when modal opens
+  // Prefill the form: in resubmit mode use the prior application; otherwise pull from user profile
   useEffect(() => {
-    if (isOpen && authUser?.userInfo) {
+    if (!isOpen) return;
+    if (isResubmitMode && existingApplication) {
+      const a = existingApplication as any;
+      form.reset({
+        name: a.name || "",
+        email: a.email || "",
+        phoneNumber: a.phoneNumber || "",
+        currentAddress: a.currentAddress || "",
+        employmentStatus: a.employmentStatus || undefined,
+        employerName: a.employerName || "",
+        monthlyIncome: a.monthlyIncome || "",
+        maritalStatus: a.maritalStatus || undefined,
+        moveInDate: a.moveInDate
+          ? new Date(a.moveInDate).toISOString().slice(0, 10)
+          : "",
+        numberOfOccupants: a.numberOfOccupants ?? 1,
+        unitsRequested: a.unitsRequested ?? 1,
+        hasPets: a.hasPets ?? false,
+        petDetails: a.petDetails || "",
+        preferredLeaseTerm: a.preferredLeaseTerm || undefined,
+        message: a.message || "",
+      });
+      return;
+    }
+    if (authUser?.userInfo) {
       const info = authUser.userInfo as any;
       form.setValue("name", info.name || "");
       form.setValue("email", info.email || "");
       form.setValue("phoneNumber", info.phoneNumber || "");
       form.setValue("currentAddress", info.currentAddress || "");
     }
-  }, [isOpen, authUser, form]);
+  }, [isOpen, authUser, form, isResubmitMode, existingApplication]);
 
   const watchEmploymentStatus = form.watch("employmentStatus");
   const watchHasPets = form.watch("hasPets");
@@ -83,41 +118,51 @@ const ApplicationModal = ({
   // Validate current step fields before advancing
   const validateStep = async (): Promise<boolean> => {
     const fieldsPerStep: Record<number, (keyof ApplicationFormData)[]> = {
-      1: ["name", "email", "phoneNumber", "currentAddress"],
+      1: ["name", "email", "phoneNumber", "currentAddress", "maritalStatus"],
       2: ["employmentStatus", "monthlyIncome"],
       3: ["moveInDate", "numberOfOccupants", "hasPets", "preferredLeaseTerm"],
-      4: [],
     };
     const fields = fieldsPerStep[step];
-    if (fields.length === 0) return true;
+    if (!fields || fields.length === 0) return true;
     const result = await form.trigger(fields);
     return result;
   };
 
   const handleNext = async () => {
     const valid = await validateStep();
-    if (valid) setStep((s) => Math.min(s + 1, 4));
+    if (valid) setStep((s) => Math.min(s + 1, 3));
   };
 
   const handleBack = () => setStep((s) => Math.max(s - 1, 1));
 
   const onSubmit = async (data: ApplicationFormData) => {
-    if (step !== 4) return; // Guard: only allow submission from final step
     if (!authUser || authUser.userRole !== "tenant") {
       console.error("Only tenants can submit applications.");
       return;
     }
 
-    await createApplication({
-      ...data,
-      applicationDate: new Date().toISOString(),
-      status: "Pending",
-      propertyId,
-      tenantCognitoId: authUser.cognitoInfo.userId,
-    } as any);
-    form.reset();
-    setStep(1);
-    onClose();
+    try {
+      if (isResubmitMode && existingApplication) {
+        await resubmitApplication({
+          id: existingApplication.id,
+          ...(data as any),
+        }).unwrap();
+        toast.success("Application updated and resubmitted!");
+      } else {
+        await createApplication({
+          ...data,
+          applicationDate: new Date().toISOString(),
+          status: "Pending",
+          propertyId,
+          tenantCognitoId: authUser.cognitoInfo.userId,
+        } as any).unwrap();
+      }
+      form.reset();
+      setStep(1);
+      onClose();
+    } catch (err: any) {
+      toast.error(err?.data?.message || "Failed to submit application");
+    }
   };
 
   const handleClose = () => {
@@ -133,7 +178,7 @@ const ApplicationModal = ({
       <DialogContent className="bg-card max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold text-foreground">
-            Rental Application
+            {isResubmitMode ? "Edit & Resubmit Application" : "Rental Application"}
           </DialogTitle>
         </DialogHeader>
 
@@ -198,9 +243,15 @@ const ApplicationModal = ({
 
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={(e) => {
+              if (step !== 3) {
+                e.preventDefault();
+                return;
+              }
+              form.handleSubmit(onSubmit)(e);
+            }}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && step !== 4) {
+              if (e.key === "Enter" && step !== 3) {
                 e.preventDefault();
               }
             }}
@@ -235,6 +286,19 @@ const ApplicationModal = ({
                   label="Current Address"
                   type="text"
                   placeholder="Where do you currently live?"
+                />
+                <CustomFormField
+                  name="maritalStatus"
+                  label="Marital Status"
+                  type="select"
+                  options={[
+                    { value: "Single", label: "Single" },
+                    { value: "Married", label: "Married" },
+                    { value: "Divorced", label: "Divorced" },
+                    { value: "Widowed", label: "Widowed" },
+                    { value: "Other", label: "Other" },
+                  ]}
+                  placeholder="Select your marital status"
                 />
               </div>
             )}
@@ -285,7 +349,7 @@ const ApplicationModal = ({
               </div>
             )}
 
-            {/* Step 3: Move-in Details */}
+            {/* Step 3: Move-in Details + Additional Info + Summary */}
             {step === 3 && (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
@@ -323,14 +387,12 @@ const ApplicationModal = ({
                   placeholder="How many people will live here?"
                 />
                 {isMultiUnit && (
-                  <div>
-                    <CustomFormField
-                      name="unitsRequested"
-                      label={`Units Requested (${(property as any)?.availableUnits ?? property?.totalUnits} available)`}
-                      type="number"
-                      placeholder="How many units do you need?"
-                    />
-                  </div>
+                  <CustomFormField
+                    name="unitsRequested"
+                    label={`Units Requested (${(property as any)?.availableUnits ?? property?.totalUnits} available)`}
+                    type="number"
+                    placeholder="How many units do you need?"
+                  />
                 )}
                 <CustomFormField
                   name="preferredLeaseTerm"
@@ -366,15 +428,8 @@ const ApplicationModal = ({
                     placeholder="Type, breed, and number of pets"
                   />
                 )}
-              </div>
-            )}
 
-            {/* Step 4: Additional Info */}
-            {step === 4 && (
-              <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Anything else the agent should know? This is optional.
-                </p>
+                {/* Additional Info */}
                 <CustomFormField
                   name="message"
                   label="Message to Agent (Optional)"
@@ -439,7 +494,7 @@ const ApplicationModal = ({
                 <div />
               )}
 
-              {step < 4 ? (
+              {step < 3 ? (
                 <Button
                   type="button"
                   onClick={handleNext}
@@ -451,9 +506,14 @@ const ApplicationModal = ({
               ) : (
                 <Button
                   type="submit"
+                  disabled={isSubmitting}
                   className="bg-primary-700 text-white rounded-xl"
                 >
-                  Submit Application
+                  {isSubmitting
+                    ? "Submitting..."
+                    : isResubmitMode
+                    ? "Resubmit Application"
+                    : "Submit Application"}
                 </Button>
               )}
             </div>

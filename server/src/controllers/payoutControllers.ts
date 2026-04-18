@@ -417,6 +417,11 @@ export const getMyInvoices = async (
             property: { select: { name: true } },
           },
         },
+        application: {
+          include: {
+            property: { select: { id: true, name: true } },
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
     });

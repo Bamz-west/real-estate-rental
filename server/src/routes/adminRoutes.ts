@@ -1,5 +1,6 @@
 import express from "express";
 import { authMiddleware } from "../middleware/authMiddleware";
+import multer from "multer";
 import {
   getAdmin,
   getPendingListings,
@@ -7,6 +8,7 @@ import {
   approveListing,
   rejectListing,
   suspendListing,
+  setListingVerified,
   getAllUsers,
   getUserDetail,
   getReports,
@@ -17,7 +19,12 @@ import {
   getPendingVerifications,
   getFlaggedListings,
   batchVerifyUsers,
+  uploadLawyerStamp,
+  getLawyerStamp,
+  getPlatformSettings,
 } from "../controllers/adminControllers";
+
+const imageUpload = multer({ storage: multer.memoryStorage() });
 import {
   getAllTickets,
   assignTicket,
@@ -50,6 +57,7 @@ router.get("/listings/pending", getPendingListings);
 router.put("/listings/:id/approve", approveListing);
 router.put("/listings/:id/reject", rejectListing);
 router.put("/listings/:id/suspend", suspendListing);
+router.put("/listings/:id/verify", setListingVerified);
 
 // User management
 router.get("/users", getAllUsers);
@@ -89,5 +97,10 @@ router.delete("/support/canned-responses/:id", deleteCannedResponse);
 router.post("/support/faq", createFaqArticle);
 router.put("/support/faq/:id", updateFaqArticle);
 router.delete("/support/faq/:id", deleteFaqArticle);
+
+// Platform Settings
+router.get("/settings", getPlatformSettings);
+router.get("/settings/lawyer-stamp", getLawyerStamp);
+router.post("/settings/lawyer-stamp", imageUpload.single("stamp"), uploadLawyerStamp);
 
 export default router;

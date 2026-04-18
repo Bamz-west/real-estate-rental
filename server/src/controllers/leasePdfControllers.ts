@@ -30,23 +30,37 @@ export const downloadLeasePdf = async (req: Request, res: Response): Promise<voi
       return;
     }
 
-    // Only the tenant or the property manager can download
+    // Allow tenant, manager, or landlord of the property to download
     const isTenant = lease.tenantCognitoId === cognitoId;
-    const isManager = lease.property.manager?.cognitoId === cognitoId;
+    const isManager = lease.property.managerCognitoId === cognitoId;
+    const isLandlord = lease.property.landlordCognitoId === cognitoId;
 
-    if (!isTenant && !isManager) {
+    if (!isTenant && !isManager && !isLandlord) {
       res.status(403).json({ message: "You do not have access to this lease" });
       return;
     }
 
-    if (!lease.property.manager) {
-      res.status(500).json({ message: "Property manager not found" });
-      return;
+    // Resolve the signer info for the PDF — manager record if exists, else landlord
+    let signerInfo: { name: string; email: string; phoneNumber: string; agencyName?: string | null };
+
+    if (lease.property.manager) {
+      signerInfo = lease.property.manager;
+    } else if (lease.property.landlordCognitoId) {
+      const landlord = await prisma.landlord.findUnique({
+        where: { cognitoId: lease.property.landlordCognitoId },
+      });
+      if (landlord) {
+        signerInfo = { name: landlord.name, email: landlord.email, phoneNumber: landlord.phoneNumber, agencyName: null };
+      } else {
+        signerInfo = { name: "Property Owner", email: "", phoneNumber: "", agencyName: null };
+      }
+    } else {
+      signerInfo = { name: "Property Owner", email: "", phoneNumber: "", agencyName: null };
     }
 
     const pdfBuffer = await generateLeasePdf(
       lease as any,
-      lease.property.manager
+      signerInfo as any
     );
 
     res.setHeader("Content-Type", "application/pdf");
