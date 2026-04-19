@@ -38,6 +38,7 @@ import landlordRoutes from "./routes/landlordRoutes";
 import payoutRoutes from "./routes/payoutRoutes";
 import supportRoutes from "./routes/supportRoutes";
 import landlordSubscriptionRoutes from "./routes/landlordSubscriptionRoutes";
+import accountRoutes from "./routes/accountRoutes";
 
 // CONFIGURATIONS
 dotenv.config();
@@ -155,6 +156,7 @@ app.use("/refunds", refundRoutes);
 app.use("/landlords", authMiddleware(["landlord"]), landlordRoutes);
 app.use("/payouts", payoutRoutes);
 app.use("/support", supportRoutes);
+app.use("/account", accountRoutes);
 
 // SERVER
 const port = Number(process.env.PORT) || 3002;

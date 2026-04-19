@@ -363,6 +363,9 @@ model Manager {
   smileResultText       String?
   smileConfidence       Float?
   signatureUrl          String?
+  deletedAt             DateTime?
+  deletionReason        String?
+  deletionScheduledAt   DateTime?
   createdAt             DateTime @default(now())
 
   managedProperties Property[]
@@ -392,6 +395,9 @@ model Tenant {
   smileResultText       String?
   smileConfidence       Float?
   signatureUrl          String?
+  deletedAt             DateTime?
+  deletionReason        String?
+  deletionScheduledAt   DateTime?
   createdAt             DateTime @default(now())
 
   properties          Property[]           @relation("TenantProperties")
@@ -427,6 +433,9 @@ model Landlord {
   smileResultText       String?
   smileConfidence       Float?
   signatureUrl          String?
+  deletedAt             DateTime?
+  deletionReason        String?
+  deletionScheduledAt   DateTime?
   createdAt             DateTime @default(now())
 
   properties              Property[]
@@ -894,6 +903,7 @@ enum PayoutStatus {
   Sent
   Completed
   Failed
+  Reversed
 }
 
 enum EscrowType {
@@ -947,19 +957,25 @@ model Payout {
   id                  Int          @id @default(autoincrement())
   paymentId           Int?
   bookingId           Int?
+  moveInInvoiceId     Int?
   recipientCognitoId  String
   recipientType       String       // "havyn" | "agent" | "landlord"
   amount              Float
   feeType             String       // "rent" | "agency" | "legal" | "service" | "cleaning"
   paystackTransferRef String?      @unique
   status              PayoutStatus @default(Pending)
+  retryCount          Int          @default(0)
+  failureReason       String?
+  lastAttemptAt       DateTime?
   createdAt           DateTime     @default(now())
 
-  payment Payment? @relation(fields: [paymentId], references: [id])
-  booking Booking? @relation(fields: [bookingId], references: [id])
+  payment       Payment?       @relation(fields: [paymentId], references: [id])
+  booking       Booking?       @relation(fields: [bookingId], references: [id])
+  moveInInvoice MoveInInvoice? @relation(fields: [moveInInvoiceId], references: [id])
 
   @@index([recipientCognitoId])
   @@index([status])
+  @@index([moveInInvoiceId])
 }
 
 model EscrowHold {
@@ -1001,6 +1017,7 @@ model MoveInInvoice {
 
   lease       Lease?       @relation(fields: [leaseId], references: [id])
   application Application? @relation(fields: [applicationId], references: [id])
+  payouts     Payout[]
 
   @@index([tenantCognitoId])
   @@index([applicationId])
@@ -1111,4 +1128,24 @@ model PlatformSetting {
   key       String   @unique
   value     String
   updatedAt DateTime @updatedAt
+}
+
+// ─── ACCOUNT DELETION ───────────────────────────────────────
+
+model AccountDeletion {
+  id            Int      @id @default(autoincrement())
+  cognitoId     String
+  userType      String   // "tenant" | "manager" | "landlord"
+  status        String   @default("Scheduled") // "Scheduled" | "Anonymized" | "Cancelled"
+  requestedBy   String   // cognitoId of requester (self or admin)
+  reason        String?
+  scheduledFor  DateTime
+  anonymizedAt  DateTime?
+  cancelledAt   DateTime?
+  metadata      Json?
+  createdAt     DateTime @default(now())
+
+  @@index([cognitoId])
+  @@index([status])
+  @@index([scheduledFor])
 }

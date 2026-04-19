@@ -11,6 +11,7 @@ import { calculateRentScore } from "../lib/rentScore";
 import { handleAppFeeSuccess, handleMoveInPaymentSuccess } from "../lib/paymentHandlers";
 import { tripleNotify } from "../lib/notifications";
 import { generateReceiptPdf } from "../lib/receiptPdfGenerator";
+import { createPayoutsForRentPayment } from "../lib/payoutService";
 
 // Generate a unique reference for each transaction
 function generateReference(): string {
@@ -237,6 +238,12 @@ export const verifyPaystackPayment = async (req: Request, res: Response): Promis
         data: { rentScore: newScore },
       });
 
+      if (updatedPayment.paymentStatus === "Paid") {
+        await createPayoutsForRentPayment(updatedPayment.id).catch((err) =>
+          console.error("[PAYOUT] Error creating payouts:", err.message)
+        );
+      }
+
       res.json({ status: "success", message: "Payment verified successfully" });
     } else {
       res.json({ status: verification.data.status, message: "Payment was not successful" });
@@ -313,6 +320,12 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
 
         // Notify property manager/landlord about received payment
         await notifyPropertyOwnerPayment(updatedPayment, amountPaidNaira, reference);
+
+        if (updatedPayment.paymentStatus === "Paid") {
+          await createPayoutsForRentPayment(updatedPayment.id).catch((err) =>
+            console.error("[PAYOUT] Webhook payout creation error:", err.message)
+          );
+        }
       }
 
       // 2. Check MoveInInvoice references
@@ -337,6 +350,37 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
             console.error("Webhook app fee handler error:", err.message)
           );
         }
+      }
+    }
+
+    // Handle transfer events (payout status updates)
+    if (event.event === "transfer.success") {
+      const ref = event.data.reference;
+      if (ref) {
+        await prisma.payout.updateMany({
+          where: { paystackTransferRef: ref },
+          data: { status: "Completed" },
+        });
+      }
+    }
+
+    if (event.event === "transfer.failed") {
+      const ref = event.data.reference;
+      if (ref) {
+        await prisma.payout.updateMany({
+          where: { paystackTransferRef: ref },
+          data: { status: "Failed", failureReason: event.data.reason || "Transfer failed" },
+        });
+      }
+    }
+
+    if (event.event === "transfer.reversed") {
+      const ref = event.data.reference;
+      if (ref) {
+        await prisma.payout.updateMany({
+          where: { paystackTransferRef: ref },
+          data: { status: "Reversed", failureReason: "Transfer reversed" },
+        });
       }
     }
 

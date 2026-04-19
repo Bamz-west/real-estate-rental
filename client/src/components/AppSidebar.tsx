@@ -19,6 +19,7 @@ const AppSidebar = ({ userType }: AppSidebarProps) => {
             { icon: Users, label: "Users", href: "/admin/users" },
             { icon: CreditCard, label: "Subscriptions", href: "/admin/subscriptions" },
             { icon: ShieldAlert, label: "Fraud Detection", href: "/admin/fraud" },
+            { icon: Wallet, label: "Finance", href: "/admin/finance" },
             { icon: RotateCcw, label: "Refunds", href: "/admin/refunds" },
             { icon: AlertTriangle, label: "Reports", href: "/admin/reports" },
             { icon: Headset, label: "Support", href: "/admin/support" },

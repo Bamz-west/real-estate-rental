@@ -13,6 +13,10 @@ import {
 import crypto from "crypto";
 import { handleMoveInPaymentSuccess } from "../lib/paymentHandlers";
 import { tripleNotify } from "../lib/notifications";
+import {
+  triggerPayoutTransfer,
+  retryFailedPayout,
+} from "../lib/payoutService";
 import { LANDLORD_SUBSCRIPTION_TIERS } from "../lib/landlordSubscriptionTiers";
 
 // ─── List Nigerian Banks ────────────────────────────────────
@@ -798,5 +802,179 @@ export const getEarningsSummary = async (
     res
       .status(500)
       .json({ message: `Error fetching earnings: ${error.message}` });
+  }
+};
+
+// ─── Admin: Get All Payouts ────────────────────────────────
+export const getAllPayouts = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { status, recipientType, feeType, page = "1", limit = "25", dateFrom, dateTo } = req.query;
+
+    const where: any = {};
+    if (status) where.status = status as string;
+    if (recipientType) where.recipientType = recipientType as string;
+    if (feeType) where.feeType = feeType as string;
+    if (dateFrom || dateTo) {
+      where.createdAt = {};
+      if (dateFrom) where.createdAt.gte = new Date(dateFrom as string);
+      if (dateTo) where.createdAt.lte = new Date(dateTo as string);
+    }
+
+    const pageNum = Math.max(1, parseInt(page as string, 10));
+    const limitNum = Math.min(100, parseInt(limit as string, 10));
+
+    const [payouts, total] = await Promise.all([
+      prisma.payout.findMany({
+        where,
+        include: {
+          payment: {
+            include: {
+              lease: {
+                include: {
+                  property: { select: { id: true, name: true } },
+                  tenant: { select: { name: true, email: true, cognitoId: true } },
+                },
+              },
+            },
+          },
+          moveInInvoice: {
+            include: {
+              application: {
+                include: {
+                  property: { select: { id: true, name: true } },
+                  tenant: { select: { name: true, email: true, cognitoId: true } },
+                },
+              },
+            },
+          },
+          booking: {
+            include: {
+              property: { select: { id: true, name: true } },
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        skip: (pageNum - 1) * limitNum,
+        take: limitNum,
+      }),
+      prisma.payout.count({ where }),
+    ]);
+
+    // Summary stats
+    const summary = await prisma.payout.groupBy({
+      by: ["status"],
+      _sum: { amount: true },
+      _count: true,
+    });
+
+    res.json({
+      payouts,
+      total,
+      page: pageNum,
+      totalPages: Math.ceil(total / limitNum),
+      summary: summary.map((s) => ({
+        status: s.status,
+        count: s._count,
+        amount: s._sum.amount || 0,
+      })),
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching all payouts: ${error.message}` });
+  }
+};
+
+// ─── Admin: Retry Failed Payout ────────────────────────────
+export const retryPayoutEndpoint = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const result = await retryFailedPayout(Number(id));
+
+    if (!result.success) {
+      res.status(400).json({ message: result.error });
+      return;
+    }
+
+    res.json({ message: "Payout retry initiated", reference: result.reference });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error retrying payout: ${error.message}` });
+  }
+};
+
+// ─── Admin: Bulk Trigger Pending Payouts ───────────────────
+export const bulkTriggerPayouts = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { payoutIds } = req.body;
+
+    let ids: number[];
+    if (payoutIds && Array.isArray(payoutIds)) {
+      ids = payoutIds.map(Number);
+    } else {
+      const pending = await prisma.payout.findMany({
+        where: { status: "Pending" },
+        select: { id: true },
+      });
+      ids = pending.map((p) => p.id);
+    }
+
+    let succeeded = 0;
+    let failed = 0;
+
+    for (const id of ids) {
+      const result = await triggerPayoutTransfer(id);
+      if (result.success) succeeded++;
+      else failed++;
+    }
+
+    res.json({ message: `Processed ${ids.length} payouts`, succeeded, failed });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error bulk triggering payouts: ${error.message}` });
+  }
+};
+
+// ─── Get Payout Breakdown by Fee Type ─────���────────────────
+export const getPayoutBreakdown = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const cognitoId = req.user!.id;
+    const { period } = req.query;
+
+    const where: any = { recipientCognitoId: cognitoId };
+    if (period === "30d") {
+      where.createdAt = { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) };
+    } else if (period === "90d") {
+      where.createdAt = { gte: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000) };
+    }
+
+    const breakdown = await prisma.payout.groupBy({
+      by: ["feeType"],
+      where,
+      _sum: { amount: true },
+      _count: true,
+    });
+
+    const result = breakdown.reduce(
+      (acc, item) => {
+        acc[item.feeType] = { amount: item._sum.amount || 0, count: item._count };
+        return acc;
+      },
+      {} as Record<string, { amount: number; count: number }>
+    );
+
+    const total = breakdown.reduce((sum, item) => sum + (item._sum.amount || 0), 0);
+
+    res.json({ breakdown: result, total });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching breakdown: ${error.message}` });
   }
 };

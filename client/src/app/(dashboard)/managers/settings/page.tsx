@@ -1,6 +1,7 @@
 "use client";
 
 import SettingsForm from "@/components/SettingsForm";
+import DangerZoneDeleteAccount from "@/components/DangerZoneDeleteAccount";
 import { useGetAuthUserQuery, useUpdateManagerSettingsMutation } from "@/state/api";
 
 const ManagerSettings = () => {
@@ -34,14 +35,17 @@ const ManagerSettings = () => {
     }
 
     return (
-        <SettingsForm
-            initialData={initialData}
-            onSubmit={handleSubmit}
-            userType="manager"
-            cognitoId={authUser?.cognitoInfo.userId}
-            profileImageUrl={authUser?.userInfo.profileImageUrl}
-            verificationTier={(authUser?.userInfo as any)?.verificationTier}
-        />
+        <div>
+            <SettingsForm
+                initialData={initialData}
+                onSubmit={handleSubmit}
+                userType="manager"
+                cognitoId={authUser?.cognitoInfo.userId}
+                profileImageUrl={authUser?.userInfo.profileImageUrl}
+                verificationTier={(authUser?.userInfo as any)?.verificationTier}
+            />
+            <DangerZoneDeleteAccount />
+        </div>
     );
 }
 

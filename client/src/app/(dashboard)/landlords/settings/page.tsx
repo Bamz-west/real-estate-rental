@@ -1,6 +1,7 @@
 "use client";
 
 import SettingsForm from "@/components/SettingsForm";
+import DangerZoneDeleteAccount from "@/components/DangerZoneDeleteAccount";
 import { useGetAuthUserQuery, useUpdateLandlordMutation } from "@/state/api";
 
 const LandlordSettings = () => {
@@ -32,14 +33,17 @@ const LandlordSettings = () => {
     };
 
     return (
-        <SettingsForm
-            initialData={initialData}
-            onSubmit={handleSubmit}
-            userType="landlord"
-            cognitoId={authUser?.cognitoInfo.userId}
-            profileImageUrl={authUser?.userInfo.profileImageUrl}
-            verificationTier={(authUser?.userInfo as any)?.verificationTier}
-        />
+        <div>
+            <SettingsForm
+                initialData={initialData}
+                onSubmit={handleSubmit}
+                userType="landlord"
+                cognitoId={authUser?.cognitoInfo.userId}
+                profileImageUrl={authUser?.userInfo.profileImageUrl}
+                verificationTier={(authUser?.userInfo as any)?.verificationTier}
+            />
+            <DangerZoneDeleteAccount />
+        </div>
     );
 };
 

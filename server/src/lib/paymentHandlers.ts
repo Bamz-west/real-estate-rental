@@ -8,6 +8,7 @@ import {
   sendDepositHeldNotification,
   sendLeaseCreatedNotification,
 } from "./email";
+import { createPayoutsForMoveInPayment } from "./payoutService";
 
 /**
  * Handle successful application fee payment.
@@ -278,6 +279,9 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
 
     return newLease;
   });
+
+  // Create payout records for all fee components
+  await createPayoutsForMoveInPayment(invoiceId);
 
   // Triple-notify tenant: move-in payment confirmed
   await tripleNotify({

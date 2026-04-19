@@ -1669,6 +1669,141 @@ export const api = createApi({
       },
     }),
 
+    getAllPayouts: build.query<any, { page?: number; status?: string; recipientType?: string; feeType?: string; startDate?: string; endDate?: string }>({
+      query: (params) => {
+        const sp = new URLSearchParams();
+        if (params.page) sp.set("page", String(params.page));
+        if (params.status) sp.set("status", params.status);
+        if (params.recipientType) sp.set("recipientType", params.recipientType);
+        if (params.feeType) sp.set("feeType", params.feeType);
+        if (params.startDate) sp.set("startDate", params.startDate);
+        if (params.endDate) sp.set("endDate", params.endDate);
+        return `payouts/all?${sp.toString()}`;
+      },
+      providesTags: ["Payouts"],
+    }),
+
+    retryPayout: build.mutation<any, number>({
+      query: (id) => ({
+        url: `payouts/${id}/retry`,
+        method: "POST",
+      }),
+      invalidatesTags: ["Payouts"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Payout retry initiated!",
+          error: "Failed to retry payout.",
+        });
+      },
+    }),
+
+    bulkTriggerPayouts: build.mutation<any, { payoutIds?: number[] }>({
+      query: (body) => ({
+        url: "payouts/bulk-trigger",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Payouts"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Bulk payout trigger completed!",
+          error: "Failed to trigger payouts.",
+        });
+      },
+    }),
+
+    getPayoutBreakdown: build.query<any, { period?: string }>({
+      query: ({ period }) =>
+        `payouts/breakdown${period ? `?period=${period}` : ""}`,
+      providesTags: ["Payouts"],
+    }),
+
+    // ── Admin Financial ──────────────────────────────────────
+
+    getFinancialOverview: build.query<any, void>({
+      query: () => "admin/financial/overview",
+      providesTags: ["Payouts", "Payments", "Escrow"],
+    }),
+
+    getAdminEscrowHolds: build.query<any, { status?: string; page?: number }>({
+      query: (params) => {
+        const sp = new URLSearchParams();
+        if (params.page) sp.set("page", String(params.page));
+        if (params.status) sp.set("status", params.status);
+        return `admin/financial/escrow?${sp.toString()}`;
+      },
+      providesTags: ["Escrow"],
+    }),
+
+    getTransactionLog: build.query<any, { type?: string; page?: number; startDate?: string; endDate?: string }>({
+      query: (params) => {
+        const sp = new URLSearchParams();
+        if (params.page) sp.set("page", String(params.page));
+        if (params.type) sp.set("type", params.type);
+        if (params.startDate) sp.set("startDate", params.startDate);
+        if (params.endDate) sp.set("endDate", params.endDate);
+        return `admin/financial/transactions?${sp.toString()}`;
+      },
+      providesTags: ["Payments", "Payouts", "Escrow"],
+    }),
+
+    // ── Account Deletion ──────────────────────────────────────
+
+    requestAccountDeletion: build.mutation<any, { reason?: string }>({
+      query: (body) => ({
+        url: "account/delete",
+        method: "POST",
+        body,
+      }),
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Account deletion scheduled.",
+          error: "Failed to schedule deletion.",
+        });
+      },
+    }),
+
+    cancelAccountDeletion: build.mutation<any, void>({
+      query: () => ({
+        url: "account/delete/cancel",
+        method: "POST",
+      }),
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Account deletion cancelled.",
+          error: "Failed to cancel deletion.",
+        });
+      },
+    }),
+
+    getDeletionStatus: build.query<any, void>({
+      query: () => "account/deletion-status",
+    }),
+
+    getAdminDeletions: build.query<any, { status?: string; page?: number }>({
+      query: (params) => {
+        const sp = new URLSearchParams();
+        if (params.page) sp.set("page", String(params.page));
+        if (params.status) sp.set("status", params.status);
+        return `admin/deletions?${sp.toString()}`;
+      },
+    }),
+
+    adminDeleteUser: build.mutation<any, { cognitoId: string; userType: string; reason?: string; skipGracePeriod?: boolean }>({
+      query: ({ cognitoId, ...body }) => ({
+        url: `admin/users/${cognitoId}/delete`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["AdminUsers"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "User deletion processed.",
+          error: "Failed to process deletion.",
+        });
+      },
+    }),
+
     // ── Support Tickets ──────────────────────────────────────
 
     getMyTickets: build.query<any, { page?: number; status?: string }>({
@@ -2143,6 +2278,20 @@ export const {
   useGetEscrowHoldsQuery,
   useReleaseDepositMutation,
   useTriggerPayoutMutation,
+  useGetAllPayoutsQuery,
+  useRetryPayoutMutation,
+  useBulkTriggerPayoutsMutation,
+  useGetPayoutBreakdownQuery,
+  // Admin Financial
+  useGetFinancialOverviewQuery,
+  useGetAdminEscrowHoldsQuery,
+  useGetTransactionLogQuery,
+  // Account Deletion
+  useRequestAccountDeletionMutation,
+  useCancelAccountDeletionMutation,
+  useGetDeletionStatusQuery,
+  useGetAdminDeletionsQuery,
+  useAdminDeleteUserMutation,
   // Support Tickets
   useGetMyTicketsQuery,
   useGetTicketDetailQuery,

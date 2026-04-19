@@ -42,6 +42,15 @@ import {
   updateFaqArticle,
   deleteFaqArticle,
 } from "../controllers/adminSupportControllers";
+import {
+  getFinancialOverview,
+  getAdminEscrowHolds,
+  getTransactionLog,
+} from "../controllers/adminFinancialControllers";
+import {
+  adminDeleteUser,
+  getAdminDeletions,
+} from "../controllers/accountDeletionControllers";
 
 const router = express.Router();
 
@@ -97,6 +106,15 @@ router.delete("/support/canned-responses/:id", deleteCannedResponse);
 router.post("/support/faq", createFaqArticle);
 router.put("/support/faq/:id", updateFaqArticle);
 router.delete("/support/faq/:id", deleteFaqArticle);
+
+// Financial
+router.get("/financial/overview", getFinancialOverview);
+router.get("/financial/escrow", getAdminEscrowHolds);
+router.get("/financial/transactions", getTransactionLog);
+
+// Account Deletion
+router.get("/deletions", getAdminDeletions);
+router.post("/users/:cognitoId/delete", adminDeleteUser);
 
 // Platform Settings
 router.get("/settings", getPlatformSettings);
