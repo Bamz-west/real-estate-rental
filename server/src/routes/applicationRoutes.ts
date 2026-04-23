@@ -30,12 +30,12 @@ router.post(
 
 router.put(
   "/:id/status",
-  authMiddleware(["manager"]),
+  authMiddleware(["manager", "landlord", "admin"]),
   validateBody(updateApplicationStatusSchema),
   updateApplicationStatus
 );
 
-router.get("/", authMiddleware(["manager", "tenant"]), listApplications);
+router.get("/", authMiddleware(["manager", "landlord", "tenant", "admin"]), listApplications);
 router.get("/verify-fee", authMiddleware(["tenant"]), verifyApplicationFee);
 router.post("/:id/pay-fee", authMiddleware(["tenant"]), payApplicationFee);
 

@@ -12,22 +12,26 @@ import { tripleNotify } from "../lib/notifications";
 
 export const listApplications = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { userId, userType } = req.query;
+        const callerId = req.user?.id;
+        const callerRole = req.user?.role;
+        if (!callerId || !callerRole) {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
 
-        let whereClause = {};
-
-        if (userId && userType) {
-            if (userType === "tenant") {
-                whereClause = {
-                    tenantCognitoId: String(userId)
-                }
-            } else if (userType === "manager") {
-                whereClause = {
-                    property: {
-                        managerCognitoId: String(userId)
-                    }
-                }
-            }
+        // Identity is derived from the auth token, never from query params.
+        // Tenants see only their applications; managers/landlords see only
+        // applications against properties they manage/own; admins see all.
+        let whereClause: any = {};
+        if (callerRole === "tenant") {
+            whereClause = { tenantCognitoId: callerId };
+        } else if (callerRole === "manager") {
+            whereClause = { property: { managerCognitoId: callerId } };
+        } else if (callerRole === "landlord") {
+            whereClause = { property: { landlordCognitoId: callerId } };
+        } else if (callerRole !== "admin") {
+            res.status(403).json({ message: "Access Denied" });
+            return;
         }
 
         const applications = await prisma.application.findMany({
@@ -90,9 +94,7 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
     try {
         const {
             applicationDate,
-            status,
             propertyId,
-            tenantCognitoId,
             name,
             email,
             phoneNumber,
@@ -109,6 +111,17 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
             preferredLeaseTerm,
             unitsRequested,
         } = req.body;
+
+        // Identity is bound to the authenticated tenant, not accepted from body.
+        const tenantCognitoId = req.user?.id;
+        if (!tenantCognitoId || req.user?.role !== "tenant") {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
+
+        // New applications always start as Pending. Status transitions happen
+        // only through the manager-controlled updateApplicationStatus flow.
+        const status = "Pending";
 
         const property = await prisma.property.findUnique({
             where: {
@@ -312,12 +325,24 @@ export const updateApplication = async (req: Request, res: Response): Promise<vo
             currentAddress, preferredLeaseTerm,
         } = req.body;
 
+        const callerId = req.user?.id;
+        if (!callerId) {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
+
         const application = await prisma.application.findUnique({
             where: { id: Number(id) },
         });
 
         if (!application) {
             res.status(404).json({ message: "Application not found" });
+            return;
+        }
+
+        // Ownership: only the applicant can edit their own application.
+        if (application.tenantCognitoId !== callerId) {
+            res.status(403).json({ message: "Access Denied" });
             return;
         }
 
@@ -353,6 +378,11 @@ export const updateApplication = async (req: Request, res: Response): Promise<vo
 export const withdrawApplication = async (req: Request, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
+        const callerId = req.user?.id;
+        if (!callerId) {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
 
         const application = await prisma.application.findUnique({
             where: { id: Number(id) },
@@ -360,6 +390,11 @@ export const withdrawApplication = async (req: Request, res: Response): Promise<
 
         if (!application) {
             res.status(404).json({ message: "Application not found" });
+            return;
+        }
+
+        if (application.tenantCognitoId !== callerId) {
+            res.status(403).json({ message: "Access Denied" });
             return;
         }
 
@@ -388,6 +423,12 @@ export const resubmitApplication = async (req: Request, res: Response): Promise<
             currentAddress, preferredLeaseTerm, unitsRequested,
         } = req.body;
 
+        const callerId = req.user?.id;
+        if (!callerId) {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
+
         const application = await prisma.application.findUnique({
             where: { id: Number(id) },
             include: { property: true },
@@ -395,6 +436,11 @@ export const resubmitApplication = async (req: Request, res: Response): Promise<
 
         if (!application) {
             res.status(404).json({ message: "Application not found" });
+            return;
+        }
+
+        if (application.tenantCognitoId !== callerId) {
+            res.status(403).json({ message: "Access Denied" });
             return;
         }
 
@@ -444,6 +490,13 @@ export const updateApplicationStatus = async (req: Request, res: Response): Prom
         const { id } = req.params;
         const { status, rejectionReason } = req.body;
 
+        const callerId = req.user?.id;
+        const callerRole = req.user?.role;
+        if (!callerId || !callerRole) {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
+
         const application = await prisma.application.findUnique({
             where: {
                 id: Number(id)
@@ -458,6 +511,15 @@ export const updateApplicationStatus = async (req: Request, res: Response): Prom
             res.status(404).json({ message: "Application not found" });
             return;
         };
+
+        // Only the property's assigned manager, its landlord, or an admin can
+        // decide on an application.
+        const isManager = application.property.managerCognitoId === callerId;
+        const isLandlord = application.property.landlordCognitoId === callerId;
+        if (callerRole !== "admin" && !isManager && !isLandlord) {
+            res.status(403).json({ message: "Access Denied" });
+            return;
+        }
 
         // Mark as viewed if not already
         if (!application.viewedAt) {
@@ -640,12 +702,19 @@ export const updateApplicationStatus = async (req: Request, res: Response): Prom
 export const payApplicationFee = async (req: Request, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
+        const callerId = req.user?.id;
+        if (!callerId) { res.status(401).json({ message: "Unauthorized" }); return; }
+
         const application = await prisma.application.findUnique({
             where: { id: Number(id) },
             include: { property: true, tenant: true },
         });
 
         if (!application) { res.status(404).json({ message: "Application not found" }); return; }
+        if (application.tenantCognitoId !== callerId) {
+            res.status(403).json({ message: "Access Denied" });
+            return;
+        }
         if (application.status !== "Approved") { res.status(400).json({ message: "Application must be approved before paying fee" }); return; }
         if (application.applicationFeePaid) { res.status(400).json({ message: "Application fee already paid" }); return; }
 
@@ -684,6 +753,9 @@ export const verifyApplicationFee = async (req: Request, res: Response): Promise
         const { reference } = req.query;
         if (!reference) { res.status(400).json({ message: "Reference required" }); return; }
 
+        const callerId = req.user?.id;
+        if (!callerId) { res.status(401).json({ message: "Unauthorized" }); return; }
+
         const paystackResult = await verifyTransaction(reference as string);
         if (paystackResult.data.status !== "success") {
             res.status(400).json({ message: "Payment not successful" });
@@ -695,6 +767,10 @@ export const verifyApplicationFee = async (req: Request, res: Response): Promise
         });
 
         if (!application) { res.status(404).json({ message: "Application not found" }); return; }
+        if (application.tenantCognitoId !== callerId) {
+            res.status(403).json({ message: "Access Denied" });
+            return;
+        }
 
         const result = await handleAppFeeSuccess(application.id);
         if (result.alreadyProcessed) {

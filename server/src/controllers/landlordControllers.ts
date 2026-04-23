@@ -49,6 +49,11 @@ export const createLandlord = async (
   try {
     const { cognitoId, name, email, phoneNumber } = req.body;
 
+    if (!req.user || req.user.id !== cognitoId) {
+      res.status(403).json({ message: "Access Denied" });
+      return;
+    }
+
     const existing = await prisma.landlord.findUnique({
       where: { cognitoId },
     });

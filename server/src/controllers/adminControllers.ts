@@ -922,6 +922,13 @@ export const uploadLawyerStamp = async (req: Request, res: Response): Promise<vo
       return;
     }
 
+    // Only accept common raster image types; never trust client-provided
+    // mimetype for SVG (script execution risk in previews).
+    const allowedStampTypes = ["image/png", "image/jpeg", "image/webp"];
+    if (!allowedStampTypes.includes(file.mimetype)) {
+      res.status(400).json({ message: "Only PNG, JPEG, or WebP stamp images are allowed" });
+      return;
+    }
     const key = `platform/lawyer-stamp-${Date.now()}.png`;
     const uploadResult = await new Upload({
       client: s3Client,

@@ -1,7 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { CognitoJwtVerifier } from "aws-jwt-verify";
 
-// TypeScript declaration for Express Request object
 declare global {
   namespace Express {
     interface Request {
@@ -13,7 +12,6 @@ declare global {
   }
 }
 
-// Create verifier — lazily initialized to allow env vars to load
 let verifier: ReturnType<typeof CognitoJwtVerifier.create> | null = null;
 
 function getVerifier() {
@@ -27,8 +25,19 @@ function getVerifier() {
   return verifier;
 }
 
-const isDevBypass = () =>
-  process.env.NODE_ENV !== "production" && process.env.DEV_AUTH_BYPASS === "true";
+// Dev bypass is only usable when:
+//   1. NODE_ENV is explicitly "development" (not "staging", "preview", or undefined)
+//   2. DEV_AUTH_BYPASS === "true"
+//   3. DEV_AUTH_BYPASS_SECRET is set on the server AND sent by the client in x-dev-auth-secret
+// This prevents accidentally shipping a bypass-enabled binary to production and
+// prevents an attacker from abusing a misconfigured preview environment.
+const isDevBypass = (req: Request): boolean => {
+  if (process.env.NODE_ENV !== "development") return false;
+  if (process.env.DEV_AUTH_BYPASS !== "true") return false;
+  const secret = process.env.DEV_AUTH_BYPASS_SECRET;
+  if (!secret) return false;
+  return req.headers["x-dev-auth-secret"] === secret;
+};
 
 export const authMiddleware = (allowedRoles: string[]) => {
   return async (
@@ -36,8 +45,7 @@ export const authMiddleware = (allowedRoles: string[]) => {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
-    // Dev bypass: accept x-dev-user-id and x-dev-user-role headers
-    if (isDevBypass() && req.headers["x-dev-user-id"]) {
+    if (isDevBypass(req) && req.headers["x-dev-user-id"]) {
       const devId = req.headers["x-dev-user-id"] as string;
       const devRole = (req.headers["x-dev-user-role"] as string) || "";
 
@@ -59,18 +67,15 @@ export const authMiddleware = (allowedRoles: string[]) => {
     }
 
     try {
-      // VERIFY the token cryptographically against Cognito JWKS
       const payload = await getVerifier().verify(token);
 
-      const userRole =
-        (payload["custom:role"] as string) || "";
+      const userRole = (payload["custom:role"] as string) || "";
 
       req.user = {
         id: payload.sub!,
         role: userRole,
       };
 
-      // Check if the user's role is in the allowed roles
       const hasAccess = allowedRoles.includes(userRole.toLowerCase());
 
       if (!hasAccess) {
@@ -78,11 +83,31 @@ export const authMiddleware = (allowedRoles: string[]) => {
         return;
       }
     } catch (error) {
-      console.error("Token verification failed:", error);
+      console.error("Token verification failed");
       res.status(401).json({ message: "Unauthorized: Invalid or expired token" });
       return;
     }
 
+    next();
+  };
+};
+
+// Enforces that the :cognitoId URL parameter matches the authenticated user.
+// Admins bypass this check. Use on self-service user routes.
+export const requireSelf = (paramName: string = "cognitoId") => {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if (!req.user) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+    if (req.user.role === "admin") {
+      return next();
+    }
+    const paramId = req.params[paramName];
+    if (!paramId || paramId !== req.user.id) {
+      res.status(403).json({ message: "Access Denied" });
+      return;
+    }
     next();
   };
 };

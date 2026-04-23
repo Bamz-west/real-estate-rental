@@ -1,10 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
-  <path d="M64 10L108 50V100C108 102.2 106.2 104 104 104H64V10Z" fill="#1e3f65"/>
-  <path d="M56 10L12 50V100C12 102.2 13.8 104 16 104H56V10Z" fill="#1a365d"/>
-  <path d="M56 10L64 10L108 50L100 50L60 16L20 50L12 50L56 10Z" fill="#c9a962"/>
-  <rect x="58" y="10" width="4" height="94" fill="#c9a962" opacity="0.3"/>
-  <path d="M36 104V70C36 61.2 43.2 54 52 54V104H36Z" fill="#c9a962"/>
-  <rect x="72" y="58" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
-  <rect x="72" y="76" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
-  <rect x="26" y="58" width="12" height="10" rx="2" fill="#dbb978" opacity="0.3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">
+  <g transform="translate(30, 30)">
+    <rect x="22" y="12" width="76" height="76" rx="18" fill="#2563eb"/>
+    <rect x="2" y="46" width="44" height="44" rx="11" fill="#1a365d"/>
+    <rect x="20" y="46" width="4" height="44" fill="#ffffff"/>
+    <circle cx="76" cy="34" r="5" fill="#ffffff"/>
+  </g>
 </svg>

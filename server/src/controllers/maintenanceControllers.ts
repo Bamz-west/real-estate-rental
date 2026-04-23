@@ -102,6 +102,12 @@ export const updateMaintenanceStatus = async (req: Request, res: Response): Prom
   try {
     const { id } = req.params;
     const { status, estimatedCost } = req.body;
+    const callerId = req.user?.id;
+    const callerRole = req.user?.role;
+    if (!callerId || !callerRole) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
 
     const request = await prisma.maintenanceRequest.findUnique({
       where: { id: Number(id) },
@@ -110,6 +116,13 @@ export const updateMaintenanceStatus = async (req: Request, res: Response): Prom
 
     if (!request) {
       res.status(404).json({ message: "Request not found" });
+      return;
+    }
+
+    const isMgr = request.property.managerCognitoId === callerId;
+    const isOwner = request.property.landlordCognitoId === callerId;
+    if (callerRole !== "admin" && !isMgr && !isOwner) {
+      res.status(403).json({ message: "Access Denied" });
       return;
     }
 

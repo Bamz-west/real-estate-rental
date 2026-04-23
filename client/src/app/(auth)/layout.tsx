@@ -18,14 +18,13 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="relative z-10 flex flex-col justify-between p-12 xl:p-16 w-full">
           {/* Logo */}
           <div className="flex items-center gap-2.5">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" className="w-11 h-11">
-              <path d="M64 10L108 50V100C108 102.2 106.2 104 104 104H64V10Z" fill="#2e5a8a"/>
-              <path d="M56 10L12 50V100C12 102.2 13.8 104 16 104H56V10Z" fill="#24466e"/>
-              <path d="M56 10L64 10L108 50L100 50L60 16L20 50L12 50L56 10Z" fill="#c9a962"/>
-              <rect x="58" y="10" width="4" height="94" fill="#c9a962" opacity="0.3"/>
-              <path d="M36 104V70C36 61.2 43.2 54 52 54V104H36Z" fill="#c9a962"/>
-              <rect x="72" y="58" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
-              <rect x="72" y="76" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" className="w-11 h-11">
+              <g transform="translate(30, 30)">
+                <rect x="22" y="12" width="76" height="76" rx="18" fill="#ffffff"/>
+                <rect x="2" y="46" width="44" height="44" rx="11" fill="#ffffff" opacity="0.55"/>
+                <rect x="20" y="46" width="4" height="44" fill="#1a365d"/>
+                <circle cx="76" cy="34" r="5" fill="#1a365d"/>
+              </g>
             </svg>
             <span className="text-2xl font-bold text-white tracking-tight">havyn</span>
           </div>

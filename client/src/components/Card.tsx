@@ -50,7 +50,7 @@ const Card = ({
                         </span>
                     )}
                     {property.isFurnished && (
-                        <span className="bg-primary-600/90 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-lg">
+                        <span className="bg-blue-600/90 backdrop-blur-sm text-white text-[10px] font-semibold px-2.5 py-1 rounded-lg">
                             Furnished
                         </span>
                     )}

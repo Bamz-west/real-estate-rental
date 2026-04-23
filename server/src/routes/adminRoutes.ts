@@ -24,7 +24,18 @@ import {
   getPlatformSettings,
 } from "../controllers/adminControllers";
 
-const imageUpload = multer({ storage: multer.memoryStorage() });
+const imageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    const allowed = ["image/png", "image/jpeg", "image/webp"];
+    if (allowed.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only PNG, JPEG, or WebP images are allowed"));
+    }
+  },
+});
 import {
   getAllTickets,
   assignTicket,

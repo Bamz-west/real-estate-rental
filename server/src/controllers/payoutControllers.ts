@@ -184,8 +184,14 @@ export const configurePropertySplit = async (
       return;
     }
 
-    // Landlord tier gate for custom splits
-    if (userRole === "landlord") {
+    // Ownership gate: only the property's manager, its landlord, or an admin
+    // may configure its payment split.
+    if (userRole === "manager") {
+      if (property.managerCognitoId !== userCognitoId) {
+        res.status(403).json({ message: "You can only configure splits for your own properties" });
+        return;
+      }
+    } else if (userRole === "landlord") {
       if (property.landlordCognitoId !== userCognitoId) {
         res.status(403).json({ message: "You can only configure splits for your own properties" });
         return;
@@ -206,6 +212,9 @@ export const configurePropertySplit = async (
         });
         return;
       }
+    } else if (userRole !== "admin") {
+      res.status(403).json({ message: "Access Denied" });
+      return;
     }
 
     const havynPct = havynPercentage ?? 3.0;
@@ -316,6 +325,12 @@ export const generateMoveInInvoice = async (
 ): Promise<void> => {
   try {
     const { leaseId } = req.body;
+    const callerId = req.user?.id;
+    const callerRole = req.user?.role;
+    if (!callerId || !callerRole) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
 
     const lease = await prisma.lease.findUnique({
       where: { id: Number(leaseId) },
@@ -324,6 +339,13 @@ export const generateMoveInInvoice = async (
 
     if (!lease) {
       res.status(404).json({ message: "Lease not found" });
+      return;
+    }
+
+    const isMgr = lease.property.managerCognitoId === callerId;
+    const isOwner = lease.property.landlordCognitoId === callerId;
+    if (callerRole !== "admin" && !isMgr && !isOwner) {
+      res.status(403).json({ message: "Access Denied" });
       return;
     }
 
@@ -379,6 +401,12 @@ export const getMoveInInvoice = async (
 ): Promise<void> => {
   try {
     const { leaseId } = req.params;
+    const callerId = req.user?.id;
+    const callerRole = req.user?.role;
+    if (!callerId || !callerRole) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
 
     const invoice = await prisma.moveInInvoice.findFirst({
       where: { leaseId: Number(leaseId) },
@@ -386,7 +414,7 @@ export const getMoveInInvoice = async (
         lease: {
           include: {
             property: { include: { location: true } },
-            tenant: { select: { name: true, email: true } },
+            tenant: { select: { name: true, email: true, cognitoId: true } },
           },
         },
       },
@@ -394,6 +422,14 @@ export const getMoveInInvoice = async (
 
     if (!invoice) {
       res.status(404).json({ message: "Invoice not found" });
+      return;
+    }
+
+    const isTenant = invoice.lease?.tenant.cognitoId === callerId;
+    const isMgr = invoice.lease?.property?.managerCognitoId === callerId;
+    const isOwner = invoice.lease?.property?.landlordCognitoId === callerId;
+    if (callerRole !== "admin" && !isTenant && !isMgr && !isOwner) {
+      res.status(403).json({ message: "Access Denied" });
       return;
     }
 
@@ -524,19 +560,52 @@ export const verifyMoveInPayment = async (
 };
 
 // ─── Escrow: Hold Deposit ───────────────────────────────────
+// Admin only. The tenant identifier is derived from the lease/booking, never
+// accepted from the body.
 export const holdDeposit = async (
   req: Request,
   res: Response
 ): Promise<void> => {
   try {
-    const { leaseId, bookingId, tenantCognitoId, amount, type } = req.body;
+    if (req.user?.role !== "admin") {
+      res.status(403).json({ message: "Access Denied" });
+      return;
+    }
+
+    const { leaseId, bookingId, amount, type } = req.body;
+    const amt = Number(amount);
+    if (!Number.isFinite(amt) || amt <= 0) {
+      res.status(400).json({ message: "amount must be a positive number" });
+      return;
+    }
+    if (!leaseId && !bookingId) {
+      res.status(400).json({ message: "Must provide leaseId or bookingId" });
+      return;
+    }
+
+    let tenantCognitoId: string | null = null;
+    if (leaseId) {
+      const lease = await prisma.lease.findUnique({
+        where: { id: Number(leaseId) },
+        select: { tenantCognitoId: true },
+      });
+      if (!lease) { res.status(404).json({ message: "Lease not found" }); return; }
+      tenantCognitoId = lease.tenantCognitoId;
+    } else {
+      const booking = await prisma.booking.findUnique({
+        where: { id: Number(bookingId) },
+        select: { tenantCognitoId: true },
+      });
+      if (!booking) { res.status(404).json({ message: "Booking not found" }); return; }
+      tenantCognitoId = booking.tenantCognitoId;
+    }
 
     const escrow = await prisma.escrowHold.create({
       data: {
         leaseId: leaseId ? Number(leaseId) : null,
         bookingId: bookingId ? Number(bookingId) : null,
-        tenantCognitoId,
-        amount: Number(amount),
+        tenantCognitoId: tenantCognitoId!,
+        amount: amt,
         type: type || "SecurityDeposit",
       },
     });

@@ -14,6 +14,32 @@ interface EmailParams {
   html: string;
 }
 
+// HTML-escape a value for safe interpolation into email bodies. Callers of
+// the sendXxx helpers never hand-craft HTML, they supply plain text fields,
+// so any string we receive from the caller is escaped automatically via
+// escapeParams() below. Numbers and nulls pass through untouched.
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Deep-escape every string field in a params object so templates can safely
+// inline them without remembering to escape each one.
+export function escapeParams<T extends Record<string, any>>(params: T): T {
+  const out: any = Array.isArray(params) ? [] : {};
+  for (const key of Object.keys(params)) {
+    const v = params[key];
+    if (typeof v === "string") out[key] = escapeHtml(v);
+    else if (v && typeof v === "object") out[key] = escapeParams(v);
+    else out[key] = v;
+  }
+  return out;
+}
+
 async function sendEmail({ to, subject, html }: EmailParams): Promise<void> {
   const command = new SendEmailCommand({
     Source: `${APP_NAME} <${FROM_EMAIL}>`,
@@ -80,6 +106,7 @@ export async function sendApplicationConfirmation(params: {
   propertyName: string;
   propertyAddress: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.tenantEmail,
     subject: `Application Submitted — ${params.propertyName}`,
@@ -101,6 +128,7 @@ export async function sendNewApplicationNotification(params: {
   tenantName: string;
   propertyName: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.managerEmail,
     subject: `New Application — ${params.propertyName}`,
@@ -120,6 +148,7 @@ export async function sendApplicationStatusUpdate(params: {
   propertyName: string;
   status: "Approved" | "Denied";
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   const isApproved = params.status === "Approved";
   await sendEmail({
     to: params.tenantEmail,
@@ -149,6 +178,7 @@ export async function sendPaymentReceipt(params: {
   paymentDate: string;
   reference: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.tenantEmail,
     subject: `Payment Receipt — ${formatNaira(params.amount)}`,
@@ -175,6 +205,7 @@ export async function sendLeaseCreatedNotification(params: {
   endDate: string;
   rent: number;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.tenantEmail,
     subject: `Lease Created — ${params.propertyName}`,
@@ -204,6 +235,7 @@ export async function sendMoveInInvoiceNotification(params: {
   securityDeposit: number | null;
   totalAmount: number;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.tenantEmail,
     subject: `Move-In Invoice — ${params.propertyName}`,
@@ -230,6 +262,7 @@ export async function sendMoveInPaymentReceipt(params: {
   totalAmount: number;
   reference: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.tenantEmail,
     subject: `Move-In Payment Confirmed — ${params.propertyName}`,
@@ -251,6 +284,7 @@ export async function sendAppFeePaidManagerNotification(params: {
   tenantName: string;
   propertyName: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.managerEmail,
     subject: `Application Fee Paid — ${params.propertyName}`,
@@ -272,6 +306,7 @@ export async function sendLeaseReadyForSigningNotification(params: {
   endDate: string;
   rent: number;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.tenantEmail,
     subject: `Lease Ready for Signing — ${params.propertyName}`,
@@ -295,6 +330,7 @@ export async function sendLeaseTenantSignedNotification(params: {
   tenantName: string;
   propertyName: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.managerEmail,
     subject: `Lease Signed by Tenant — ${params.propertyName}`,
@@ -313,6 +349,7 @@ export async function sendLeaseActivatedNotification(params: {
   tenantName: string;
   propertyName: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.tenantEmail,
     subject: `Lease Activated — ${params.propertyName}`,
@@ -332,6 +369,7 @@ export async function sendLeaseActivatedManagerConfirmation(params: {
   tenantName: string;
   propertyName: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.managerEmail,
     subject: `Lease Activated — ${params.propertyName}`,
@@ -350,6 +388,7 @@ export async function sendDepositHeldNotification(params: {
   propertyName: string;
   amount: number;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.tenantEmail,
     subject: `Security Deposit Held — ${params.propertyName}`,
@@ -372,6 +411,7 @@ export async function sendPaymentReceivedManagerNotification(params: {
   paymentDate: string;
   reference: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.managerEmail,
     subject: `Rent Payment Received — ${params.propertyName}`,
@@ -393,6 +433,7 @@ export async function sendLeaseRenewalRequestNotification(params: {
   tenantName: string;
   propertyName: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.managerEmail,
     subject: `Lease Renewal Request — ${params.propertyName}`,
@@ -412,6 +453,7 @@ export async function sendLeaseRenewalDecisionNotification(params: {
   propertyName: string;
   approved: boolean;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   const isApproved = params.approved;
   await sendEmail({
     to: params.tenantEmail,
@@ -439,6 +481,7 @@ export async function sendMaintenanceStatusUpdate(params: {
   status: string;
   propertyName: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.tenantEmail,
     subject: `Maintenance Update — ${params.requestTitle}`,
@@ -460,6 +503,7 @@ export async function sendVerificationApproved(params: {
   name: string;
   userType: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   const dashboardUrl = params.userType === "manager"
     ? `${APP_URL}/managers/properties`
     : `${APP_URL}/tenants/favorites`;
@@ -486,6 +530,7 @@ export async function sendVerificationRejected(params: {
   userType: string;
   note?: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   const settingsUrl = params.userType === "manager"
     ? `${APP_URL}/managers/settings`
     : `${APP_URL}/tenants/settings`;
@@ -513,6 +558,7 @@ export async function sendTicketCreatedConfirmation(params: {
   subject: string;
   category: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.email,
     subject: `Ticket ${params.ticketNumber} — We've Received Your Request`,
@@ -535,6 +581,7 @@ export async function sendTicketNewReply(params: {
   ticketNumber: string;
   subject: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.email,
     subject: `New Reply on Ticket ${params.ticketNumber}`,
@@ -554,6 +601,7 @@ export async function sendTicketResolved(params: {
   ticketNumber: string;
   subject: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.email,
     subject: `Ticket ${params.ticketNumber} Resolved`,
@@ -573,6 +621,7 @@ export async function sendSlaWarning(params: {
   ticketNumber: string;
   subject: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   await sendEmail({
     to: params.email,
     subject: `SLA Breach Warning — Ticket ${params.ticketNumber}`,
@@ -591,6 +640,7 @@ export async function sendVerificationExpired(params: {
   name: string;
   userType: string;
 }): Promise<void> {
+  params = escapeParams(params) as typeof params;
   const settingsUrl = params.userType === "manager"
     ? `${APP_URL}/managers/settings`
     : `${APP_URL}/tenants/settings`;

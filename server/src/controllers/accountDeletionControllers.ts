@@ -7,17 +7,26 @@ import {
   getDeletionStatus,
 } from "../lib/accountDeletionService";
 
+const VALID_USER_TYPES = ["tenant", "manager", "landlord"] as const;
+type UserType = (typeof VALID_USER_TYPES)[number];
+
+const normaliseUserType = (role: string | undefined): UserType | null => {
+  if (!role) return null;
+  const lc = role.toLowerCase();
+  return (VALID_USER_TYPES as readonly string[]).includes(lc) ? (lc as UserType) : null;
+};
+
 export const requestAccountDeletion = async (
   req: Request,
   res: Response
 ): Promise<void> => {
   try {
-    const cognitoId = req.headers["x-user-cognito-id"] as string;
-    const userType = req.headers["x-user-type"] as "tenant" | "manager" | "landlord";
-    const { reason } = req.body;
+    const cognitoId = req.user?.id;
+    const userType = normaliseUserType(req.user?.role);
+    const { reason } = req.body || {};
 
     if (!cognitoId || !userType) {
-      res.status(400).json({ error: "Missing user identity" });
+      res.status(401).json({ error: "Unauthorized" });
       return;
     }
 
@@ -38,11 +47,11 @@ export const cancelDeletion = async (
   res: Response
 ): Promise<void> => {
   try {
-    const cognitoId = req.headers["x-user-cognito-id"] as string;
-    const userType = req.headers["x-user-type"] as "tenant" | "manager" | "landlord";
+    const cognitoId = req.user?.id;
+    const userType = normaliseUserType(req.user?.role);
 
     if (!cognitoId || !userType) {
-      res.status(400).json({ error: "Missing user identity" });
+      res.status(401).json({ error: "Unauthorized" });
       return;
     }
 
@@ -63,9 +72,9 @@ export const getDeletionStatusEndpoint = async (
   res: Response
 ): Promise<void> => {
   try {
-    const cognitoId = req.headers["x-user-cognito-id"] as string;
+    const cognitoId = req.user?.id;
     if (!cognitoId) {
-      res.status(400).json({ error: "Missing user identity" });
+      res.status(401).json({ error: "Unauthorized" });
       return;
     }
 
@@ -82,11 +91,23 @@ export const adminDeleteUser = async (
 ): Promise<void> => {
   try {
     const { cognitoId } = req.params;
-    const { userType, reason, skipGracePeriod } = req.body;
-    const adminCognitoId = req.headers["x-user-cognito-id"] as string;
+    const { userType, reason, skipGracePeriod } = req.body || {};
+    const adminCognitoId = req.user?.id;
 
-    if (!userType || !["tenant", "manager", "landlord"].includes(userType)) {
+    if (!adminCognitoId || req.user?.role !== "admin") {
+      res.status(403).json({ error: "Access Denied" });
+      return;
+    }
+
+    if (!userType || !(VALID_USER_TYPES as readonly string[]).includes(userType)) {
       res.status(400).json({ error: "Invalid userType" });
+      return;
+    }
+
+    // Prevent an admin from silently acting on themselves without an explicit
+    // confirmation flag (separate from this endpoint).
+    if (cognitoId === adminCognitoId) {
+      res.status(400).json({ error: "Admins cannot delete their own account via this endpoint" });
       return;
     }
 

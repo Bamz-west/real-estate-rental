@@ -18,6 +18,7 @@ import {
   createTenantSchema,
   updateTenantSchema,
 } from "../lib/validations";
+import { requireSelf } from "../middleware/authMiddleware";
 
 const router = express.Router();
 
@@ -26,23 +27,24 @@ const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith("image/")) {
+    if (file.mimetype.startsWith("image/") && file.mimetype !== "image/svg+xml") {
       cb(null, true);
     } else {
-      cb(new Error("Only image files are allowed"));
+      cb(new Error("Only raster image files are allowed"));
     }
   },
 });
 
-router.get("/:cognitoId", getTenant);
-
-router.put("/:cognitoId", validateBody(updateTenantSchema), updateTenant);
-
-router.get("/:cognitoId/current-residences", getCurrentResidences);
-
+// createTenant is invoked during signup before the DB record exists.
+// The auth token's sub must still match the cognitoId in the body.
 router.post("/", validateBody(createTenantSchema), createTenant);
 
-router.post("/:cognitoId/profile-image", upload.single("profileImage"), uploadProfileImage);
+// All other tenant-scoped routes require the authenticated user to match :cognitoId
+// (or be an admin).
+router.get("/:cognitoId", requireSelf(), getTenant);
+router.put("/:cognitoId", requireSelf(), validateBody(updateTenantSchema), updateTenant);
+router.get("/:cognitoId/current-residences", requireSelf(), getCurrentResidences);
+router.post("/:cognitoId/profile-image", requireSelf(), upload.single("profileImage"), uploadProfileImage);
 
 const docUpload = multer({
   storage,
@@ -57,13 +59,17 @@ const docUpload = multer({
   },
 });
 
-router.post("/:cognitoId/verification-doc", docUpload.single("verificationDoc"), submitVerificationDoc);
+router.post(
+  "/:cognitoId/verification-doc",
+  requireSelf(),
+  docUpload.single("verificationDoc"),
+  submitVerificationDoc
+);
 
-router.post("/:cognitoId/signature", upload.single("signature"), uploadSignature);
-router.get("/:cognitoId/signature", getSignature);
+router.post("/:cognitoId/signature", requireSelf(), upload.single("signature"), uploadSignature);
+router.get("/:cognitoId/signature", requireSelf(), getSignature);
 
-router.post("/:cognitoId/favorites/:propertyId", addFavoriteProperty);
-
-router.delete("/:cognitoId/favorites/:propertyId", removeFavoriteProperty);
+router.post("/:cognitoId/favorites/:propertyId", requireSelf(), addFavoriteProperty);
+router.delete("/:cognitoId/favorites/:propertyId", requireSelf(), removeFavoriteProperty);
 
 export default router;

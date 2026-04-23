@@ -16,6 +16,7 @@ import {
   createManagerSchema,
   updateManagerSchema,
 } from "../lib/validations";
+import { requireSelf } from "../middleware/authMiddleware";
 
 const router = express.Router();
 
@@ -24,21 +25,20 @@ const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith("image/")) {
+    if (file.mimetype.startsWith("image/") && file.mimetype !== "image/svg+xml") {
       cb(null, true);
     } else {
-      cb(new Error("Only image files are allowed"));
+      cb(new Error("Only raster image files are allowed"));
     }
   },
 });
 
-router.get("/:cognitoId", getManager);
+router.post("/", validateBody(createManagerSchema), createManager);
 
-router.put("/:cognitoId", validateBody(updateManagerSchema), updateManager);
-
-router.get("/:cognitoId/properties", getManagerProperties);
-
-router.post("/:cognitoId/profile-image", upload.single("profileImage"), uploadProfileImage);
+router.get("/:cognitoId", requireSelf(), getManager);
+router.put("/:cognitoId", requireSelf(), validateBody(updateManagerSchema), updateManager);
+router.get("/:cognitoId/properties", requireSelf(), getManagerProperties);
+router.post("/:cognitoId/profile-image", requireSelf(), upload.single("profileImage"), uploadProfileImage);
 
 const docUpload = multer({
   storage,
@@ -53,11 +53,9 @@ const docUpload = multer({
   },
 });
 
-router.post("/:cognitoId/verification-doc", docUpload.single("verificationDoc"), submitVerificationDoc);
+router.post("/:cognitoId/verification-doc", requireSelf(), docUpload.single("verificationDoc"), submitVerificationDoc);
 
-router.post("/:cognitoId/signature", upload.single("signature"), uploadSignature);
-router.get("/:cognitoId/signature", getSignature);
-
-router.post("/", validateBody(createManagerSchema), createManager);
+router.post("/:cognitoId/signature", requireSelf(), upload.single("signature"), uploadSignature);
+router.get("/:cognitoId/signature", requireSelf(), getSignature);
 
 export default router;

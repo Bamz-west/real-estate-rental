@@ -7,17 +7,18 @@ import {
   getManagedPropertyPayments,
   initiatePaystackPayment,
   verifyPaystackPayment,
-  paystackWebhook,
   downloadPaymentReceipt,
 } from "../controllers/paymentControllers";
 
 const router = express.Router();
 
-// Paystack webhook — no auth (verified via signature)
-router.post("/webhook", paystackWebhook);
+// NOTE: /payments/webhook is mounted in index.ts BEFORE express.json() so that
+// the raw request body is available for HMAC verification. Do not re-register
+// it here.
 
-// Verify payment after Paystack redirect
-router.get("/verify", verifyPaystackPayment);
+// Verify payment after Paystack redirect. Authenticated so an attacker
+// cannot probe references or force state mutations as an anonymous user.
+router.get("/verify", authMiddleware(["tenant", "manager", "landlord", "admin"]), verifyPaystackPayment);
 
 // Initiate Paystack payment for a payment record
 router.post(
@@ -26,17 +27,17 @@ router.post(
   initiatePaystackPayment
 );
 
-// Create a payment record
+// Create a payment record (manager/landlord/admin only)
 router.post(
   "/",
-  authMiddleware(["manager", "tenant"]),
+  authMiddleware(["manager", "landlord", "admin"]),
   createPayment
 );
 
-// Update payment status
+// Update payment metadata (manager/landlord/admin only)
 router.put(
   "/:id",
-  authMiddleware(["manager", "tenant"]),
+  authMiddleware(["manager", "landlord", "admin"]),
   updatePaymentStatus
 );
 

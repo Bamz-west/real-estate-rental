@@ -18,7 +18,7 @@ import {
   uploadSignature,
   getSignature,
 } from "../controllers/landlordControllers";
-import { authMiddleware } from "../middleware/authMiddleware";
+import { authMiddleware, requireSelf } from "../middleware/authMiddleware";
 import {
   validateBody,
   createLandlordSchema,
@@ -32,10 +32,10 @@ const imageUpload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith("image/")) {
+    if (file.mimetype.startsWith("image/") && file.mimetype !== "image/svg+xml") {
       cb(null, true);
     } else {
-      cb(new Error("Only image files are allowed"));
+      cb(new Error("Only raster image files are allowed"));
     }
   },
 });
@@ -58,38 +58,22 @@ const docUpload = multer({
   },
 });
 
-// ─── Landlord CRUD ──────────────────────────────────────────
 router.post("/", validateBody(createLandlordSchema), createLandlord);
-router.get("/:cognitoId", getLandlord);
-router.put("/:cognitoId", validateBody(updateLandlordSchema), updateLandlord);
-router.post(
-  "/:cognitoId/profile-image",
-  imageUpload.single("profileImage"),
-  uploadProfileImage
-);
-router.post(
-  "/:cognitoId/verification-doc",
-  docUpload.single("verificationDoc"),
-  submitVerificationDoc
-);
-router.get("/:cognitoId/properties", getLandlordProperties);
 
-// ─── Signature ──────────────────────────────────────────────
-router.post(
-  "/:cognitoId/signature",
-  imageUpload.single("signature"),
-  uploadSignature
-);
-router.get("/:cognitoId/signature", getSignature);
+router.get("/:cognitoId", requireSelf(), getLandlord);
+router.put("/:cognitoId", requireSelf(), validateBody(updateLandlordSchema), updateLandlord);
+router.post("/:cognitoId/profile-image", requireSelf(), imageUpload.single("profileImage"), uploadProfileImage);
+router.post("/:cognitoId/verification-doc", requireSelf(), docUpload.single("verificationDoc"), submitVerificationDoc);
+router.get("/:cognitoId/properties", requireSelf(), getLandlordProperties);
 
-// ─── Agent Assignment ───────────────────────────────────────
+router.post("/:cognitoId/signature", requireSelf(), imageUpload.single("signature"), uploadSignature);
+router.get("/:cognitoId/signature", requireSelf(), getSignature);
+
 router.post("/assign-agent", assignAgent);
 router.post("/remove-agent", removeAgent);
 
-// ─── Analytics ──────────────────────────────────────────────
 router.get("/analytics", getLandlordAnalytics);
 
-// ─── Ownership Verification (Landlord) ──────────────────────
 router.post(
   "/ownership-verification",
   docUpload.single("document"),
@@ -97,14 +81,12 @@ router.post(
 );
 router.get("/ownership-verifications/my", getMyOwnershipVerifications);
 
-// ─── Management Agreement Upload ────────────────────────────
 router.post(
   "/management-agreement",
   docUpload.single("document"),
   uploadManagementAgreement
 );
 
-// ─── Ownership Verification (Admin) ─────────────────────────
 router.get(
   "/ownership-verifications/all",
   authMiddleware(["admin"]),

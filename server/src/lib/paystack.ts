@@ -67,14 +67,23 @@ export async function verifyTransaction(
 }
 
 export function validateWebhookSignature(
-  body: string,
-  signature: string
+  body: string | Buffer,
+  signature: string | undefined
 ): boolean {
-  const hash = crypto
+  if (!signature || typeof signature !== "string") return false;
+  const computed = crypto
     .createHmac("sha512", PAYSTACK_SECRET_KEY)
     .update(body)
     .digest("hex");
-  return hash === signature;
+  // Both operands must be the same byte length for timingSafeEqual.
+  const sigBuf = Buffer.from(signature, "hex");
+  const compBuf = Buffer.from(computed, "hex");
+  if (sigBuf.length !== compBuf.length) return false;
+  try {
+    return crypto.timingSafeEqual(sigBuf, compBuf);
+  } catch {
+    return false;
+  }
 }
 
 // ─── Subscription helpers ──────────────────────────────────

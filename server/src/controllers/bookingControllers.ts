@@ -209,7 +209,10 @@ export const confirmBooking = async (
       return;
     }
 
-    if (booking.property.managerCognitoId !== managerCognitoId) {
+    const isMgr = booking.property.managerCognitoId === managerCognitoId;
+    const isOwner = booking.property.landlordCognitoId === managerCognitoId;
+    const callerRole = req.user?.role;
+    if (callerRole !== "admin" && !isMgr && !isOwner) {
       res
         .status(403)
         .json({ message: "You can only manage bookings for your properties" });
@@ -269,11 +272,13 @@ export const cancelBooking = async (
       return;
     }
 
-    // Allow tenant or property manager to cancel
+    // Allow tenant, property manager, owning landlord, or admin to cancel.
     const isTenant = booking.tenantCognitoId === userId;
     const isManager = booking.property.managerCognitoId === userId;
+    const isLandlord = booking.property.landlordCognitoId === userId;
+    const callerRole = req.user?.role;
 
-    if (!isTenant && !isManager) {
+    if (!isTenant && !isManager && !isLandlord && callerRole !== "admin") {
       res.status(403).json({ message: "Not authorized to cancel this booking" });
       return;
     }
@@ -302,8 +307,8 @@ export const cancelBooking = async (
     refundAmount =
       (accommodationCost * refundPct) / 100 + booking.cautionDeposit;
 
-    // Manager-initiated cancellation always gives full refund
-    if (isManager) {
+    // Manager/landlord/admin-initiated cancellation always gives full refund
+    if (isManager || isLandlord || callerRole === "admin") {
       refundAmount = booking.totalAmount;
     }
 
@@ -331,7 +336,7 @@ export const cancelBooking = async (
     });
 
     // Triple-notify manager if tenant cancelled
-    if (isTenant) {
+    if (isTenant && booking.property.managerCognitoId) {
       await tripleNotify({
         userCognitoId: booking.property.managerCognitoId,
         userType: "manager",
@@ -400,7 +405,10 @@ export const getPropertyBookings = async (
       return;
     }
 
-    if (property.managerCognitoId !== managerCognitoId) {
+    const propCallerRole = req.user?.role;
+    const propIsMgr = property.managerCognitoId === managerCognitoId;
+    const propIsOwner = property.landlordCognitoId === managerCognitoId;
+    if (propCallerRole !== "admin" && !propIsMgr && !propIsOwner) {
       res.status(403).json({ message: "Not authorized" });
       return;
     }
