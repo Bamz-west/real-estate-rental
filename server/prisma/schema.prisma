@@ -1130,6 +1130,82 @@ model PlatformSetting {
   updatedAt DateTime @updatedAt
 }
 
+// ─── AUDIT LOG (tamper-evident, append-only) ────────────────
+
+enum ActorType {
+  User
+  System
+  Webhook
+  Cron
+}
+
+model AuditLog {
+  id             BigInt    @id @default(autoincrement())
+  eventTime      DateTime  @default(now())
+  actorType      ActorType
+  actorId        String?
+  actorIp        String?
+  actorUserAgent String?
+  action         String    // e.g. "payment.refund.processed", "user.role.changed"
+  entityType     String    // "Payment" | "Lease" | "User" | "Property" | "Refund" | etc
+  entityId       String
+  before         Json?
+  after          Json?
+  metadata       Json?
+  hash           String    // SHA256(prevHash || canonicalJson(content))
+  prevHash       String?
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([eventTime])
+  @@index([action])
+}
+
+// ─── REVENUE LEDGER (P&L source of truth) ───────────────────
+
+enum LedgerEntryType {
+  RevenueRentCommission
+  RevenueApplicationFee
+  RevenueLegalFee
+  RevenueLatePenalty
+  RevenueListingPromotion
+  RevenueSubscription
+  CostPaystackProcessing
+  CostPaystackTransfer
+  CostSmsEmail
+  CostSmileKyc
+  CostAnthropicAi
+  AdjustmentRefund
+  AdjustmentDispute
+}
+
+model RevenueLedger {
+  id                BigInt          @id @default(autoincrement())
+  eventTime         DateTime        @default(now())
+  type              LedgerEntryType
+  amountKobo        BigInt          // signed: revenue +, cost -
+  currency          String          @default("NGN")
+  paymentId         Int?
+  payoutId          Int?
+  refundId          Int?
+  bookingId         Int?
+  leaseId           Int?
+  propertyId        Int?
+  counterpartyType  String?         // "landlord" | "manager" | "tenant" | "paystack" | "lawyer" | "havyn"
+  counterpartyId    String?
+  paystackReference String?
+  settled           Boolean         @default(false)
+  settledAt         DateTime?
+  metadata          Json?
+
+  @@index([eventTime])
+  @@index([type])
+  @@index([propertyId])
+  @@index([counterpartyId])
+  @@index([settled])
+  @@index([paymentId])
+}
+
 // ─── ACCOUNT DELETION ───────────────────────────────────────
 
 model AccountDeletion {

@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { CognitoJwtVerifier } from "aws-jwt-verify";
+import { updateAuditContext } from "../lib/audit";
 
 declare global {
   namespace Express {
@@ -50,6 +51,7 @@ export const authMiddleware = (allowedRoles: string[]) => {
       const devRole = (req.headers["x-dev-user-role"] as string) || "";
 
       req.user = { id: devId, role: devRole };
+      updateAuditContext({ actorType: "User", actorId: devId });
 
       if (!allowedRoles.includes(devRole.toLowerCase())) {
         res.status(403).json({ message: "Access Denied" });
@@ -75,6 +77,7 @@ export const authMiddleware = (allowedRoles: string[]) => {
         id: payload.sub!,
         role: userRole,
       };
+      updateAuditContext({ actorType: "User", actorId: payload.sub! });
 
       const hasAccess = allowedRoles.includes(userRole.toLowerCase());
 

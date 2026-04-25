@@ -6,6 +6,7 @@ import { sendVerificationExpired, sendSlaWarning } from "./email";
 import { tripleNotify } from "./notifications";
 import { triggerPayoutTransfer, retryFailedPayout } from "./payoutService";
 import { executeAccountDeletion } from "./accountDeletionService";
+import { verifyAuditChainIntegrity, safeRecordAudit } from "./audit";
 
 /**
  * Generates monthly payment records for active leases.
@@ -407,6 +408,37 @@ async function processScheduledDeletions() {
   }
 }
 
+/**
+ * Walks the entire AuditLog chain and verifies hash integrity. Any tampering
+ * (retroactive edit, deletion of a row) breaks the chain and shows up here.
+ * Runs daily at 03:30. On failure, writes a SystemAlert audit row that future
+ * SuperAdmin notification jobs can pick up.
+ */
+async function checkAuditChainIntegrity() {
+  console.log("[CRON] Verifying audit log chain integrity...");
+  try {
+    const result = await verifyAuditChainIntegrity();
+    if (!result.ok) {
+      console.error(`[CRON] AUDIT CHAIN BROKEN: ${result.message}`);
+      await safeRecordAudit({
+        action: "audit_log.integrity_alert",
+        entityType: "AuditLog",
+        entityId: "chain",
+        metadata: {
+          firstBrokenId: result.firstBrokenId?.toString() ?? null,
+          rowsChecked: result.rowsChecked,
+          message: result.message,
+        },
+        actor: { actorType: "Cron", actorId: "cron:audit_integrity" },
+      });
+    } else {
+      console.log(`[CRON] Audit chain integrity OK: ${result.rowsChecked} rows verified`);
+    }
+  } catch (err) {
+    console.error("[CRON] Audit integrity check error:", err);
+  }
+}
+
 export function startCronJobs() {
   // 1st of every month at 00:05
   cron.schedule("5 0 1 * *", generateMonthlyPayments);
@@ -437,6 +469,9 @@ export function startCronJobs() {
 
   // Daily at 05:00 — process scheduled account deletions
   cron.schedule("0 5 * * *", processScheduledDeletions);
+
+  // Daily at 03:30 — verify audit log chain integrity
+  cron.schedule("30 3 * * *", checkAuditChainIntegrity);
 
   console.log("[CRON] Scheduled automation jobs.");
 }

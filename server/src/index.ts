@@ -8,6 +8,7 @@ import morgan from "morgan";
 import compression from "compression";
 import rateLimit from "express-rate-limit";
 import { authMiddleware } from "./middleware/authMiddleware";
+import { auditContextMiddleware } from "./middleware/auditContextMiddleware";
 import { startCronJobs } from "./lib/cron";
 import { initSocket } from "./lib/socket";
 
@@ -125,6 +126,11 @@ app.use("/payments/verify", sensitiveLimiter);
 app.use("/verification", sensitiveLimiter);
 app.use("/ai", sensitiveLimiter);
 app.use("/account", sensitiveLimiter);
+
+// Audit context — wraps every request in an AsyncLocalStorage scope so
+// recordAudit() calls in controllers automatically pick up actor info
+// (cognitoId, IP, user agent) without it being passed manually.
+app.use(auditContextMiddleware);
 
 // ROUTES
 app.get("/", (req, res) => {

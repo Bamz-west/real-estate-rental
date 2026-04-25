@@ -62,6 +62,12 @@ import {
   adminDeleteUser,
   getAdminDeletions,
 } from "../controllers/accountDeletionControllers";
+import {
+  listAuditLog,
+  getEntityAuditHistory,
+  verifyAuditIntegrity,
+  exportAuditLog,
+} from "../controllers/auditControllers";
 
 const router = express.Router();
 
@@ -131,5 +137,11 @@ router.post("/users/:cognitoId/delete", adminDeleteUser);
 router.get("/settings", getPlatformSettings);
 router.get("/settings/lawyer-stamp", getLawyerStamp);
 router.post("/settings/lawyer-stamp", imageUpload.single("stamp"), uploadLawyerStamp);
+
+// Audit Log (admin role gating + meta-logging happens inside controllers)
+router.get("/audit-log", listAuditLog);
+router.get("/audit-log/entity/:entityType/:entityId", getEntityAuditHistory);
+router.post("/audit-log/verify", verifyAuditIntegrity);
+router.get("/audit-log/export", exportAuditLog);
 
 export default router;
