@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import { Lease, Property, Tenant, Manager, Location } from "@prisma/client";
+import { prisma } from "./prisma";
 
 type LeaseWithRelations = Lease & {
   property: Property & { location: Location };
@@ -79,10 +80,18 @@ export async function generateLeasePdf(
   lease: LeaseWithRelations,
   manager: Manager
 ): Promise<Buffer> {
-  // Pre-fetch signature images before generating PDF
-  const [managerSigBuffer, tenantSigBuffer] = await Promise.all([
+  // Resolve lawyer stamp URL: per-lease override → platform default
+  let stampUrl = lease.lawyerStampUrl || null;
+  if (!stampUrl) {
+    const setting = await prisma.platformSetting.findUnique({ where: { key: "lawyerStampUrl" } });
+    stampUrl = setting?.value || null;
+  }
+
+  // Pre-fetch signature images and stamp before generating PDF
+  const [managerSigBuffer, tenantSigBuffer, stampBuffer] = await Promise.all([
     lease.managerSignatureUrl ? fetchImageBuffer(lease.managerSignatureUrl) : null,
     lease.tenantSignatureUrl ? fetchImageBuffer(lease.tenantSignatureUrl) : null,
+    stampUrl ? fetchImageBuffer(stampUrl) : null,
   ]);
 
   return new Promise((resolve, reject) => {
@@ -242,8 +251,11 @@ export async function generateLeasePdf(
     ];
 
     tenantClauses.forEach((clause, i) => {
-      if (doc.y > 720) doc.addPage();
-      doc.text(`5.${i + 1}  ${clause}`, MARGIN, doc.y, { width: CONTENT_WIDTH, lineGap: 2 });
+      if (doc.y > 740) doc.addPage();
+      const label = `5.${i + 1}`;
+      const indent = 30;
+      doc.text(label, MARGIN, doc.y);
+      doc.text(clause, MARGIN + indent, doc.y - doc.currentLineHeight(), { width: CONTENT_WIDTH - indent, lineGap: 2 });
       doc.moveDown(0.4);
     });
 
@@ -251,7 +263,7 @@ export async function generateLeasePdf(
     // 6. COVENANTS BY THE LANDLORD
     // ═══════════════════════════════════════════════════════════════
 
-    if (doc.y > 650) doc.addPage();
+    if (doc.y > 720) doc.addPage();
     drawSectionHeader(doc, 6, "Covenants by the Landlord");
     doc.fontSize(9).font("Helvetica").fillColor("#374151");
 
@@ -264,8 +276,11 @@ export async function generateLeasePdf(
     ];
 
     landlordClauses.forEach((clause, i) => {
-      if (doc.y > 720) doc.addPage();
-      doc.text(`6.${i + 1}  ${clause}`, MARGIN, doc.y, { width: CONTENT_WIDTH, lineGap: 2 });
+      if (doc.y > 740) doc.addPage();
+      const label = `6.${i + 1}`;
+      const indent = 30;
+      doc.text(label, MARGIN, doc.y);
+      doc.text(clause, MARGIN + indent, doc.y - doc.currentLineHeight(), { width: CONTENT_WIDTH - indent, lineGap: 2 });
       doc.moveDown(0.4);
     });
 
@@ -273,7 +288,7 @@ export async function generateLeasePdf(
     // 7. GENERAL PROVISIONS
     // ═══════════════════════════════════════════════════════════════
 
-    if (doc.y > 600) doc.addPage();
+    if (doc.y > 720) doc.addPage();
     drawSectionHeader(doc, 7, "General Provisions");
     doc.fontSize(9).font("Helvetica").fillColor("#374151");
 
@@ -287,8 +302,11 @@ export async function generateLeasePdf(
     ];
 
     generalClauses.forEach((clause, i) => {
-      if (doc.y > 720) doc.addPage();
-      doc.text(`7.${i + 1}  ${clause}`, MARGIN, doc.y, { width: CONTENT_WIDTH, lineGap: 2 });
+      if (doc.y > 740) doc.addPage();
+      const label = `7.${i + 1}`;
+      const indent = 30;
+      doc.text(label, MARGIN, doc.y);
+      doc.text(clause, MARGIN + indent, doc.y - doc.currentLineHeight(), { width: CONTENT_WIDTH - indent, lineGap: 2 });
       doc.moveDown(0.4);
     });
 
@@ -296,7 +314,7 @@ export async function generateLeasePdf(
     // 8. EXECUTION
     // ═══════════════════════════════════════════════════════════════
 
-    if (doc.y > 480) doc.addPage();
+    if (doc.y > 620) doc.addPage();
     drawSectionHeader(doc, 8, "Execution");
 
     doc.fontSize(9).font("Helvetica").fillColor("#374151")
@@ -375,6 +393,32 @@ export async function generateLeasePdf(
     }
 
     doc.y = sigY + sigBoxHeight + 20;
+
+    // ═══════════════════════════════════════════════════════════════
+    // LAWYER'S STAMP / LEGAL ENDORSEMENT
+    // ═══════════════════════════════════════════════════════════════
+
+    if (stampBuffer) {
+      if (doc.y > 620) doc.addPage();
+      doc.moveDown(0.5);
+      drawHorizontalRule(doc);
+      doc.moveDown(0.3);
+
+      doc.fontSize(10).font("Helvetica-Bold").fillColor(BRAND_COLOR)
+        .text("LEGAL ENDORSEMENT", { align: "center" });
+      doc.moveDown(0.5);
+
+      // Center the stamp image
+      const stampWidth = 140;
+      const stampHeight = 140;
+      const stampX = (PAGE_WIDTH - stampWidth) / 2;
+      doc.image(stampBuffer, stampX, doc.y, { width: stampWidth, height: stampHeight, fit: [stampWidth, stampHeight] });
+      doc.y += stampHeight + 8;
+
+      doc.fontSize(8).font("Helvetica").fillColor(MUTED_COLOR)
+        .text("This agreement has been reviewed and endorsed by a legal practitioner.", { align: "center" });
+      doc.moveDown(0.8);
+    }
 
     // ═══════════════════════════════════════════════════════════════
     // FOOTER (on every page)

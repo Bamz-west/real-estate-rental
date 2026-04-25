@@ -518,7 +518,10 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
         const photoUrls = await Promise.all(
             files.map(async (file) => {
                 const compressed = await compressPropertyImage(file.buffer);
-                const baseName = file.originalname.replace(/\.[^.]+$/, "");
+                const baseName = (file.originalname || "img")
+                    .replace(/\.[^.]+$/, "")
+                    .replace(/[^a-zA-Z0-9._-]/g, "_")
+                    .slice(0, 80) || "img";
                 const uploadParams = {
                     Bucket: process.env.S3_BUCKET_NAME!,
                     Key: `properties/${Date.now()}-${baseName}.${compressed.ext}`,
@@ -531,9 +534,10 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
                     params: uploadParams
                 }).done();
 
-                return uploadResult.Location;
+                return uploadResult.Location as string;
             })
         );
+        const safePhotoUrls = photoUrls.filter((u): u is string => !!u);
 
         // Use client-provided lat/lng (from Google Places) or fall back to Nominatim
         let longitude = 0;
@@ -557,7 +561,9 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
             const geocodingResponse = await axios.get(geocodingUrl, {
                 headers: {
                     "User-Agent": "RealEstateRental (fabamiseadeolu@gmail.com)"
-                }
+                },
+                timeout: 5000,
+                maxRedirects: 0,
             });
 
             if (geocodingResponse.data[0]?.lon && geocodingResponse.data[0]?.lat) {
@@ -578,52 +584,83 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
         const landlordProfile = (req as any).landlordProfile;
         const initialStatus = (managerProfile?.isVerified || landlordProfile?.isVerified) ? "Live" : "Draft";
 
-        // Create Property — strip fields that belong to Location or are handled separately
-        const {
-            latitude: _lat, longitude: _lng,
-            address: _addr, city: _city, state: _state, country: _country, postalCode: _zip,
-            managerCognitoId: _mgr,
-            ...cleanPropertyData
-        } = propertyData;
+        // Build payload via explicit allow-list. NEVER spread req.body into a
+        // Prisma create — fields like `status`, `verifiedAt`, `promotedUntil`,
+        // `averageRating`, `numberOfReviews`, `fraudScore`, `landlordCognitoId`
+        // must be set by the server, not the client.
+        const toStr = (v: any) => (typeof v === "string" ? v : v == null ? null : String(v));
+        const toBool = (v: any) => v === "true" || v === true;
+        const toFloat = (v: any) => {
+            if (v === undefined || v === null || v === "") return null;
+            const n = parseFloat(v);
+            return Number.isFinite(n) ? n : null;
+        };
+        const toInt = (v: any) => {
+            if (v === undefined || v === null || v === "") return null;
+            const n = parseInt(v, 10);
+            return Number.isFinite(n) ? n : null;
+        };
+
+        const pricePerMonth = toFloat(propertyData.pricePerMonth);
+        const securityDeposit = toFloat(propertyData.securityDeposit);
+        const applicationFee = toFloat(propertyData.applicationFee);
+        const beds = toInt(propertyData.beds);
+        const baths = toFloat(propertyData.baths);
+        const squareFeet = toInt(propertyData.squareFeet);
+        if (
+            pricePerMonth == null || pricePerMonth <= 0 ||
+            securityDeposit == null || securityDeposit < 0 ||
+            applicationFee == null || applicationFee < 0 ||
+            beds == null || baths == null || squareFeet == null
+        ) {
+            res.status(400).json({ message: "Missing or invalid required pricing/size fields" });
+            return;
+        }
 
         const newProperty = await prisma.property.create({
             data: {
-                ...cleanPropertyData,
-                photoUrls,
+                name: toStr(propertyData.name) || "Untitled",
+                description: toStr(propertyData.description) || "",
+                propertyType: propertyData.propertyType,
+                photoUrls: safePhotoUrls,
                 status: initialStatus,
                 ...(initialStatus === "Live" && { verifiedAt: new Date() }),
                 locationId: location.id,
                 managerCognitoId,
                 ...(landlordCognitoId && { landlordCognitoId }),
-                amenities: typeof propertyData.amenities === "string" ? propertyData.amenities.split(",") : [],
-                highlights: typeof propertyData.highlights === "string" ? propertyData.highlights.split(",") : [],
-                isPetsAllowed: propertyData.isPetsAllowed === "true",
-                isParkingIncluded: propertyData.isParkingIncluded === "true",
-                isFurnished: propertyData.isFurnished === "true",
-                isServiced: propertyData.isServiced === "true",
-                pricePerMonth: parseFloat(propertyData.pricePerMonth),
-                pricePerAnnum: propertyData.pricePerAnnum ? parseFloat(propertyData.pricePerAnnum) : null,
-                securityDeposit: parseFloat(propertyData.securityDeposit),
-                applicationFee: parseFloat(propertyData.applicationFee),
-                serviceFee: propertyData.serviceFee ? parseFloat(propertyData.serviceFee) : null,
-                agencyFee: propertyData.agencyFee ? parseFloat(propertyData.agencyFee) : null,
-                legalFee: propertyData.legalFee ? parseFloat(propertyData.legalFee) : null,
-                beds: parseInt(propertyData.beds),
-                baths: parseFloat(propertyData.baths),
-                squareFeet: parseInt(propertyData.squareFeet),
-                neighborhood: propertyData.neighborhood || null,
-                videoTourUrl: propertyData.videoTourUrl || null,
-                totalUnits: propertyData.totalUnits ? parseInt(propertyData.totalUnits) : 1,
+                amenities: typeof propertyData.amenities === "string"
+                    ? propertyData.amenities.split(",").map((s: string) => s.trim()).filter(Boolean)
+                    : Array.isArray(propertyData.amenities) ? propertyData.amenities : [],
+                highlights: typeof propertyData.highlights === "string"
+                    ? propertyData.highlights.split(",").map((s: string) => s.trim()).filter(Boolean)
+                    : Array.isArray(propertyData.highlights) ? propertyData.highlights : [],
+                isPetsAllowed: toBool(propertyData.isPetsAllowed),
+                isParkingIncluded: toBool(propertyData.isParkingIncluded),
+                isFurnished: toBool(propertyData.isFurnished),
+                isServiced: toBool(propertyData.isServiced),
+                pricePerMonth,
+                pricePerAnnum: toFloat(propertyData.pricePerAnnum),
+                securityDeposit,
+                applicationFee,
+                serviceFee: toFloat(propertyData.serviceFee),
+                agencyFee: toFloat(propertyData.agencyFee),
+                legalFee: toFloat(propertyData.legalFee),
+                beds,
+                baths,
+                squareFeet,
+                neighborhood: toStr(propertyData.neighborhood),
+                videoTourUrl: toStr(propertyData.videoTourUrl),
+                totalUnits: toInt(propertyData.totalUnits) ?? 1,
                 listingMode: propertyData.listingMode || "LongTerm",
-                nightlyPrice: propertyData.nightlyPrice ? parseFloat(propertyData.nightlyPrice) : null,
-                minNights: propertyData.minNights ? parseInt(propertyData.minNights) : 1,
-                maxNights: propertyData.maxNights ? parseInt(propertyData.maxNights) : 30,
-                cleaningFee: propertyData.cleaningFee ? parseFloat(propertyData.cleaningFee) : null,
-                cautionDeposit: propertyData.cautionDeposit ? parseFloat(propertyData.cautionDeposit) : null,
-                instantBook: propertyData.instantBook === "true" || propertyData.instantBook === true,
-                checkInTime: propertyData.checkInTime || null,
-                checkOutTime: propertyData.checkOutTime || null,
-                houseRules: propertyData.houseRules || null,
+                nightlyPrice: toFloat(propertyData.nightlyPrice),
+                minNights: toInt(propertyData.minNights) ?? 1,
+                maxNights: toInt(propertyData.maxNights) ?? 30,
+                cleaningFee: toFloat(propertyData.cleaningFee),
+                cautionDeposit: toFloat(propertyData.cautionDeposit),
+                instantBook: toBool(propertyData.instantBook),
+                checkInTime: toStr(propertyData.checkInTime),
+                checkOutTime: toStr(propertyData.checkOutTime),
+                houseRules: toStr(propertyData.houseRules),
                 cancellationPolicy: propertyData.cancellationPolicy || null,
                 paymentFrequency: propertyData.paymentFrequency || "Monthly",
             },
@@ -672,8 +709,12 @@ export const updateProperty = async (req: Request, res: Response): Promise<void>
             return;
         }
 
-        // Verify ownership
-        if (existingProperty.managerCognitoId !== req.user?.id) {
+        // Verify ownership — manager, owning landlord, or admin
+        const callerId = req.user?.id;
+        const callerRole = req.user?.role;
+        const isManager = existingProperty.managerCognitoId === callerId;
+        const isLandlord = existingProperty.landlordCognitoId === callerId;
+        if (callerRole !== "admin" && !isManager && !isLandlord) {
             res.status(403).json({ message: "You can only edit your own properties" });
             return;
         }
@@ -762,7 +803,11 @@ export const submitForReview = async (req: Request, res: Response): Promise<void
             return;
         }
 
-        if (property.managerCognitoId !== req.user?.id) {
+        const submitterId = req.user?.id;
+        const submitterRole = req.user?.role;
+        const isPropMgr = property.managerCognitoId === submitterId;
+        const isPropOwner = property.landlordCognitoId === submitterId;
+        if (submitterRole !== "admin" && !isPropMgr && !isPropOwner) {
             res.status(403).json({ message: "You can only submit your own properties" });
             return;
         }
@@ -798,16 +843,23 @@ export const uploadDocuments = async (req: Request, res: Response): Promise<void
             return;
         }
 
-        if (property.managerCognitoId !== req.user?.id) {
+        const docUploaderId = req.user?.id;
+        const docUploaderRole = req.user?.role;
+        const docIsMgr = property.managerCognitoId === docUploaderId;
+        const docIsOwner = property.landlordCognitoId === docUploaderId;
+        if (docUploaderRole !== "admin" && !docIsMgr && !docIsOwner) {
             res.status(403).json({ message: "You can only upload documents for your own properties" });
             return;
         }
 
         const documentUrls = await Promise.all(
             files.map(async (file) => {
+                const safeName = (file.originalname || "file")
+                    .replace(/[^a-zA-Z0-9._-]/g, "_")
+                    .slice(0, 120);
                 const uploadParams = {
                     Bucket: process.env.S3_BUCKET_NAME!,
-                    Key: `documents/${Date.now()}-${file.originalname}`,
+                    Key: `documents/${Date.now()}-${safeName}`,
                     Body: file.buffer,
                     ContentType: file.mimetype,
                 };
@@ -850,8 +902,12 @@ export const deleteProperty = async (req: Request, res: Response): Promise<void>
             return;
         }
 
-        // Verify ownership
-        if (property.managerCognitoId !== req.user?.id) {
+        // Verify ownership — manager, owning landlord, or admin
+        const delCallerId = req.user?.id;
+        const delCallerRole = req.user?.role;
+        const delIsMgr = property.managerCognitoId === delCallerId;
+        const delIsOwner = property.landlordCognitoId === delCallerId;
+        if (delCallerRole !== "admin" && !delIsMgr && !delIsOwner) {
             res.status(403).json({ message: "You can only delete your own properties" });
             return;
         }

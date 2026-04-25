@@ -66,12 +66,12 @@ const RETRY_CODES = new Set([
 export async function processSmileCallback(payload: any) {
   const { result, timestamp, signature } = payload;
 
-  // Verify signature in production
-  if (process.env.NODE_ENV === "production") {
-    if (!verifySmileSignature(timestamp, signature)) {
-      console.error("[SMILE] Invalid callback signature");
-      return;
-    }
+  // Signature must be present and valid in EVERY environment. A missing or
+  // invalid signature means we cannot trust the caller, so we refuse to
+  // mutate any user verification state.
+  if (!timestamp || !signature || !verifySmileSignature(timestamp, signature)) {
+    console.error("[SMILE] Invalid or missing callback signature");
+    throw new Error("Invalid callback signature");
   }
 
   const partnerParams = result?.PartnerParams || {};

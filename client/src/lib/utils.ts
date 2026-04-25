@@ -15,6 +15,16 @@ export function formatNaira(value: number): string {
   return `₦${value.toLocaleString("en-NG")}`;
 }
 
+export function formatDateSafe(
+  value: string | Date | null | undefined,
+  fallback = "Not set"
+): string {
+  if (!value) return fallback;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return fallback;
+  return d.toLocaleDateString();
+}
+
 export function formatPriceValue(value: number | null, isMin: boolean) {
   if (value === null || value === 0)
     return isMin ? "Any Min Price" : "Any Max Price";

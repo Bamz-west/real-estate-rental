@@ -49,11 +49,11 @@ export const updateLandlordSchema = z.object({
 });
 
 // ─── Application Schemas ───
+// status and tenantCognitoId are never accepted from the client — they are
+// determined by the server (status = "Pending", tenantCognitoId = req.user.id).
 export const createApplicationSchema = z.object({
   applicationDate: z.string().or(z.date()),
-  status: z.enum(["Pending", "Denied", "Approved"]),
   propertyId: z.number().int().positive(),
-  tenantCognitoId: z.string().min(1),
   name: z.string().min(1).max(100),
   email: z.string().email(),
   phoneNumber: z.string().min(6).max(20),
@@ -68,6 +68,7 @@ export const createApplicationSchema = z.object({
   petDetails: z.string().max(500).optional(),
   currentAddress: z.string().max(500).optional(),
   preferredLeaseTerm: z.enum(["Monthly", "SixMonths", "OneYear", "TwoYears"]).optional(),
+  unitsRequested: z.number().int().min(1).max(100).optional(),
 });
 
 export const updateApplicationStatusSchema = z.object({

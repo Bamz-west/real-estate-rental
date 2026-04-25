@@ -1,8 +1,14 @@
 import { Request, Response } from "express";
+import { S3Client } from "@aws-sdk/client-s3";
+import { Upload } from "@aws-sdk/lib-storage";
 import { prisma } from "../lib/prisma";
 import { isTenantProfileComplete, isManagerProfileComplete } from "../lib/profileCompleteness";
 import { emitToUser } from "../lib/socket";
 import { sendVerificationApproved, sendVerificationRejected } from "../lib/email";
+
+const s3Client = new S3Client({
+  region: process.env.AWS_REGION,
+});
 
 // ─── Admin Profile ───
 
@@ -45,11 +51,21 @@ export const getPendingListings = async (req: Request, res: Response): Promise<v
 
 export const getAllListings = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { status, page = "1", limit = "20" } = req.query;
+    const { status, search, page = "1", limit = "20" } = req.query;
 
     const where: any = {};
     if (status && status !== "all") {
       where.status = status;
+    }
+    if (search && typeof search === "string" && search.trim().length > 0) {
+      const term = search.trim();
+      where.OR = [
+        { name: { contains: term, mode: "insensitive" } },
+        { manager: { is: { name: { contains: term, mode: "insensitive" } } } },
+        { location: { is: { city: { contains: term, mode: "insensitive" } } } },
+        { location: { is: { address: { contains: term, mode: "insensitive" } } } },
+        { location: { is: { state: { contains: term, mode: "insensitive" } } } },
+      ];
     }
 
     const skip = (Number(page) - 1) * Number(limit);
@@ -147,6 +163,39 @@ export const rejectListing = async (req: Request, res: Response): Promise<void> 
   }
 };
 
+export const setListingVerified = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const { verified } = req.body as { verified: boolean };
+    const adminId = req.user?.id;
+
+    const admin = await prisma.admin.findUnique({ where: { cognitoId: adminId } });
+
+    const property = await prisma.property.update({
+      where: { id: Number(id) },
+      data: {
+        verifiedAt: verified ? new Date() : null,
+        verifiedBy: verified ? admin?.id ?? null : null,
+      },
+    });
+
+    if (admin) {
+      await prisma.adminAction.create({
+        data: {
+          adminId: admin.id,
+          action: verified ? "verified_listing" : "unverified_listing",
+          targetType: "property",
+          targetId: String(id),
+        },
+      });
+    }
+
+    res.json(property);
+  } catch (error: any) {
+    res.status(500).json({ message: `Error updating verification: ${error.message}` });
+  }
+};
+
 export const suspendListing = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
@@ -187,8 +236,10 @@ export const getAllUsers = async (req: Request, res: Response): Promise<void> =>
 
     let tenants: any[] = [];
     let managers: any[] = [];
+    let landlords: any[] = [];
     let totalTenants = 0;
     let totalManagers = 0;
+    let totalLandlords = 0;
 
     const searchFilter = search
       ? {
@@ -223,10 +274,32 @@ export const getAllUsers = async (req: Request, res: Response): Promise<void> =>
       ]);
     }
 
+    if (!type || type === "landlord") {
+      [landlords, totalLandlords] = await Promise.all([
+        prisma.landlord.findMany({
+          where: searchFilter,
+          skip: type === "landlord" ? skip : 0,
+          take: type === "landlord" ? Number(limit) : 10,
+          orderBy: { createdAt: "desc" },
+          include: {
+            properties: { select: { id: true } },
+            subscriptions: { where: { status: "Active" }, take: 1 },
+          },
+        }),
+        prisma.landlord.count({ where: searchFilter }),
+      ]);
+    }
+
     res.json({
       tenants: tenants.map((t) => ({ ...t, userType: "tenant" })),
       managers: managers.map((m) => ({ ...m, userType: "manager" })),
-      total: totalTenants + totalManagers,
+      landlords: landlords.map((l) => ({
+        ...l,
+        userType: "landlord",
+        propertyCount: l.properties?.length ?? 0,
+        activeSubscription: l.subscriptions?.[0] ?? null,
+      })),
+      total: totalTenants + totalManagers + totalLandlords,
     });
   } catch (error: any) {
     res.status(500).json({ message: `Error fetching users: ${error.message}` });
@@ -831,5 +904,95 @@ export const getFlaggedListings = async (req: Request, res: Response): Promise<v
     res.json(flagged);
   } catch (error: any) {
     res.status(500).json({ message: `Error fetching flagged listings: ${error.message}` });
+  }
+};
+
+// ─── Platform Settings (Lawyer Stamp) ───
+
+/**
+ * Upload or update the platform lawyer stamp.
+ * POST /admin/settings/lawyer-stamp
+ * Expects multipart form with "stamp" file field.
+ */
+export const uploadLawyerStamp = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const file = req.file;
+    if (!file) {
+      res.status(400).json({ message: "No stamp file provided" });
+      return;
+    }
+
+    // Only accept common raster image types; never trust client-provided
+    // mimetype for SVG (script execution risk in previews).
+    const allowedStampTypes = ["image/png", "image/jpeg", "image/webp"];
+    if (!allowedStampTypes.includes(file.mimetype)) {
+      res.status(400).json({ message: "Only PNG, JPEG, or WebP stamp images are allowed" });
+      return;
+    }
+    const key = `platform/lawyer-stamp-${Date.now()}.png`;
+    const uploadResult = await new Upload({
+      client: s3Client,
+      params: {
+        Bucket: process.env.S3_BUCKET_NAME!,
+        Key: key,
+        Body: file.buffer,
+        ContentType: file.mimetype,
+      },
+    }).done();
+
+    const stampUrl = (uploadResult as any).Location as string;
+
+    await prisma.platformSetting.upsert({
+      where: { key: "lawyerStampUrl" },
+      update: { value: stampUrl },
+      create: { key: "lawyerStampUrl", value: stampUrl },
+    });
+
+    const adminId = req.user?.id;
+    const admin = await prisma.admin.findUnique({ where: { cognitoId: adminId } });
+    if (admin) {
+      await prisma.adminAction.create({
+        data: {
+          adminId: admin.id,
+          action: "uploaded_lawyer_stamp",
+          targetType: "platform_setting",
+          targetId: "lawyerStampUrl",
+        },
+      });
+    }
+
+    res.json({ lawyerStampUrl: stampUrl });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error uploading lawyer stamp: ${error.message}` });
+  }
+};
+
+/**
+ * Get the current platform lawyer stamp URL.
+ * GET /admin/settings/lawyer-stamp
+ */
+export const getLawyerStamp = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const setting = await prisma.platformSetting.findUnique({
+      where: { key: "lawyerStampUrl" },
+    });
+
+    res.json({ lawyerStampUrl: setting?.value || null });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching lawyer stamp: ${error.message}` });
+  }
+};
+
+/**
+ * Get or update any platform setting.
+ * GET /admin/settings
+ */
+export const getPlatformSettings = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const settings = await prisma.platformSetting.findMany();
+    const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]));
+    res.json(settingsMap);
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching settings: ${error.message}` });
   }
 };

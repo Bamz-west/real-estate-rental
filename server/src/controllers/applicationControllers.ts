@@ -12,22 +12,26 @@ import { tripleNotify } from "../lib/notifications";
 
 export const listApplications = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { userId, userType } = req.query;
+        const callerId = req.user?.id;
+        const callerRole = req.user?.role;
+        if (!callerId || !callerRole) {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
 
-        let whereClause = {};
-
-        if (userId && userType) {
-            if (userType === "tenant") {
-                whereClause = {
-                    tenantCognitoId: String(userId)
-                }
-            } else if (userType === "manager") {
-                whereClause = {
-                    property: {
-                        managerCognitoId: String(userId)
-                    }
-                }
-            }
+        // Identity is derived from the auth token, never from query params.
+        // Tenants see only their applications; managers/landlords see only
+        // applications against properties they manage/own; admins see all.
+        let whereClause: any = {};
+        if (callerRole === "tenant") {
+            whereClause = { tenantCognitoId: callerId };
+        } else if (callerRole === "manager") {
+            whereClause = { property: { managerCognitoId: callerId } };
+        } else if (callerRole === "landlord") {
+            whereClause = { property: { landlordCognitoId: callerId } };
+        } else if (callerRole !== "admin") {
+            res.status(403).json({ message: "Access Denied" });
+            return;
         }
 
         const applications = await prisma.application.findMany({
@@ -90,9 +94,7 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
     try {
         const {
             applicationDate,
-            status,
             propertyId,
-            tenantCognitoId,
             name,
             email,
             phoneNumber,
@@ -100,6 +102,7 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
             employmentStatus,
             employerName,
             monthlyIncome,
+            maritalStatus,
             moveInDate,
             numberOfOccupants,
             hasPets,
@@ -108,6 +111,17 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
             preferredLeaseTerm,
             unitsRequested,
         } = req.body;
+
+        // Identity is bound to the authenticated tenant, not accepted from body.
+        const tenantCognitoId = req.user?.id;
+        if (!tenantCognitoId || req.user?.role !== "tenant") {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
+
+        // New applications always start as Pending. Status transitions happen
+        // only through the manager-controlled updateApplicationStatus flow.
+        const status = "Pending";
 
         const property = await prisma.property.findUnique({
             where: {
@@ -211,6 +225,7 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
                 employmentStatus,
                 employerName,
                 monthlyIncome,
+                maritalStatus,
                 moveInDate: moveInDate ? new Date(moveInDate) : undefined,
                 numberOfOccupants,
                 hasPets,
@@ -255,23 +270,43 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
                 }),
         });
 
-        // Triple-notify manager: new application received
+        // Triple-notify property owner (manager or self-managing landlord): new application
+        let ownerCognitoId = property.managerCognitoId;
+        let ownerType: "manager" | "landlord" = "manager";
+        let ownerEmail: string | null = property.manager?.email || null;
+        let ownerName: string | null = property.manager?.name || null;
+
+        if (!property.manager && property.landlordCognitoId) {
+            const landlord = await prisma.landlord.findUnique({
+                where: { cognitoId: property.landlordCognitoId },
+                select: { cognitoId: true, name: true, email: true },
+            });
+            if (landlord) {
+                ownerCognitoId = landlord.cognitoId;
+                ownerType = "landlord";
+                ownerEmail = landlord.email;
+                ownerName = landlord.name;
+            }
+        }
+
         await tripleNotify({
-            userCognitoId: property.managerCognitoId,
-            userType: "manager",
+            userCognitoId: ownerCognitoId,
+            userType: ownerType,
             type: "ApplicationUpdate",
             title: "New Application",
             message: `${name} submitted an application for "${property.name}".`,
             metadata: { applicationId: newApplication.id, tenantName: name, propertyName: property.name },
             socketEvent: "new_application",
             socketData: { applicationId: newApplication.id, tenantName: name, propertyName: property.name },
-            emailFn: () =>
-                sendNewApplicationNotification({
-                    managerEmail: property.manager.email,
-                    managerName: property.manager.name,
-                    tenantName: name,
-                    propertyName: property.name,
-                }),
+            emailFn: ownerEmail
+                ? () =>
+                    sendNewApplicationNotification({
+                        managerEmail: ownerEmail!,
+                        managerName: ownerName || "",
+                        tenantName: name,
+                        propertyName: property.name,
+                    })
+                : undefined,
         });
 
         res.status(201).json(newApplication);
@@ -285,10 +320,16 @@ export const updateApplication = async (req: Request, res: Response): Promise<vo
         const { id } = req.params;
         const {
             name, email, phoneNumber, message,
-            employmentStatus, employerName, monthlyIncome,
+            employmentStatus, employerName, monthlyIncome, maritalStatus,
             moveInDate, numberOfOccupants, hasPets, petDetails,
             currentAddress, preferredLeaseTerm,
         } = req.body;
+
+        const callerId = req.user?.id;
+        if (!callerId) {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
 
         const application = await prisma.application.findUnique({
             where: { id: Number(id) },
@@ -296,6 +337,12 @@ export const updateApplication = async (req: Request, res: Response): Promise<vo
 
         if (!application) {
             res.status(404).json({ message: "Application not found" });
+            return;
+        }
+
+        // Ownership: only the applicant can edit their own application.
+        if (application.tenantCognitoId !== callerId) {
+            res.status(403).json({ message: "Access Denied" });
             return;
         }
 
@@ -314,7 +361,7 @@ export const updateApplication = async (req: Request, res: Response): Promise<vo
             where: { id: Number(id) },
             data: {
                 name, email, phoneNumber, message,
-                employmentStatus, employerName, monthlyIncome,
+                employmentStatus, employerName, monthlyIncome, maritalStatus,
                 moveInDate: moveInDate ? new Date(moveInDate) : undefined,
                 numberOfOccupants, hasPets, petDetails,
                 currentAddress, preferredLeaseTerm,
@@ -331,6 +378,11 @@ export const updateApplication = async (req: Request, res: Response): Promise<vo
 export const withdrawApplication = async (req: Request, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
+        const callerId = req.user?.id;
+        if (!callerId) {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
 
         const application = await prisma.application.findUnique({
             where: { id: Number(id) },
@@ -338,6 +390,11 @@ export const withdrawApplication = async (req: Request, res: Response): Promise<
 
         if (!application) {
             res.status(404).json({ message: "Application not found" });
+            return;
+        }
+
+        if (application.tenantCognitoId !== callerId) {
+            res.status(403).json({ message: "Access Denied" });
             return;
         }
 
@@ -361,10 +418,16 @@ export const resubmitApplication = async (req: Request, res: Response): Promise<
         const { id } = req.params;
         const {
             name, email, phoneNumber, message,
-            employmentStatus, employerName, monthlyIncome,
+            employmentStatus, employerName, monthlyIncome, maritalStatus,
             moveInDate, numberOfOccupants, hasPets, petDetails,
             currentAddress, preferredLeaseTerm, unitsRequested,
         } = req.body;
+
+        const callerId = req.user?.id;
+        if (!callerId) {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
 
         const application = await prisma.application.findUnique({
             where: { id: Number(id) },
@@ -373,6 +436,11 @@ export const resubmitApplication = async (req: Request, res: Response): Promise<
 
         if (!application) {
             res.status(404).json({ message: "Application not found" });
+            return;
+        }
+
+        if (application.tenantCognitoId !== callerId) {
+            res.status(403).json({ message: "Access Denied" });
             return;
         }
 
@@ -394,7 +462,7 @@ export const resubmitApplication = async (req: Request, res: Response): Promise<
                 viewedAt: null,
                 resubmissionCount: { increment: 1 },
                 name, email, phoneNumber, message,
-                employmentStatus, employerName, monthlyIncome,
+                employmentStatus, employerName, monthlyIncome, maritalStatus,
                 moveInDate: moveInDate ? new Date(moveInDate) : undefined,
                 numberOfOccupants, hasPets, petDetails,
                 currentAddress, preferredLeaseTerm,
@@ -422,6 +490,13 @@ export const updateApplicationStatus = async (req: Request, res: Response): Prom
         const { id } = req.params;
         const { status, rejectionReason } = req.body;
 
+        const callerId = req.user?.id;
+        const callerRole = req.user?.role;
+        if (!callerId || !callerRole) {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
+
         const application = await prisma.application.findUnique({
             where: {
                 id: Number(id)
@@ -436,6 +511,15 @@ export const updateApplicationStatus = async (req: Request, res: Response): Prom
             res.status(404).json({ message: "Application not found" });
             return;
         };
+
+        // Only the property's assigned manager, its landlord, or an admin can
+        // decide on an application.
+        const isManager = application.property.managerCognitoId === callerId;
+        const isLandlord = application.property.landlordCognitoId === callerId;
+        if (callerRole !== "admin" && !isManager && !isLandlord) {
+            res.status(403).json({ message: "Access Denied" });
+            return;
+        }
 
         // Mark as viewed if not already
         if (!application.viewedAt) {
@@ -618,12 +702,19 @@ export const updateApplicationStatus = async (req: Request, res: Response): Prom
 export const payApplicationFee = async (req: Request, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
+        const callerId = req.user?.id;
+        if (!callerId) { res.status(401).json({ message: "Unauthorized" }); return; }
+
         const application = await prisma.application.findUnique({
             where: { id: Number(id) },
             include: { property: true, tenant: true },
         });
 
         if (!application) { res.status(404).json({ message: "Application not found" }); return; }
+        if (application.tenantCognitoId !== callerId) {
+            res.status(403).json({ message: "Access Denied" });
+            return;
+        }
         if (application.status !== "Approved") { res.status(400).json({ message: "Application must be approved before paying fee" }); return; }
         if (application.applicationFeePaid) { res.status(400).json({ message: "Application fee already paid" }); return; }
 
@@ -662,6 +753,9 @@ export const verifyApplicationFee = async (req: Request, res: Response): Promise
         const { reference } = req.query;
         if (!reference) { res.status(400).json({ message: "Reference required" }); return; }
 
+        const callerId = req.user?.id;
+        if (!callerId) { res.status(401).json({ message: "Unauthorized" }); return; }
+
         const paystackResult = await verifyTransaction(reference as string);
         if (paystackResult.data.status !== "success") {
             res.status(400).json({ message: "Payment not successful" });
@@ -673,6 +767,10 @@ export const verifyApplicationFee = async (req: Request, res: Response): Promise
         });
 
         if (!application) { res.status(404).json({ message: "Application not found" }); return; }
+        if (application.tenantCognitoId !== callerId) {
+            res.status(403).json({ message: "Access Denied" });
+            return;
+        }
 
         const result = await handleAppFeeSuccess(application.id);
         if (result.alreadyProcessed) {

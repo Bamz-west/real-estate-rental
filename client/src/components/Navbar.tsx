@@ -7,12 +7,13 @@ import { Button } from "./ui/button";
 import { useGetAuthUserQuery } from "@/state/api";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "aws-amplify/auth";
-import { Bell, MessageCircle, Plus, Menu, X } from "lucide-react";
+import { MessageCircle, Plus, Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { SidebarTrigger } from "./ui/sidebar";
 import { ThemeToggle } from "./ThemeToggle";
+import NotificationBell from "./NotificationBell";
 
 const isDevBypass = process.env.NEXT_PUBLIC_DEV_AUTH_BYPASS === "true";
 
@@ -64,14 +65,13 @@ const Navbar = () => {
 
                     <Link href={"/"} className="cursor-pointer" scroll={false}>
                         <div className="flex items-center gap-1.5">
-                            <svg width="28" height="28" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
-                                <path d="M64 10L108 50V100C108 102.2 106.2 104 104 104H64V10Z" fill={isTransparent ? "rgba(255,255,255,0.7)" : "#1e3f65"}/>
-                                <path d="M56 10L12 50V100C12 102.2 13.8 104 16 104H56V10Z" fill={isTransparent ? "white" : "#1a365d"}/>
-                                <path d="M56 10L64 10L108 50L100 50L60 16L20 50L12 50L56 10Z" fill="#c9a962"/>
-                                <rect x="58" y="10" width="4" height="94" fill="#c9a962" opacity="0.3"/>
-                                <path d="M36 104V70C36 61.2 43.2 54 52 54V104H36Z" fill="#c9a962"/>
-                                <rect x="72" y="58" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
-                                <rect x="72" y="76" width="12" height="12" rx="2" fill="#c9a962" opacity="0.5"/>
+                            <svg width="28" height="28" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
+                                <g transform="translate(30, 30)">
+                                    <rect x="22" y="12" width="76" height="76" rx="18" fill={isTransparent ? "#ffffff" : "#2563eb"}/>
+                                    <rect x="2" y="46" width="44" height="44" rx="11" fill={isTransparent ? "rgba(255,255,255,0.55)" : "#1a365d"}/>
+                                    <rect x="20" y="46" width="4" height="44" fill={isTransparent ? "transparent" : "#ffffff"}/>
+                                    <circle cx="76" cy="34" r="5" fill={isTransparent ? "rgba(255,255,255,0.3)" : "#ffffff"}/>
+                                </g>
                             </svg>
                             <span className={`text-xl font-bold tracking-tight leading-none transition-colors duration-300 ${isTransparent ? "text-white" : "text-foreground"}`} style={{fontFamily: "var(--font-dm-sans)"}}>havyn</span>
                         </div>
@@ -167,12 +167,7 @@ const Navbar = () => {
                                 <MessageCircle className={`w-5 h-5 transition-colors duration-300 ${isTransparent ? "text-white/80" : "text-muted-foreground"}`} />
                             </button>
 
-                            <button
-                                className={`relative hidden md:flex items-center justify-center w-9 h-9 rounded-xl transition-colors ${isTransparent ? "hover:bg-white/10" : "hover:bg-accent"}`}
-                                onClick={() => router.push("/notifications")}
-                            >
-                                <Bell className={`w-5 h-5 transition-colors duration-300 ${isTransparent ? "text-white/80" : "text-muted-foreground"}`} />
-                            </button>
+                            <NotificationBell isTransparent={isTransparent} />
 
                             <div className={`w-px h-6 hidden md:block mx-1 ${isTransparent ? "bg-white/20" : "bg-border"}`} />
 

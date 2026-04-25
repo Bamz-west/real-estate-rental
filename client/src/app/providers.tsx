@@ -1,10 +1,20 @@
 "use client";
 
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import StoreProvider from "@/state/redux";
 import { Authenticator } from "@aws-amplify/ui-react";
 import Auth from "./(auth)/authProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import PostHogProvider from "@/components/PostHogProvider";
+
+function ScrollToTop() {
+    const pathname = usePathname();
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [pathname]);
+    return null;
+}
 
 const Providers = ({ children }: { children: React.ReactNode }) => {
 
@@ -16,6 +26,7 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
                 <PostHogProvider>
                     <Authenticator.Provider>
                         <Auth>
+                            <ScrollToTop />
                             {children}
                         </Auth>
                     </Authenticator.Provider>

@@ -47,10 +47,12 @@ export const parseSearchQuery = async (req: Request, res: Response): Promise<voi
       res.status(400).json({ message: "Query string is required" });
       return;
     }
+    // Cap to prevent excess token billing and prompt-injection payload size.
+    const trimmed = query.slice(0, 300);
 
     const prompt = `You are a Lagos, Nigeria rental search assistant. Parse the user's natural language query into structured search filters.
 
-User query: "${query}"
+User query: "${trimmed}"
 
 Valid property types: Rooms, Apartment, Villa, Townhouse, Cottage, Bungalow, Duplex, Penthouse, Studio, Loft, MiniFlat
 Valid neighborhoods: Lekki, Victoria Island, Ikoyi, Ajah, Banana Island, Ikeja, Yaba, Surulere, Maryland, Gbagada, Magodo, Ogba, Festac, Amuwo-Odofin, Isolo, Ilupeju, Anthony, Berger, Ojodu, Agege, Mushin, Oshodi, Ikotun, Ikorodu, Epe, Badagry, Sangotedo, Ibeju-Lekki, Abijo, Awoyaya, Lakowe

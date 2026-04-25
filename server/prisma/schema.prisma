@@ -88,6 +88,14 @@ enum EmploymentStatus {
   Retired
 }
 
+enum MaritalStatus {
+  Single
+  Married
+  Divorced
+  Widowed
+  Other
+}
+
 enum LeaseTerm {
   Monthly
   SixMonths
@@ -355,6 +363,9 @@ model Manager {
   smileResultText       String?
   smileConfidence       Float?
   signatureUrl          String?
+  deletedAt             DateTime?
+  deletionReason        String?
+  deletionScheduledAt   DateTime?
   createdAt             DateTime @default(now())
 
   managedProperties Property[]
@@ -384,6 +395,9 @@ model Tenant {
   smileResultText       String?
   smileConfidence       Float?
   signatureUrl          String?
+  deletedAt             DateTime?
+  deletionReason        String?
+  deletionScheduledAt   DateTime?
   createdAt             DateTime @default(now())
 
   properties          Property[]           @relation("TenantProperties")
@@ -419,6 +433,9 @@ model Landlord {
   smileResultText       String?
   smileConfidence       Float?
   signatureUrl          String?
+  deletedAt             DateTime?
+  deletionReason        String?
+  deletionScheduledAt   DateTime?
   createdAt             DateTime @default(now())
 
   properties              Property[]
@@ -471,6 +488,7 @@ model Application {
   // Enhanced fields
   employmentStatus  EmploymentStatus?
   employerName      String?
+  maritalStatus     MaritalStatus?
   monthlyIncome     String?           // Bracket e.g. "200000-500000"
   moveInDate        DateTime?
   numberOfOccupants Int?
@@ -516,6 +534,7 @@ model Lease {
   managerSignedByName String?
   tenantSignatureUrl  String?
   managerSignatureUrl String?
+  lawyerStampUrl      String?    // Override: per-lease lawyer stamp (falls back to platform default)
 
   property       Property        @relation(fields: [propertyId], references: [id])
   tenant         Tenant          @relation(fields: [tenantCognitoId], references: [cognitoId])
@@ -884,6 +903,7 @@ enum PayoutStatus {
   Sent
   Completed
   Failed
+  Reversed
 }
 
 enum EscrowType {
@@ -937,19 +957,25 @@ model Payout {
   id                  Int          @id @default(autoincrement())
   paymentId           Int?
   bookingId           Int?
+  moveInInvoiceId     Int?
   recipientCognitoId  String
   recipientType       String       // "havyn" | "agent" | "landlord"
   amount              Float
   feeType             String       // "rent" | "agency" | "legal" | "service" | "cleaning"
   paystackTransferRef String?      @unique
   status              PayoutStatus @default(Pending)
+  retryCount          Int          @default(0)
+  failureReason       String?
+  lastAttemptAt       DateTime?
   createdAt           DateTime     @default(now())
 
-  payment Payment? @relation(fields: [paymentId], references: [id])
-  booking Booking? @relation(fields: [bookingId], references: [id])
+  payment       Payment?       @relation(fields: [paymentId], references: [id])
+  booking       Booking?       @relation(fields: [bookingId], references: [id])
+  moveInInvoice MoveInInvoice? @relation(fields: [moveInInvoiceId], references: [id])
 
   @@index([recipientCognitoId])
   @@index([status])
+  @@index([moveInInvoiceId])
 }
 
 model EscrowHold {
@@ -991,6 +1017,7 @@ model MoveInInvoice {
 
   lease       Lease?       @relation(fields: [leaseId], references: [id])
   application Application? @relation(fields: [applicationId], references: [id])
+  payouts     Payout[]
 
   @@index([tenantCognitoId])
   @@index([applicationId])
@@ -1092,4 +1119,109 @@ model FaqArticle {
 
   @@index([category])
   @@index([isPublished])
+}
+
+// ─── PLATFORM SETTINGS ───────────────────────────────────────
+
+model PlatformSetting {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// ─── AUDIT LOG (tamper-evident, append-only) ────────────────
+
+enum ActorType {
+  User
+  System
+  Webhook
+  Cron
+}
+
+model AuditLog {
+  id             BigInt    @id @default(autoincrement())
+  eventTime      DateTime  @default(now())
+  actorType      ActorType
+  actorId        String?
+  actorIp        String?
+  actorUserAgent String?
+  action         String    // e.g. "payment.refund.processed", "user.role.changed"
+  entityType     String    // "Payment" | "Lease" | "User" | "Property" | "Refund" | etc
+  entityId       String
+  before         Json?
+  after          Json?
+  metadata       Json?
+  hash           String    // SHA256(prevHash || canonicalJson(content))
+  prevHash       String?
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([eventTime])
+  @@index([action])
+}
+
+// ─── REVENUE LEDGER (P&L source of truth) ───────────────────
+
+enum LedgerEntryType {
+  RevenueRentCommission
+  RevenueApplicationFee
+  RevenueLegalFee
+  RevenueLatePenalty
+  RevenueListingPromotion
+  RevenueSubscription
+  CostPaystackProcessing
+  CostPaystackTransfer
+  CostSmsEmail
+  CostSmileKyc
+  CostAnthropicAi
+  AdjustmentRefund
+  AdjustmentDispute
+}
+
+model RevenueLedger {
+  id                BigInt          @id @default(autoincrement())
+  eventTime         DateTime        @default(now())
+  type              LedgerEntryType
+  amountKobo        BigInt          // signed: revenue +, cost -
+  currency          String          @default("NGN")
+  paymentId         Int?
+  payoutId          Int?
+  refundId          Int?
+  bookingId         Int?
+  leaseId           Int?
+  propertyId        Int?
+  counterpartyType  String?         // "landlord" | "manager" | "tenant" | "paystack" | "lawyer" | "havyn"
+  counterpartyId    String?
+  paystackReference String?
+  settled           Boolean         @default(false)
+  settledAt         DateTime?
+  metadata          Json?
+
+  @@index([eventTime])
+  @@index([type])
+  @@index([propertyId])
+  @@index([counterpartyId])
+  @@index([settled])
+  @@index([paymentId])
+}
+
+// ─── ACCOUNT DELETION ───────────────────────────────────────
+
+model AccountDeletion {
+  id            Int      @id @default(autoincrement())
+  cognitoId     String
+  userType      String   // "tenant" | "manager" | "landlord"
+  status        String   @default("Scheduled") // "Scheduled" | "Anonymized" | "Cancelled"
+  requestedBy   String   // cognitoId of requester (self or admin)
+  reason        String?
+  scheduledFor  DateTime
+  anonymizedAt  DateTime?
+  cancelledAt   DateTime?
+  metadata      Json?
+  createdAt     DateTime @default(now())
+
+  @@index([cognitoId])
+  @@index([status])
+  @@index([scheduledFor])
 }

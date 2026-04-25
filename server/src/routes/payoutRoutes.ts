@@ -17,6 +17,10 @@ import {
   getPayouts,
   triggerPayout,
   getEarningsSummary,
+  getAllPayouts,
+  retryPayoutEndpoint,
+  bulkTriggerPayouts,
+  getPayoutBreakdown,
 } from "../controllers/payoutControllers";
 import { authMiddleware } from "../middleware/authMiddleware";
 
@@ -106,11 +110,33 @@ router.get(
   getEscrowHolds
 );
 
-// ─── Admin payout trigger ───────────────────────────────────
+// ─── Admin payout management ────────────────────────────────
+router.get(
+  "/all",
+  authMiddleware(["admin"]),
+  getAllPayouts
+);
+router.post(
+  "/bulk-trigger",
+  authMiddleware(["admin"]),
+  bulkTriggerPayouts
+);
+router.post(
+  "/:id/retry",
+  authMiddleware(["admin"]),
+  retryPayoutEndpoint
+);
 router.post(
   "/:id/trigger",
   authMiddleware(["admin"]),
   triggerPayout
+);
+
+// ─── Payout breakdown (agents/landlords) ────────────────────
+router.get(
+  "/breakdown",
+  authMiddleware(["manager", "landlord"]),
+  getPayoutBreakdown
 );
 
 export default router;

@@ -37,6 +37,11 @@ export const createManager = async (req: Request, res: Response): Promise<void> 
     try {
         const { cognitoId, name, email, phoneNumber } = req.body;
 
+        if (!req.user || req.user.id !== cognitoId) {
+            res.status(403).json({ message: "Access Denied" });
+            return;
+        }
+
         // Check if Manager already exists
         const existingManager = await prisma.manager.findUnique({
             where: { cognitoId }

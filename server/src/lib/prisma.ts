@@ -12,3 +12,19 @@ export const prisma =
   });
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+
+// Attach audit safety-net middleware. Imported lazily to avoid circular import
+// (audit.ts imports from this file). Guarded so we only attach once even if
+// the module is re-imported in dev hot-reload.
+declare global {
+  // eslint-disable-next-line no-var
+  var __havynAuditAttached: boolean | undefined;
+}
+if (!globalThis.__havynAuditAttached) {
+  // Defer require until after `prisma` has been assigned to break the circular
+  // import safely.
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { attachAuditMiddleware } = require("./audit") as typeof import("./audit");
+  attachAuditMiddleware(prisma);
+  globalThis.__havynAuditAttached = true;
+}

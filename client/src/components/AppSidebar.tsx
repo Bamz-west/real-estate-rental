@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "./ui/sidebar";
-import { Building, FileText, Heart, Home, Menu, Settings, X, LayoutDashboard, Users, AlertTriangle, MessageSquare, Wrench, Search, CreditCard, RefreshCw, Bell, ShieldAlert, CalendarDays, Shield, UserCheck, Wallet, DollarSign, Receipt, Plus, RotateCcw, Headset, LifeBuoy } from "lucide-react";
+import { Building, FileText, Heart, Home, Menu, Settings, X, LayoutDashboard, Users, AlertTriangle, MessageSquare, Wrench, Search, CreditCard, RefreshCw, Bell, ShieldAlert, CalendarDays, Shield, UserCheck, Wallet, DollarSign, Receipt, Plus, RotateCcw, Headset, LifeBuoy, ScrollText } from "lucide-react";
 import { NAVBAR_HEIGHT } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -19,6 +19,7 @@ const AppSidebar = ({ userType }: AppSidebarProps) => {
             { icon: Users, label: "Users", href: "/admin/users" },
             { icon: CreditCard, label: "Subscriptions", href: "/admin/subscriptions" },
             { icon: ShieldAlert, label: "Fraud Detection", href: "/admin/fraud" },
+            { icon: Wallet, label: "Finance", href: "/admin/finance" },
             { icon: RotateCcw, label: "Refunds", href: "/admin/refunds" },
             { icon: AlertTriangle, label: "Reports", href: "/admin/reports" },
             { icon: Headset, label: "Support", href: "/admin/support" },
@@ -31,12 +32,15 @@ const AppSidebar = ({ userType }: AppSidebarProps) => {
             { icon: DollarSign, label: "Analytics & Earnings", href: "/landlords/earnings" },
             { icon: Wallet, label: "Bank Account", href: "/landlords/bank-account" },
             { icon: CreditCard, label: "Subscription", href: "/landlords/subscription" },
+            { icon: MessageSquare, label: "Messages", href: "/messages" },
+            { icon: Bell, label: "Notifications", href: "/notifications" },
             { icon: LifeBuoy, label: "Support", href: "/landlords/support" },
             { icon: Settings, label: "Settings", href: "/landlords/settings" },
         ] : userType === "manager"
         ? [
             { icon: Building, label: "Properties", href: "/managers/properties" },
             { icon: FileText, label: "Applications", href: "/managers/applications" },
+            { icon: ScrollText, label: "Leases", href: "/managers/leases" },
             { icon: CalendarDays, label: "Bookings", href: "/managers/bookings" },
             { icon: Wrench, label: "Maintenance", href: "/managers/maintenance" },
             { icon: RefreshCw, label: "Renewals", href: "/managers/renewals" },

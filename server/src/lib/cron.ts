@@ -4,6 +4,9 @@ import { recalculateAllRentScores } from "./rentScore";
 import { emitToUser } from "./socket";
 import { sendVerificationExpired, sendSlaWarning } from "./email";
 import { tripleNotify } from "./notifications";
+import { triggerPayoutTransfer, retryFailedPayout } from "./payoutService";
+import { executeAccountDeletion } from "./accountDeletionService";
+import { verifyAuditChainIntegrity, safeRecordAudit } from "./audit";
 
 /**
  * Generates monthly payment records for active leases.
@@ -311,6 +314,131 @@ async function autoCloseResolvedTickets() {
   }
 }
 
+/**
+ * Auto-triggers pending payouts for recipients with verified accounts.
+ * Runs every 6 hours.
+ */
+async function processAutomaticPayouts() {
+  console.log("[CRON] Processing automatic payouts...");
+
+  try {
+    const pendingPayouts = await prisma.payout.findMany({
+      where: { status: "Pending" },
+      select: { id: true, recipientType: true, recipientCognitoId: true },
+    });
+
+    let triggered = 0;
+    let autoCompleted = 0;
+
+    for (const payout of pendingPayouts) {
+      const result = await triggerPayoutTransfer(payout.id);
+      if (result.success) {
+        if (payout.recipientType === "havyn") {
+          autoCompleted++;
+        } else {
+          triggered++;
+        }
+      }
+    }
+
+    console.log(`[CRON] Auto-completed ${autoCompleted} havyn payouts, triggered ${triggered} transfers.`);
+  } catch (error: any) {
+    console.error("[CRON] Error processing automatic payouts:", error.message);
+  }
+}
+
+/**
+ * Retries failed payouts that haven't exceeded max retries.
+ * Runs daily at 06:00.
+ */
+async function retryFailedPayoutsJob() {
+  console.log("[CRON] Retrying failed payouts...");
+
+  try {
+    const failedPayouts = await prisma.payout.findMany({
+      where: { status: "Failed", retryCount: { lt: 3 } },
+      select: { id: true },
+    });
+
+    let retried = 0;
+    let succeeded = 0;
+
+    for (const payout of failedPayouts) {
+      const result = await retryFailedPayout(payout.id);
+      retried++;
+      if (result.success) succeeded++;
+    }
+
+    console.log(`[CRON] Retried ${retried} payouts, ${succeeded} succeeded.`);
+  } catch (error: any) {
+    console.error("[CRON] Error retrying failed payouts:", error.message);
+  }
+}
+
+/**
+ * Processes scheduled account deletions past grace period.
+ * Runs daily at 05:00.
+ */
+async function processScheduledDeletions() {
+  console.log("[CRON] Processing scheduled account deletions...");
+  const now = new Date();
+
+  try {
+    const due = await prisma.accountDeletion.findMany({
+      where: {
+        status: "Scheduled",
+        scheduledFor: { lte: now },
+      },
+    });
+
+    let processed = 0;
+    for (const deletion of due) {
+      const result = await executeAccountDeletion(
+        deletion.cognitoId,
+        deletion.userType as "tenant" | "manager" | "landlord"
+      );
+      if (result.success) processed++;
+    }
+
+    if (due.length > 0) {
+      console.log(`[CRON] Processed ${processed}/${due.length} account deletions.`);
+    }
+  } catch (error: any) {
+    console.error("[CRON] Error processing deletions:", error.message);
+  }
+}
+
+/**
+ * Walks the entire AuditLog chain and verifies hash integrity. Any tampering
+ * (retroactive edit, deletion of a row) breaks the chain and shows up here.
+ * Runs daily at 03:30. On failure, writes a SystemAlert audit row that future
+ * SuperAdmin notification jobs can pick up.
+ */
+async function checkAuditChainIntegrity() {
+  console.log("[CRON] Verifying audit log chain integrity...");
+  try {
+    const result = await verifyAuditChainIntegrity();
+    if (!result.ok) {
+      console.error(`[CRON] AUDIT CHAIN BROKEN: ${result.message}`);
+      await safeRecordAudit({
+        action: "audit_log.integrity_alert",
+        entityType: "AuditLog",
+        entityId: "chain",
+        metadata: {
+          firstBrokenId: result.firstBrokenId?.toString() ?? null,
+          rowsChecked: result.rowsChecked,
+          message: result.message,
+        },
+        actor: { actorType: "Cron", actorId: "cron:audit_integrity" },
+      });
+    } else {
+      console.log(`[CRON] Audit chain integrity OK: ${result.rowsChecked} rows verified`);
+    }
+  } catch (err) {
+    console.error("[CRON] Audit integrity check error:", err);
+  }
+}
+
 export function startCronJobs() {
   // 1st of every month at 00:05
   cron.schedule("5 0 1 * *", generateMonthlyPayments);
@@ -332,6 +460,18 @@ export function startCronJobs() {
 
   // Daily at 04:00 — auto-close resolved tickets
   cron.schedule("0 4 * * *", autoCloseResolvedTickets);
+
+  // Every 6 hours — auto-process pending payouts
+  cron.schedule("0 */6 * * *", processAutomaticPayouts);
+
+  // Daily at 06:00 — retry failed payouts
+  cron.schedule("0 6 * * *", retryFailedPayoutsJob);
+
+  // Daily at 05:00 — process scheduled account deletions
+  cron.schedule("0 5 * * *", processScheduledDeletions);
+
+  // Daily at 03:30 — verify audit log chain integrity
+  cron.schedule("30 3 * * *", checkAuditChainIntegrity);
 
   console.log("[CRON] Scheduled automation jobs.");
 }

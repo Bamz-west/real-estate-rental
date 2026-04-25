@@ -1,6 +1,7 @@
 "use client";
 
 import SettingsForm from "@/components/SettingsForm";
+import DangerZoneDeleteAccount from "@/components/DangerZoneDeleteAccount";
 import { useGetAuthUserQuery, useUpdateTenantSettingsMutation } from "@/state/api";
 import { Star } from "lucide-react";
 
@@ -96,6 +97,7 @@ const TenantSettings = () => {
                 profileImageUrl={authUser?.userInfo.profileImageUrl}
                 verificationTier={(authUser?.userInfo as any)?.verificationTier}
             />
+            <DangerZoneDeleteAccount />
         </div>
     );
 }

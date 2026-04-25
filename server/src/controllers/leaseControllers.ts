@@ -11,14 +11,32 @@ export const getLeases = async (req: Request, res: Response): Promise<void> => {
     try {
         const cognitoId = req.user?.id;
         const role = req.user?.role;
+        if (!cognitoId || !role) {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
+
+        // Scope by role. Admin sees everything; managers/landlords see only
+        // their properties; tenants see only their own leases.
+        let where: any;
+        if (role === "admin") {
+            where = undefined;
+        } else if (role === "manager") {
+            where = { property: { managerCognitoId: cognitoId } };
+        } else if (role === "landlord") {
+            where = { property: { landlordCognitoId: cognitoId } };
+        } else if (role === "tenant") {
+            where = { tenantCognitoId: cognitoId };
+        } else {
+            res.status(403).json({ message: "Access Denied" });
+            return;
+        }
 
         const leases = await prisma.lease.findMany({
-            where: role === "manager" ? {
-                property: { managerCognitoId: cognitoId }
-            } : undefined,
+            where,
             include: {
-                tenant: true,
-                property: true
+                tenant: { select: { cognitoId: true, name: true, email: true, phoneNumber: true } },
+                property: { include: { location: true } },
             },
             orderBy: { endDate: "desc" },
         });
@@ -54,6 +72,28 @@ export const getMyLeases = async (req: Request, res: Response): Promise<void> =>
 export const getPropertyLeases = async (req: Request, res: Response): Promise<void> => {
     try {
         const { propertyId } = req.params;
+        const callerId = req.user?.id;
+        const callerRole = req.user?.role;
+        if (!callerId || !callerRole) {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
+
+        const property = await prisma.property.findUnique({
+            where: { id: Number(propertyId) },
+            select: { managerCognitoId: true, landlordCognitoId: true },
+        });
+        if (!property) {
+            res.status(404).json({ message: "Property not found" });
+            return;
+        }
+
+        const isMgr = property.managerCognitoId === callerId;
+        const isOwner = property.landlordCognitoId === callerId;
+        if (callerRole !== "admin" && !isMgr && !isOwner) {
+            res.status(403).json({ message: "Access Denied" });
+            return;
+        }
 
         const leases = await prisma.lease.findMany({
             where: { propertyId: Number(propertyId) },
@@ -276,11 +316,35 @@ export const counterSignLease = async (req: Request, res: Response): Promise<voi
 export const getLeasePayments = async (req: Request, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
+        const callerId = req.user?.id;
+        const callerRole = req.user?.role;
+        if (!callerId || !callerRole) {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
+
+        const lease = await prisma.lease.findUnique({
+            where: { id: Number(id) },
+            select: {
+                tenantCognitoId: true,
+                property: { select: { managerCognitoId: true, landlordCognitoId: true } },
+            },
+        });
+        if (!lease) {
+            res.status(404).json({ message: "Lease not found" });
+            return;
+        }
+
+        const isTenant = lease.tenantCognitoId === callerId;
+        const isMgr = lease.property.managerCognitoId === callerId;
+        const isOwner = lease.property.landlordCognitoId === callerId;
+        if (callerRole !== "admin" && !isTenant && !isMgr && !isOwner) {
+            res.status(403).json({ message: "Access Denied" });
+            return;
+        }
 
         const payments = await prisma.payment.findMany({
-            where: {
-                leaseId: Number(id)
-            }
+            where: { leaseId: Number(id) },
         });
 
         res.json(payments);

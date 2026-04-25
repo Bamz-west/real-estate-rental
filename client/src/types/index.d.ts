@@ -67,6 +67,10 @@ declare global {
     isOpen: boolean;
     onClose: () => void;
     propertyId: number;
+    /** When provided, the modal opens in edit/resubmit mode prefilled with this application's data */
+    existingApplication?: any;
+    /** "create" (default) submits a new application; "resubmit" updates and resubmits a denied application */
+    mode?: "create" | "resubmit";
   }
 
   interface ContactWidgetProps {

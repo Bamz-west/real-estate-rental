@@ -40,6 +40,12 @@ export const createTenant = async (req: Request, res: Response): Promise<void> =
     try {
         const { cognitoId, name, email, phoneNumber } = req.body;
 
+        // Enforce that the caller is creating a record for themselves
+        if (!req.user || req.user.id !== cognitoId) {
+            res.status(403).json({ message: "Access Denied" });
+            return;
+        }
+
         // Check if tenant already exists
         const existingTenant = await prisma.tenant.findUnique({
             where: { cognitoId }
@@ -232,9 +238,14 @@ export const submitVerificationDoc = async (req: Request, res: Response): Promis
             return;
         }
 
+        // Sanitise original name: strip path separators, control bytes, and
+        // any character outside a safe filename charset.
+        const safeName = (file.originalname || "file")
+            .replace(/[^a-zA-Z0-9._-]/g, "_")
+            .slice(0, 120);
         const uploadParams = {
             Bucket: process.env.S3_BUCKET_NAME!,
-            Key: `verification/tenants/${cognitoId}-${Date.now()}-${file.originalname}`,
+            Key: `verification/tenants/${cognitoId}-${Date.now()}-${safeName}`,
             Body: file.buffer,
             ContentType: file.mimetype,
         };

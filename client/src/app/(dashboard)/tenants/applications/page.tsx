@@ -3,13 +3,15 @@
 import ApplicationCard from '@/components/ApplicationCard';
 import Header from '@/components/Header';
 import Loading from '@/components/Loading';
-import { useGetApplicationsQuery, useGetAuthUserQuery, usePayApplicationFeeMutation, useResubmitApplicationMutation, useVerifyApplicationFeeQuery } from '@/state/api';
-import { CircleCheckBig, Clock, CreditCard, Download, FileText, Loader2, RefreshCw, XCircle } from 'lucide-react';
+import { useGetApplicationsQuery, useGetAuthUserQuery, usePayApplicationFeeMutation, useVerifyApplicationFeeQuery } from '@/state/api';
+import { CircleCheckBig, Clock, CreditCard, Download, ExternalLink, FileText, Loader2, Pencil, Receipt, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { downloadWithAuth } from '@/lib/utils';
+import { downloadWithAuth, formatDateSafe, formatNaira } from '@/lib/utils';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import ApplicationModal from '@/app/(nondashboard)/search/[id]/ApplicationModal';
 
 const ApplicationsContent = () => {
     const { data: authUser } = useGetAuthUserQuery();
@@ -28,21 +30,7 @@ const ApplicationsContent = () => {
     });
 
     const [payApplicationFee] = usePayApplicationFeeMutation();
-    const [resubmitApplication] = useResubmitApplicationMutation();
-    const [resubmittingId, setResubmittingId] = useState<number | null>(null);
-
-    const handleResubmit = async (applicationId: number) => {
-        setResubmittingId(applicationId);
-        try {
-            await resubmitApplication(applicationId).unwrap();
-            toast.success("Application resubmitted successfully!");
-            refetch();
-        } catch (error: any) {
-            toast.error(error?.data?.message || "Failed to resubmit application");
-        } finally {
-            setResubmittingId(null);
-        }
-    };
+    const [editingApplication, setEditingApplication] = useState<any | null>(null);
 
     // Handle Paystack callback — verify fee payment
     const { data: verifyResult, isSuccess: verifySuccess, isError: verifyError } = useVerifyApplicationFeeQuery(
@@ -91,11 +79,57 @@ const ApplicationsContent = () => {
                         application={application}
                         userType={"renter"}
                     >
+                        {application.status === "Approved" && application.property && (
+                            <div className="px-4 pt-3 border-t border-border/50">
+                                <div className="bg-muted/40 rounded-xl p-3">
+                                    <div className="flex items-center gap-2 mb-2">
+                                        <Receipt className="w-3.5 h-3.5 text-muted-foreground" />
+                                        <p className="text-xs font-semibold text-foreground uppercase tracking-wider">Move-in Cost Breakdown</p>
+                                    </div>
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-xs">
+                                        <span className="text-muted-foreground">Application Fee</span>
+                                        <span className="text-foreground font-medium sm:col-span-2 sm:text-right">{formatNaira(application.property.applicationFee || 0)}</span>
+                                        <span className="text-muted-foreground">Monthly Rent</span>
+                                        <span className="text-foreground font-medium sm:col-span-2 sm:text-right">{formatNaira(application.property.pricePerMonth || 0)}</span>
+                                        <span className="text-muted-foreground">Security Deposit</span>
+                                        <span className="text-foreground font-medium sm:col-span-2 sm:text-right">{formatNaira(application.property.securityDeposit || 0)}</span>
+                                        {application.property.agencyFee ? (
+                                            <>
+                                                <span className="text-muted-foreground">Agency Fee</span>
+                                                <span className="text-foreground font-medium sm:col-span-2 sm:text-right">{formatNaira(application.property.agencyFee)}</span>
+                                            </>
+                                        ) : null}
+                                        {application.property.legalFee ? (
+                                            <>
+                                                <span className="text-muted-foreground">Legal Fee</span>
+                                                <span className="text-foreground font-medium sm:col-span-2 sm:text-right">{formatNaira(application.property.legalFee)}</span>
+                                            </>
+                                        ) : null}
+                                        {application.property.serviceFee ? (
+                                            <>
+                                                <span className="text-muted-foreground">Service Fee</span>
+                                                <span className="text-foreground font-medium sm:col-span-2 sm:text-right">{formatNaira(application.property.serviceFee)}</span>
+                                            </>
+                                        ) : null}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                         <div className="flex flex-col sm:flex-row justify-between gap-3 p-4">
                             {application.status === "Approved" && application.applicationFeePaid ? (
-                                <div className="bg-emerald-50 dark:bg-emerald-950/30 rounded-xl p-4 text-emerald-700 dark:text-emerald-400 grow flex items-center text-sm">
-                                    <CircleCheckBig className="w-4 h-4 mr-2 flex-shrink-0" />
-                                    Rented until {new Date(application.lease?.endDate).toLocaleDateString()}
+                                <div className="bg-emerald-50 dark:bg-emerald-950/30 rounded-xl p-4 text-emerald-700 dark:text-emerald-400 grow text-sm">
+                                    <div className="flex items-center">
+                                        <CircleCheckBig className="w-4 h-4 mr-2 flex-shrink-0" />
+                                        {application.lease?.endDate
+                                            ? `Rented until ${formatDateSafe(application.lease.endDate)}`
+                                            : "Application fee paid — pay the move-in invoice to finalize your lease"}
+                                    </div>
+                                    {application.applicationFeePaid && !application.leaseId && (
+                                        <Link href="/tenants/invoices" className="mt-2 ml-6 inline-flex items-center text-xs font-medium text-primary-700 dark:text-primary-400 hover:underline">
+                                            <CreditCard className="w-3 h-3 mr-1" />
+                                            View & Pay Move-In Invoice
+                                        </Link>
+                                    )}
                                 </div>
                             ) : application.status === "Approved" && !application.applicationFeePaid ? (
                                 <div className="bg-blue-50 dark:bg-blue-950/30 rounded-xl p-4 text-blue-700 dark:text-blue-400 grow flex items-center text-sm">
@@ -131,15 +165,10 @@ const ApplicationsContent = () => {
                                     <Button
                                         size="sm"
                                         className="rounded-xl bg-primary-700 hover:bg-primary-800 text-white text-sm"
-                                        onClick={() => handleResubmit(application.id)}
-                                        disabled={resubmittingId === application.id}
+                                        onClick={() => setEditingApplication(application)}
                                     >
-                                        {resubmittingId === application.id ? (
-                                            <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-                                        ) : (
-                                            <RefreshCw className="w-4 h-4 mr-1.5" />
-                                        )}
-                                        Resubmit
+                                        <Pencil className="w-4 h-4 mr-1.5" />
+                                        Edit & Resubmit
                                     </Button>
                                 )}
 
@@ -156,6 +185,18 @@ const ApplicationsContent = () => {
                                         )}
                                         Pay Application Fee
                                     </Button>
+                                )}
+
+                                {application.status === "Approved" && application.property?.id && (
+                                    <Link href={`/search/${application.property.id}`}>
+                                        <Button
+                                            variant="outline"
+                                            className="rounded-xl text-sm"
+                                        >
+                                            <ExternalLink className="w-4 h-4 mr-1.5" />
+                                            View Property
+                                        </Button>
+                                    </Link>
                                 )}
 
                                 {application.status === "Approved" && application.leaseId && (
@@ -180,6 +221,19 @@ const ApplicationsContent = () => {
                     </div>
                 )}
             </div>
+
+            {editingApplication && (
+                <ApplicationModal
+                    isOpen={!!editingApplication}
+                    onClose={() => {
+                        setEditingApplication(null);
+                        refetch();
+                    }}
+                    propertyId={editingApplication.propertyId}
+                    existingApplication={editingApplication}
+                    mode="resubmit"
+                />
+            )}
         </div>
     );
 };

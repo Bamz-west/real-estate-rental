@@ -1,9 +1,9 @@
 "use client";
 
-import { Mail, MapPin, PhoneCall, Calendar, ChevronDown, ChevronUp, Briefcase, Users, PawPrint, Home, Star } from "lucide-react";
+import { Mail, MapPin, PhoneCall, Calendar, ChevronDown, ChevronUp, Briefcase, Users, PawPrint, Home, Star, User, Heart } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
-import { formatNaira } from "@/lib/utils";
+import { formatNaira, formatDateSafe } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 const ApplicationCard = ({
@@ -82,21 +82,21 @@ const ApplicationCard = ({
                             <Calendar className="w-4 h-4 text-muted-foreground" />
                             <div>
                                 <p className="text-muted-foreground text-xs">Start</p>
-                                <p className="text-foreground font-medium">{new Date(application.lease?.startDate).toLocaleDateString()}</p>
+                                <p className="text-foreground font-medium">{formatDateSafe(application.lease?.startDate, "Pending")}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2 text-sm">
                             <Calendar className="w-4 h-4 text-muted-foreground" />
                             <div>
                                 <p className="text-muted-foreground text-xs">End</p>
-                                <p className="text-foreground font-medium">{new Date(application.lease?.endDate).toLocaleDateString()}</p>
+                                <p className="text-foreground font-medium">{formatDateSafe(application.lease?.endDate, "Pending")}</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-2 text-sm">
                             <Calendar className="w-4 h-4 text-muted-foreground" />
                             <div>
                                 <p className="text-muted-foreground text-xs">Next Payment</p>
-                                <p className="text-foreground font-medium">{new Date(application.lease?.nextPaymentDate).toLocaleDateString()}</p>
+                                <p className="text-foreground font-medium">{formatDateSafe(application.lease?.nextPaymentDate, "Pending")}</p>
                             </div>
                         </div>
                     </div>
@@ -164,6 +164,22 @@ const ApplicationCard = ({
                     {showDetails && (
                         <div className="border-t border-border/50 px-6 py-4 bg-muted/30">
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                                <div className="flex items-start gap-2">
+                                    <User className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                                    <div>
+                                        <p className="text-muted-foreground text-xs">Applicant Name</p>
+                                        <p className="text-foreground font-medium">{application.name || application.tenant?.name || "—"}</p>
+                                    </div>
+                                </div>
+                                {application.maritalStatus && (
+                                    <div className="flex items-start gap-2">
+                                        <Heart className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                                        <div>
+                                            <p className="text-muted-foreground text-xs">Marital Status</p>
+                                            <p className="text-foreground font-medium">{application.maritalStatus}</p>
+                                        </div>
+                                    </div>
+                                )}
                                 {application.employmentStatus && (
                                     <div className="flex items-start gap-2">
                                         <Briefcase className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />

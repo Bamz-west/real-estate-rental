@@ -3,7 +3,10 @@
 import {
   useGetLandlordAnalyticsQuery,
   useGetMyLandlordSubscriptionQuery,
+  useGetPayoutBreakdownQuery,
+  useGetMyPayoutsQuery,
 } from "@/state/api";
+import { useState } from "react";
 import {
   Building,
   TrendingUp,
@@ -13,6 +16,7 @@ import {
   Home,
   Clock,
   ArrowUpRight,
+  Wallet,
 } from "lucide-react";
 import { formatNaira } from "@/lib/utils";
 import {
@@ -34,9 +38,19 @@ for (let i = 5; i >= 0; i--) {
   MONTH_LABELS[key] = d.toLocaleDateString("en-NG", { month: "short" });
 }
 
+const feeTypeColors: Record<string, string> = {
+  rent: "bg-emerald-500",
+  agency: "bg-blue-500",
+  legal: "bg-purple-500",
+  service: "bg-amber-500",
+};
+
 const LandlordAnalyticsPage = () => {
   const { data: analytics, isLoading } = useGetLandlordAnalyticsQuery();
   const { data: subscription } = useGetMyLandlordSubscriptionQuery();
+  const [breakdownPeriod, setBreakdownPeriod] = useState("all");
+  const { data: breakdown } = useGetPayoutBreakdownQuery({ period: breakdownPeriod });
+  const { data: payouts } = useGetMyPayoutsQuery({});
 
   const tierConfig = subscription?.tierConfig;
   const hasAnalytics = tierConfig?.hasAnalytics !== false;
@@ -244,6 +258,80 @@ const LandlordAnalyticsPage = () => {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+      {/* Payout Breakdown */}
+      <div className="bg-card border border-border rounded-xl p-5">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Wallet className="w-5 h-5 text-muted-foreground" />
+            <h2 className="text-sm font-semibold text-foreground">Earnings Breakdown</h2>
+          </div>
+          <div className="flex gap-1.5">
+            {["30d", "90d", "all"].map((p) => (
+              <button
+                key={p}
+                onClick={() => setBreakdownPeriod(p)}
+                className={`px-2.5 py-1 text-[11px] rounded-full font-medium transition-colors ${
+                  breakdownPeriod === p
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground hover:bg-muted/80"
+                }`}
+              >
+                {p === "30d" ? "30d" : p === "90d" ? "90d" : "All"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {breakdown && Object.keys(breakdown).length > 0 ? (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {Object.entries(breakdown).map(([feeType, amount]: [string, any]) => (
+              <div key={feeType} className="flex items-center gap-2.5 p-3 bg-muted/50 rounded-lg">
+                <div className={`w-3 h-3 rounded-full ${feeTypeColors[feeType] || "bg-gray-500"}`} />
+                <div>
+                  <p className="text-xs text-muted-foreground capitalize">{feeType}</p>
+                  <p className="text-sm font-bold text-foreground">{formatNaira(amount || 0)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground text-center py-4">No payout data yet.</p>
+        )}
+      </div>
+
+      {/* Recent Payouts */}
+      {payouts && payouts.length > 0 && (
+        <div className="bg-card border border-border rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-border">
+            <h2 className="text-sm font-semibold text-foreground">Recent Payouts</h2>
+          </div>
+          <div className="divide-y divide-border">
+            {payouts.slice(0, 10).map((payout: any) => (
+              <div key={payout.id} className="flex items-center justify-between px-5 py-3">
+                <div>
+                  <p className="text-sm font-medium text-foreground capitalize">
+                    {payout.feeType} — {payout.payment?.lease?.property?.name || payout.moveInInvoice?.application?.property?.name || "N/A"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {new Date(payout.createdAt).toLocaleDateString("en-NG", { month: "short", day: "numeric", year: "numeric" })}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-semibold text-foreground">{formatNaira(payout.amount)}</p>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
+                    payout.status === "Completed" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" :
+                    payout.status === "Pending" ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" :
+                    payout.status === "Failed" ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300" :
+                    "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+                  }`}>
+                    {payout.status}
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

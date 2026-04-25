@@ -6,14 +6,89 @@ import {
   verifyTransaction,
   validateWebhookSignature,
 } from "../lib/paystack";
-import { sendPaymentReceipt } from "../lib/email";
+import { sendPaymentReceipt, sendPaymentReceivedManagerNotification } from "../lib/email";
 import { calculateRentScore } from "../lib/rentScore";
 import { handleAppFeeSuccess, handleMoveInPaymentSuccess } from "../lib/paymentHandlers";
 import { tripleNotify } from "../lib/notifications";
+import { generateReceiptPdf } from "../lib/receiptPdfGenerator";
+import { createPayoutsForRentPayment } from "../lib/payoutService";
 
 // Generate a unique reference for each transaction
 function generateReference(): string {
   return `RNT-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
+}
+
+/**
+ * Notify the property manager or self-managing landlord when a payment is received.
+ * Resolves the correct recipient and sends tripleNotify + email.
+ */
+async function notifyPropertyOwnerPayment(
+  updatedPayment: any,
+  amount: number,
+  reference: string
+): Promise<void> {
+  const property = updatedPayment.lease.property;
+  const tenant = updatedPayment.lease.tenant;
+
+  // Resolve recipient: manager or self-managing landlord
+  let recipientId: string | null = null;
+  let recipientType: "manager" | "landlord" | null = null;
+  let recipientName: string | null = null;
+  let recipientEmail: string | null = null;
+
+  if (property.managerCognitoId) {
+    const manager = await prisma.manager.findUnique({
+      where: { cognitoId: property.managerCognitoId },
+      select: { cognitoId: true, name: true, email: true },
+    });
+    if (manager) {
+      recipientId = manager.cognitoId;
+      recipientType = "manager";
+      recipientName = manager.name;
+      recipientEmail = manager.email;
+    }
+  }
+
+  // If no manager found (or self-managing landlord), try landlord
+  if (!recipientId && property.landlordCognitoId) {
+    const landlord = await prisma.landlord.findUnique({
+      where: { cognitoId: property.landlordCognitoId },
+      select: { cognitoId: true, name: true, email: true },
+    });
+    if (landlord) {
+      recipientId = landlord.cognitoId;
+      recipientType = "landlord";
+      recipientName = landlord.name;
+      recipientEmail = landlord.email;
+    }
+  }
+
+  if (recipientId && recipientType) {
+    await tripleNotify({
+      userCognitoId: recipientId,
+      userType: recipientType,
+      type: "PaymentReceived",
+      title: "Rent Payment Received",
+      message: `${tenant.name} paid ₦${amount.toLocaleString()} for "${property.name}".`,
+      metadata: { paymentId: updatedPayment.id, amount, tenantName: tenant.name, propertyName: property.name },
+      socketEvent: "payment_received",
+      socketData: { paymentId: updatedPayment.id, amount, tenantName: tenant.name, propertyName: property.name },
+      emailFn: recipientEmail
+        ? () =>
+            sendPaymentReceivedManagerNotification({
+              managerEmail: recipientEmail!,
+              managerName: recipientName || "",
+              tenantName: tenant.name,
+              propertyName: property.name,
+              amount,
+              paymentDate: updatedPayment.paymentDate
+                ? new Date(updatedPayment.paymentDate).toLocaleDateString()
+                : new Date().toLocaleDateString(),
+              reference,
+            })
+        : undefined,
+    });
+  }
 }
 
 /**
@@ -101,6 +176,9 @@ export const verifyPaystackPayment = async (req: Request, res: Response): Promis
 
     const payment = await prisma.payment.findUnique({
       where: { reference },
+      include: {
+        lease: { select: { tenantCognitoId: true, property: { select: { managerCognitoId: true, landlordCognitoId: true } } } },
+      },
     });
 
     if (!payment) {
@@ -108,20 +186,45 @@ export const verifyPaystackPayment = async (req: Request, res: Response): Promis
       return;
     }
 
+    // Ownership: only the paying tenant (or the property's manager/landlord/admin
+    // who is reconciling) may drive verification for this reference.
+    const callerId = req.user?.id;
+    const callerRole = req.user?.role;
+    const isTenant = payment.lease.tenantCognitoId === callerId;
+    const isMgr = payment.lease.property.managerCognitoId === callerId;
+    const isOwner = payment.lease.property.landlordCognitoId === callerId;
+    if (callerRole !== "admin" && !isTenant && !isMgr && !isOwner) {
+      res.status(403).json({ message: "Access Denied" });
+      return;
+    }
+
     const verification = await verifyTransaction(reference);
 
     if (verification.data.status === "success") {
       const amountPaidNaira = verification.data.amount / 100; // kobo → Naira
-      const totalPaid = payment.amountPaid + amountPaidNaira;
 
-      const updatedPayment = await prisma.payment.update({
-        where: { id: payment.id },
+      // Idempotent atomic credit — only acts on a non-Paid row so concurrent
+      // verify-redirect + webhook deliveries cannot double-credit.
+      const upd = await prisma.payment.updateMany({
+        where: {
+          id: payment.id,
+          paymentStatus: { in: ["Pending", "PartiallyPaid", "Overdue"] },
+        },
         data: {
-          amountPaid: totalPaid,
-          paymentStatus: totalPaid >= payment.amountDue ? "Paid" : "PartiallyPaid",
+          amountPaid: { increment: amountPaidNaira },
           paymentDate: new Date(verification.data.paid_at),
           paymentMethod: `Paystack (${verification.data.channel})`,
         },
+      });
+      if (upd.count === 0) {
+        res.json({ status: "success", message: "Payment already recorded" });
+        return;
+      }
+      const fresh = await prisma.payment.findUnique({ where: { id: payment.id } });
+      const finalStatus = (fresh && fresh.amountPaid >= fresh.amountDue) ? "Paid" : "PartiallyPaid";
+      const updatedPayment = await prisma.payment.update({
+        where: { id: payment.id },
+        data: { paymentStatus: finalStatus },
         include: {
           lease: {
             include: { tenant: true, property: true },
@@ -150,6 +253,9 @@ export const verifyPaystackPayment = async (req: Request, res: Response): Promis
           }),
       });
 
+      // Notify property manager/landlord about received payment
+      await notifyPropertyOwnerPayment(updatedPayment, amountPaidNaira, reference);
+
       // Recalculate tenant RentScore after payment
       const tenantPayments = await prisma.payment.findMany({
         where: { lease: { tenantCognitoId: updatedPayment.lease.tenant.cognitoId } },
@@ -159,6 +265,12 @@ export const verifyPaystackPayment = async (req: Request, res: Response): Promis
         where: { cognitoId: updatedPayment.lease.tenant.cognitoId },
         data: { rentScore: newScore },
       });
+
+      if (updatedPayment.paymentStatus === "Paid") {
+        await createPayoutsForRentPayment(updatedPayment.id).catch((err) =>
+          console.error("[PAYOUT] Error creating payouts:", err.message)
+        );
+      }
 
       res.json({ status: "success", message: "Payment verified successfully" });
     } else {
@@ -176,15 +288,26 @@ export const verifyPaystackPayment = async (req: Request, res: Response): Promis
  */
 export const paystackWebhook = async (req: Request, res: Response): Promise<void> => {
   try {
-    const signature = req.headers["x-paystack-signature"] as string;
-    const rawBody = JSON.stringify(req.body);
+    const signature = req.headers["x-paystack-signature"] as string | undefined;
+    // The webhook route is mounted with express.raw(); req.body is a Buffer.
+    const rawBuffer: Buffer | undefined = Buffer.isBuffer(req.body) ? req.body : undefined;
+    if (!rawBuffer) {
+      res.status(400).json({ message: "Raw body required" });
+      return;
+    }
 
-    if (!validateWebhookSignature(rawBody, signature)) {
+    if (!validateWebhookSignature(rawBuffer, signature)) {
       res.status(401).json({ message: "Invalid signature" });
       return;
     }
 
-    const event = req.body;
+    let event: any;
+    try {
+      event = JSON.parse(rawBuffer.toString("utf8"));
+    } catch {
+      res.status(400).json({ message: "Invalid JSON" });
+      return;
+    }
 
     if (event.event === "charge.success") {
       const { reference, amount } = event.data;
@@ -196,16 +319,33 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
 
       if (payment && payment.paymentStatus !== "Paid") {
         const amountPaidNaira = amount / 100;
-        const totalPaid = payment.amountPaid + amountPaidNaira;
 
-        const updatedPayment = await prisma.payment.update({
-          where: { id: payment.id },
+        // Atomic idempotent update — only succeeds if the row is still in a
+        // non-paid state, preventing duplicate credits from retried webhooks.
+        const updateResult = await prisma.payment.updateMany({
+          where: {
+            id: payment.id,
+            paymentStatus: { in: ["Pending", "PartiallyPaid", "Overdue"] },
+          },
           data: {
-            amountPaid: totalPaid,
-            paymentStatus: totalPaid >= payment.amountDue ? "Paid" : "PartiallyPaid",
+            amountPaid: { increment: amountPaidNaira },
             paymentDate: new Date(event.data.paid_at),
             paymentMethod: `Paystack (${event.data.channel})`,
           },
+        });
+
+        if (updateResult.count === 0) {
+          // Another webhook beat us to it — treat as already processed.
+          res.sendStatus(200);
+          return;
+        }
+
+        // Recompute terminal status based on the committed amountPaid.
+        const fresh = await prisma.payment.findUnique({ where: { id: payment.id } });
+        const finalStatus = (fresh && fresh.amountPaid >= fresh.amountDue) ? "Paid" : "PartiallyPaid";
+        const updatedPayment = await prisma.payment.update({
+          where: { id: payment.id },
+          data: { paymentStatus: finalStatus },
           include: {
             lease: {
               include: { tenant: true, property: true },
@@ -233,6 +373,15 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
               reference,
             }),
         });
+
+        // Notify property manager/landlord about received payment
+        await notifyPropertyOwnerPayment(updatedPayment, amountPaidNaira, reference);
+
+        if (updatedPayment.paymentStatus === "Paid") {
+          await createPayoutsForRentPayment(updatedPayment.id).catch((err) =>
+            console.error("[PAYOUT] Webhook payout creation error:", err.message)
+          );
+        }
       }
 
       // 2. Check MoveInInvoice references
@@ -260,6 +409,37 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
       }
     }
 
+    // Handle transfer events (payout status updates)
+    if (event.event === "transfer.success") {
+      const ref = event.data.reference;
+      if (ref) {
+        await prisma.payout.updateMany({
+          where: { paystackTransferRef: ref },
+          data: { status: "Completed" },
+        });
+      }
+    }
+
+    if (event.event === "transfer.failed") {
+      const ref = event.data.reference;
+      if (ref) {
+        await prisma.payout.updateMany({
+          where: { paystackTransferRef: ref },
+          data: { status: "Failed", failureReason: event.data.reason || "Transfer failed" },
+        });
+      }
+    }
+
+    if (event.event === "transfer.reversed") {
+      const ref = event.data.reference;
+      if (ref) {
+        await prisma.payout.updateMany({
+          where: { paystackTransferRef: ref },
+          data: { status: "Reversed", failureReason: "Transfer reversed" },
+        });
+      }
+    }
+
     // Always respond 200 to Paystack
     res.sendStatus(200);
   } catch (error: any) {
@@ -269,7 +449,10 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
 };
 
 /**
- * Create a payment record (for managers scheduling rent).
+ * Create a payment record. Managers schedule rent for tenants.
+ * Only the property's manager/landlord may create payment records.
+ * Status is always Pending — real money status is written only by Paystack
+ * verification/webhook paths.
  * POST /payments
  */
 export const createPayment = async (req: Request, res: Response): Promise<void> => {
@@ -277,15 +460,29 @@ export const createPayment = async (req: Request, res: Response): Promise<void> 
     const {
       leaseId,
       amountDue,
-      amountPaid,
       dueDate,
-      paymentDate,
       paymentMethod,
     } = req.body;
 
+    const userCognitoId = req.user?.id;
+    const userRole = req.user?.role;
+    if (!userCognitoId || !userRole) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+
+    // Only managers and landlords can create payment records.
+    if (!["manager", "landlord", "admin"].includes(userRole)) {
+      res.status(403).json({ message: "Access Denied" });
+      return;
+    }
+
     const lease = await prisma.lease.findUnique({
       where: { id: Number(leaseId) },
-      include: { tenant: true },
+      include: {
+        tenant: true,
+        property: { select: { managerCognitoId: true, landlordCognitoId: true } },
+      },
     });
 
     if (!lease) {
@@ -293,20 +490,27 @@ export const createPayment = async (req: Request, res: Response): Promise<void> 
       return;
     }
 
-    let paymentStatus: "Paid" | "PartiallyPaid" | "Pending" = "Pending";
-    if (amountPaid >= amountDue) {
-      paymentStatus = "Paid";
-    } else if (amountPaid > 0) {
-      paymentStatus = "PartiallyPaid";
+    // Ownership check — caller must manage or own the property.
+    const isManager = lease.property.managerCognitoId === userCognitoId;
+    const isLandlord = lease.property.landlordCognitoId === userCognitoId;
+    if (userRole !== "admin" && !isManager && !isLandlord) {
+      res.status(403).json({ message: "You can only schedule payments for properties you manage" });
+      return;
+    }
+
+    const amt = Number(amountDue);
+    if (!Number.isFinite(amt) || amt <= 0) {
+      res.status(400).json({ message: "amountDue must be a positive number" });
+      return;
     }
 
     const payment = await prisma.payment.create({
       data: {
-        amountDue: Number(amountDue),
-        amountPaid: Number(amountPaid),
+        amountDue: amt,
+        amountPaid: 0,
         dueDate: new Date(dueDate),
-        paymentDate: paymentDate ? new Date(paymentDate) : new Date(),
-        paymentStatus,
+        paymentDate: new Date(),
+        paymentStatus: "Pending",
         paymentMethod: paymentMethod || null,
         leaseId: Number(leaseId),
       },
@@ -327,16 +531,37 @@ export const createPayment = async (req: Request, res: Response): Promise<void> 
 };
 
 /**
- * Update payment status manually.
+ * Update payment metadata (dueDate, paymentMethod). Managers only.
+ * paymentStatus and amountPaid are NEVER writable via this endpoint — they
+ * are the authoritative output of the Paystack verification flow.
  * PUT /payments/:id
  */
 export const updatePaymentStatus = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
-    const { amountPaid, paymentDate, paymentMethod, paymentStatus } = req.body;
+    const { dueDate, paymentMethod } = req.body;
+
+    const userCognitoId = req.user?.id;
+    const userRole = req.user?.role;
+    if (!userCognitoId || !userRole) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+
+    if (!["manager", "landlord", "admin"].includes(userRole)) {
+      res.status(403).json({ message: "Access Denied" });
+      return;
+    }
 
     const existingPayment = await prisma.payment.findUnique({
       where: { id: Number(id) },
+      include: {
+        lease: {
+          select: {
+            property: { select: { managerCognitoId: true, landlordCognitoId: true } },
+          },
+        },
+      },
     });
 
     if (!existingPayment) {
@@ -344,31 +569,73 @@ export const updatePaymentStatus = async (req: Request, res: Response): Promise<
       return;
     }
 
-    const newAmountPaid = amountPaid !== undefined ? Number(amountPaid) : existingPayment.amountPaid;
-    let status = paymentStatus;
-    if (!status) {
-      if (newAmountPaid >= existingPayment.amountDue) {
-        status = "Paid";
-      } else if (newAmountPaid > 0) {
-        status = "PartiallyPaid";
-      } else {
-        status = existingPayment.paymentStatus;
-      }
+    const isManager = existingPayment.lease.property.managerCognitoId === userCognitoId;
+    const isLandlord = existingPayment.lease.property.landlordCognitoId === userCognitoId;
+    if (userRole !== "admin" && !isManager && !isLandlord) {
+      res.status(403).json({ message: "You can only update payments for properties you manage" });
+      return;
     }
 
     const payment = await prisma.payment.update({
       where: { id: Number(id) },
       data: {
-        ...(amountPaid !== undefined && { amountPaid: Number(amountPaid) }),
-        ...(paymentDate && { paymentDate: new Date(paymentDate) }),
+        ...(dueDate && { dueDate: new Date(dueDate) }),
         ...(paymentMethod && { paymentMethod }),
-        paymentStatus: status,
       },
     });
 
     res.json(payment);
   } catch (error: any) {
     res.status(500).json({ message: `Error updating payment: ${error.message}` });
+  }
+};
+
+/**
+ * Get all tenant payments for properties managed by the current user.
+ * GET /payments/managed
+ */
+export const getManagedPropertyPayments = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const cognitoId = req.user!.id;
+    const role = req.user!.role;
+    const { status, propertyId } = req.query;
+
+    // Managers see payments for properties they manage; landlords see payments
+    // for properties they own. Admins see everything.
+    const propertyFilter: any =
+      role === "admin"
+        ? {}
+        : role === "landlord"
+        ? { landlordCognitoId: cognitoId }
+        : { managerCognitoId: cognitoId };
+
+    const where: any = {
+      lease: { property: propertyFilter },
+    };
+
+    if (status) {
+      where.paymentStatus = status as string;
+    }
+    if (propertyId) {
+      where.lease.propertyId = Number(propertyId);
+    }
+
+    const payments = await prisma.payment.findMany({
+      where,
+      include: {
+        lease: {
+          include: {
+            property: { select: { id: true, name: true } },
+            tenant: { select: { name: true, email: true, cognitoId: true } },
+          },
+        },
+      },
+      orderBy: { dueDate: "desc" },
+    });
+
+    res.json(payments);
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching managed payments: ${error.message}` });
   }
 };
 
@@ -409,5 +676,60 @@ export const getOverduePayments = async (req: Request, res: Response): Promise<v
     res.json(overduePayments);
   } catch (error: any) {
     res.status(500).json({ message: `Error fetching overdue payments: ${error.message}` });
+  }
+};
+
+/**
+ * Download a payment receipt as PDF.
+ * GET /payments/:id/receipt/pdf
+ * Accessible by: tenant (own payment), manager (managed property), landlord (owned property)
+ */
+export const downloadPaymentReceipt = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const cognitoId = req.user?.id;
+
+    if (!cognitoId) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+
+    const payment = await prisma.payment.findUnique({
+      where: { id: Number(id) },
+      include: {
+        lease: {
+          include: {
+            property: {
+              include: { location: true },
+            },
+            tenant: true,
+          },
+        },
+      },
+    });
+
+    if (!payment) {
+      res.status(404).json({ message: "Payment not found" });
+      return;
+    }
+
+    // Authorization: tenant, manager, or landlord of the property
+    const isTenant = payment.lease.tenantCognitoId === cognitoId;
+    const isManager = payment.lease.property.managerCognitoId === cognitoId;
+    const isLandlord = payment.lease.property.landlordCognitoId === cognitoId;
+
+    if (!isTenant && !isManager && !isLandlord) {
+      res.status(403).json({ message: "You do not have access to this receipt" });
+      return;
+    }
+
+    const pdfBuffer = await generateReceiptPdf(payment as any);
+
+    const filename = `receipt-${payment.reference || payment.id}.pdf`;
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.send(pdfBuffer);
+  } catch (error: any) {
+    res.status(500).json({ message: `Error generating receipt PDF: ${error.message}` });
   }
 };

@@ -103,7 +103,14 @@ export const handleSmileCallback = async (req: Request, res: Response): Promise<
     res.json({ success: true });
   } catch (error: any) {
     console.error("[SMILE] Callback processing error:", error.message);
-    // Always return 200 to Smile so they don't retry indefinitely
-    res.json({ success: false });
+    // Reject unsigned/forged callbacks with a 4xx so Smile treats them as
+    // failed and our monitoring can surface them. Only transient/unknown
+    // errors should 200.
+    const msg = String(error?.message || "");
+    if (msg.includes("Invalid callback signature")) {
+      res.status(401).json({ success: false, message: "Invalid signature" });
+      return;
+    }
+    res.status(500).json({ success: false });
   }
 };

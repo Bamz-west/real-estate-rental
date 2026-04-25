@@ -4,7 +4,7 @@ import ApplicationCard from '@/components/ApplicationCard';
 import Header from '@/components/Header';
 import Loading from '@/components/Loading';
 import { useGetApplicationsQuery, useGetAuthUserQuery, useUpdateApplicationStatusMutation } from '@/state/api';
-import { CircleCheckBig, Download, FileText, Building } from 'lucide-react';
+import { CircleCheckBig, Download, FileText, Building, CreditCard, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -45,11 +45,15 @@ const Applications = () => {
         { key: "all", label: "All" },
         { key: "pending", label: "Pending" },
         { key: "approved", label: "Approved" },
+        { key: "awaiting-lease", label: "Awaiting Lease" },
         { key: "denied", label: "Denied" },
     ];
 
     const filteredApplications = applications?.filter((application) => {
         if (activeTab === "all") return true;
+        if (activeTab === "awaiting-lease") {
+            return application.status === "Approved" && application.applicationFeePaid && !application.leaseId;
+        }
         return application.status.toLowerCase() === activeTab;
     });
 
@@ -100,7 +104,9 @@ const Applications = () => {
                                     Applied {new Date(application.applicationDate).toLocaleDateString()}
                                 </span>
                                 <span className="font-medium">
-                                    {application.status === "Approved" && "— Approved"}
+                                    {application.status === "Approved" && application.leaseId && "— Lease active"}
+                                    {application.status === "Approved" && application.applicationFeePaid && !application.leaseId && "— Awaiting move-in payment"}
+                                    {application.status === "Approved" && !application.applicationFeePaid && "— Awaiting application fee"}
                                     {application.status === "Denied" && "— Denied"}
                                     {application.status === "Pending" && "— Pending review"}
                                 </span>

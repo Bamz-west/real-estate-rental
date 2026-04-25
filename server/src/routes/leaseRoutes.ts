@@ -11,8 +11,8 @@ router.get("/my-leases", authMiddleware(["tenant"]), getMyLeases);
 
 router.post("/:id/accept", authMiddleware(["tenant"]), acceptLease);
 router.post("/:id/countersign", authMiddleware(["manager", "landlord"]), counterSignLease);
-router.get("/:id/pdf", authMiddleware(["manager", "tenant"]), downloadLeasePdf);
-router.get("/:id/payments", authMiddleware(["manager", "tenant"]), getLeasePayments);
+router.get("/:id/pdf", authMiddleware(["manager", "tenant", "landlord"]), downloadLeasePdf);
+router.get("/:id/payments", authMiddleware(["manager", "tenant", "landlord"]), getLeasePayments);
 
 
 export default router;

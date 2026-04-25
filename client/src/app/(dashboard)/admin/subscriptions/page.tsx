@@ -2,7 +2,7 @@
 
 import { useGetSubscriptionAnalyticsQuery, useAdminUpdateSubscriptionMutation } from "@/state/api";
 import { formatNaira, cn } from "@/lib/utils";
-import { Crown, Users, TrendingUp, CreditCard } from "lucide-react";
+import { Crown, Users, TrendingUp, CreditCard, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { useState } from "react";
@@ -33,14 +33,14 @@ const AdminSubscriptionsPage = () => {
 
   const statCards = [
     {
-      label: "Monthly Revenue",
-      value: formatNaira(analytics.mrr),
+      label: "Total MRR",
+      value: formatNaira(analytics.totalMrr ?? analytics.mrr),
       icon: TrendingUp,
       color: "text-emerald-600 dark:text-emerald-400",
       bg: "bg-emerald-50 dark:bg-emerald-950/50",
     },
     {
-      label: "Paid Subscribers",
+      label: "Agent Subscribers",
       value: analytics.paidSubscribers,
       icon: CreditCard,
       color: "text-blue-600 dark:text-blue-400",
@@ -54,13 +54,27 @@ const AdminSubscriptionsPage = () => {
       bg: "bg-purple-50 dark:bg-purple-950/50",
     },
     {
-      label: "Conversion Rate",
-      value: analytics.totalManagers > 0
-        ? `${((analytics.paidSubscribers / analytics.totalManagers) * 100).toFixed(1)}%`
-        : "0%",
-      icon: Crown,
+      label: "Landlord Subscribers",
+      value: analytics.paidLandlordSubscribers ?? 0,
+      icon: Home,
       color: "text-amber-600 dark:text-amber-400",
       bg: "bg-amber-50 dark:bg-amber-950/50",
+    },
+    {
+      label: "Total Landlords",
+      value: analytics.totalLandlords ?? 0,
+      icon: Users,
+      color: "text-orange-600 dark:text-orange-400",
+      bg: "bg-orange-50 dark:bg-orange-950/50",
+    },
+    {
+      label: "Overall Conversion",
+      value: (analytics.totalManagers + (analytics.totalLandlords ?? 0)) > 0
+        ? `${(((analytics.paidSubscribers + (analytics.paidLandlordSubscribers ?? 0)) / (analytics.totalManagers + (analytics.totalLandlords ?? 0))) * 100).toFixed(1)}%`
+        : "0%",
+      icon: Crown,
+      color: "text-teal-600 dark:text-teal-400",
+      bg: "bg-teal-50 dark:bg-teal-950/50",
     },
   ];
 
@@ -86,7 +100,7 @@ const AdminSubscriptionsPage = () => {
       </div>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
         {statCards.map((card) => {
           const Icon = card.icon;
           return (
@@ -104,17 +118,42 @@ const AdminSubscriptionsPage = () => {
       </div>
 
       {/* Tier Breakdown */}
-      <div className="bg-card border border-border rounded-xl p-5">
-        <h2 className="text-sm font-semibold text-foreground mb-4">Subscribers by Tier</h2>
-        <div className="grid grid-cols-4 gap-4">
-          {(["Free", "Pro", "Agency", "Enterprise"] as const).map((tier) => (
-            <div key={tier} className="text-center">
-              <p className="text-2xl font-bold text-foreground">{analytics.tiers[tier.toLowerCase() as keyof typeof analytics.tiers]}</p>
-              <span className={cn("text-xs font-medium px-2 py-0.5 rounded-full", tierBadgeClass[tier])}>
-                {tier}
-              </span>
-            </div>
-          ))}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-card border border-border rounded-xl p-5">
+          <h2 className="text-sm font-semibold text-foreground mb-1">Agent Subscribers by Tier</h2>
+          <p className="text-xs text-muted-foreground mb-4">MRR: {formatNaira(analytics.mrr)}</p>
+          <div className="grid grid-cols-4 gap-4">
+            {(["Free", "Pro", "Agency", "Enterprise"] as const).map((tier) => (
+              <div key={tier} className="text-center">
+                <p className="text-2xl font-bold text-foreground">{analytics.tiers[tier.toLowerCase() as keyof typeof analytics.tiers]}</p>
+                <span className={cn("text-xs font-medium px-2 py-0.5 rounded-full", tierBadgeClass[tier])}>
+                  {tier}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-card border border-border rounded-xl p-5">
+          <h2 className="text-sm font-semibold text-foreground mb-1">Landlord Subscribers by Tier</h2>
+          <p className="text-xs text-muted-foreground mb-4">MRR: {formatNaira(analytics.landlordMrr ?? 0)}</p>
+          <div className="grid grid-cols-3 gap-4">
+            {(["Basic", "Professional", "Portfolio"] as const).map((tier) => {
+              const key = tier.toLowerCase() as string;
+              return (
+                <div key={tier} className="text-center">
+                  <p className="text-2xl font-bold text-foreground">{analytics.landlordTiers?.[key] ?? 0}</p>
+                  <span className={cn("text-xs font-medium px-2 py-0.5 rounded-full",
+                    tier === "Basic" ? "bg-muted text-muted-foreground" :
+                    tier === "Professional" ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" :
+                    "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
+                  )}>
+                    {tier}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 

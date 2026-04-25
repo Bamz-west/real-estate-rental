@@ -8,6 +8,7 @@ import morgan from "morgan";
 import compression from "compression";
 import rateLimit from "express-rate-limit";
 import { authMiddleware } from "./middleware/authMiddleware";
+import { auditContextMiddleware } from "./middleware/auditContextMiddleware";
 import { startCronJobs } from "./lib/cron";
 import { initSocket } from "./lib/socket";
 
@@ -38,70 +39,98 @@ import landlordRoutes from "./routes/landlordRoutes";
 import payoutRoutes from "./routes/payoutRoutes";
 import supportRoutes from "./routes/supportRoutes";
 import landlordSubscriptionRoutes from "./routes/landlordSubscriptionRoutes";
+import accountRoutes from "./routes/accountRoutes";
 
 // CONFIGURATIONS
 dotenv.config();
 const app = express();
 
+// Trust the first proxy hop so req.ip and express-rate-limit see the real
+// client IP when running behind ALB/CloudFront/nginx. Never set to `true`
+// (would trust arbitrary X-Forwarded-For from the client).
+app.set("trust proxy", 1);
+
 // Compression — reduces payload size for slow networks
 app.use(compression());
 
 // Security middleware
-app.use(express.json());
 app.use(helmet());
 app.use(helmet.crossOriginResourcePolicy({ policy: "cross-origin" }));
 app.use(morgan("common"));
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: false }));
 
-// CORS — restrict to known origins
+// Paystack webhook requires the raw request body for HMAC verification.
+// Mount raw body parser on that specific route BEFORE the global JSON parser.
+import { paystackWebhook } from "./controllers/paymentControllers";
+app.post("/payments/webhook", express.raw({ type: "application/json", limit: "1mb" }), paystackWebhook);
+
+// Global JSON parser — capped so a single request can't drown the server.
+app.use(express.json({ limit: "1mb" }));
+app.use(bodyParser.urlencoded({ extended: false, limit: "1mb" }));
+
+// CORS — restrict to known origins.
 const allowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(",").map(origin => origin.trim())
   : ["http://localhost:3000"];
 
+// Only advertise dev-bypass headers to the browser when the bypass is
+// actually enabled in this environment.
+const corsAllowedHeaders = [
+  "Content-Type",
+  "Authorization",
+];
+if (process.env.NODE_ENV === "development" && process.env.DEV_AUTH_BYPASS === "true") {
+  corsAllowedHeaders.push("x-dev-user-id", "x-dev-user-role", "x-dev-auth-secret");
+}
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (mobile apps, curl, server-to-server)
-      if (!origin) return callback(null, true);
+      // Allow no-origin requests only in development (curl/server-to-server
+      // helpers). In production, require an origin that matches the allow-list.
+      if (!origin) {
+        if (process.env.NODE_ENV !== "production") return callback(null, true);
+        return callback(new Error("Not allowed by CORS"));
+      }
       if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
       return callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
-    allowedHeaders: [
-      "Content-Type",
-      "Authorization",
-      "x-dev-user-id",
-      "x-dev-user-role",
-    ],
+    allowedHeaders: corsAllowedHeaders,
   })
 );
 
-// Rate limiting — general API
-const apiLimiter = rateLimit({
+// Rate limiting — generous default applied to ALL routes.
+const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per window
+  max: 600, // room for real users on slow networks retrying
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: "Too many requests, please try again later." },
 });
 
-// Stricter rate limit for auth-sensitive routes
-const authLimiter = rateLimit({
+// Stricter limiter for endpoints where brute force / abuse is cheap:
+// payment initiation, verification, AI proxy, account deletion, auth-sensitive
+// mutations on user profiles.
+const sensitiveLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 200,
+  max: 30,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: "Too many authentication attempts, please try again later." },
+  message: { message: "Too many attempts, please try again later." },
 });
 
-// Apply rate limiting
-app.use("/api", apiLimiter);
-app.use("/tenants", authLimiter);
-app.use("/managers", authLimiter);
-app.use("/landlords", authLimiter);
+app.use(globalLimiter);
+app.use("/payments/verify", sensitiveLimiter);
+app.use("/verification", sensitiveLimiter);
+app.use("/ai", sensitiveLimiter);
+app.use("/account", sensitiveLimiter);
+
+// Audit context — wraps every request in an AsyncLocalStorage scope so
+// recordAudit() calls in controllers automatically pick up actor info
+// (cognitoId, IP, user agent) without it being passed manually.
+app.use(auditContextMiddleware);
 
 // ROUTES
 app.get("/", (req, res) => {
@@ -155,6 +184,7 @@ app.use("/refunds", refundRoutes);
 app.use("/landlords", authMiddleware(["landlord"]), landlordRoutes);
 app.use("/payouts", payoutRoutes);
 app.use("/support", supportRoutes);
+app.use("/account", accountRoutes);
 
 // SERVER
 const port = Number(process.env.PORT) || 3002;
