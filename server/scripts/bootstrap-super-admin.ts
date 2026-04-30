@@ -50,8 +50,20 @@ import { createAdminUser, setUserPassword } from "../src/lib/cognitoAdmin";
 import { enrollTotp } from "../src/lib/totp";
 import { recordAudit } from "../src/lib/audit";
 
-const LOCK_FILE = path.resolve(__dirname, "..", "..", ".bootstrap_complete");
-const REQUIRED_SUPERADMIN_COUNT = 2;
+// Per-environment lock so the same source tree can be bootstrapped for both
+// `havyn-api-dev` (dev RDS/Cognito) and `havyn-api-prod` independently.
+const ENV = process.env.NODE_ENV || "production";
+const LOCK_FILE = path.resolve(__dirname, "..", "..", `.bootstrap_complete.${ENV}`);
+// Legacy single-file lock from the original (prod-only) flow. Treated as a
+// prod lock for back-compat — never blocks a dev run.
+const LEGACY_LOCK_FILE = path.resolve(__dirname, "..", "..", ".bootstrap_complete");
+
+// Default 2 (prod needs four-eyes pairing); override with BOOTSTRAP_ADMIN_COUNT
+// for dev where a single admin is often enough.
+const REQUIRED_SUPERADMIN_COUNT = Math.max(
+  1,
+  Number(process.env.BOOTSTRAP_ADMIN_COUNT) || 2
+);
 
 // Day-one SuperAdmin emails per FINANCIAL_AND_ADMIN_BUILD_PLAN.md §8.
 // The script will pre-fill these as suggestions but lets the operator confirm.
@@ -76,7 +88,14 @@ async function preflight(): Promise<void> {
   if (fs.existsSync(LOCK_FILE)) {
     exitWith(
       `Bootstrap lock file already exists at ${LOCK_FILE}. ` +
-        `Bootstrap has already run on this deployment. ` +
+        `Bootstrap has already run for NODE_ENV=${ENV} on this deployment. ` +
+        `Create additional admins through the in-app invitation flow.`
+    );
+  }
+  if (ENV === "production" && fs.existsSync(LEGACY_LOCK_FILE)) {
+    exitWith(
+      `Legacy bootstrap lock file exists at ${LEGACY_LOCK_FILE}. ` +
+        `Production has already been bootstrapped. ` +
         `Create additional admins through the in-app invitation flow.`
     );
   }
@@ -210,8 +229,11 @@ async function bootstrapOne(index: number): Promise<void> {
 
 async function main() {
   console.log("\n" + "═".repeat(72));
-  console.log("  HAVYN — SuperAdmin Bootstrap");
+  console.log(`  HAVYN — SuperAdmin Bootstrap  (NODE_ENV=${ENV})`);
   console.log("═".repeat(72));
+  console.log(
+    `  Will provision ${REQUIRED_SUPERADMIN_COUNT} SuperAdmin(s). Lock file: ${LOCK_FILE}`
+  );
 
   await preflight();
 
@@ -223,6 +245,7 @@ async function main() {
     LOCK_FILE,
     [
       `# Havyn bootstrap completed at ${new Date().toISOString()}`,
+      `# NODE_ENV=${ENV}`,
       `# Created ${REQUIRED_SUPERADMIN_COUNT} SuperAdmin(s).`,
       `# Subsequent admins must be created via the in-app invitation flow.`,
       "",
