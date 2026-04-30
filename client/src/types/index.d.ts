@@ -126,6 +126,13 @@ declare global {
 
   interface AppSidebarProps {
     userType: "manager" | "tenant" | "admin" | "landlord";
+    adminTier?:
+      | "SuperAdmin"
+      | "Admin"
+      | "FinanceAdmin"
+      | "SupportAdmin"
+      | "ContentModerator"
+      | "SupportAgent";
   }
 
   interface SettingsFormProps {

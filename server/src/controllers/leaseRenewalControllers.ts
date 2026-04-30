@@ -5,6 +5,7 @@ import {
   sendLeaseRenewalRequestNotification,
   sendLeaseRenewalDecisionNotification,
 } from "../lib/email";
+import { getLawyerStampUrl } from "../lib/platformSettings";
 
 /**
  * Resolve the property manager or self-managing landlord for notifications.
@@ -135,6 +136,9 @@ export const processRenewal = async (req: Request, res: Response): Promise<void>
     newEndDate.setMonth(newEndDate.getMonth() + months);
     const rent = newRent || lease.rent;
 
+    // Snapshot the platform's current lawyer stamp onto the renewed lease.
+    const stampSnapshotUrl = await getLawyerStampUrl();
+
     const [_, newLease] = await prisma.$transaction([
       prisma.lease.update({
         where: { id: Number(id) },
@@ -148,6 +152,7 @@ export const processRenewal = async (req: Request, res: Response): Promise<void>
           deposit: lease.deposit,
           propertyId: lease.propertyId,
           tenantCognitoId: lease.tenantCognitoId,
+          lawyerStampUrl: stampSnapshotUrl,
         },
       }),
     ]);

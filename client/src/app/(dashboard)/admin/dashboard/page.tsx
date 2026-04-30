@@ -1,5 +1,7 @@
 "use client";
 
+import RequireAdminTier from "@/components/RequireAdminTier";
+
 import { useGetAdminAnalyticsQuery } from "@/state/api";
 import { Building, Users, AlertTriangle, FileCheck, ArrowUpRight, Activity, BarChart3, Wallet, CreditCard, Wrench, Key } from "lucide-react";
 import { formatNaira } from "@/lib/utils";
@@ -260,4 +262,10 @@ const AdminDashboard = () => {
   );
 };
 
-export default AdminDashboard;
+const AdminDashboardGuarded = () => (
+  <RequireAdminTier allowed={["SuperAdmin", "Admin", "FinanceAdmin", "SupportAdmin", "ContentModerator", "SupportAgent"]}>
+    <AdminDashboard />
+  </RequireAdminTier>
+);
+
+export default AdminDashboardGuarded;

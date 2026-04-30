@@ -4,6 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
+// Admin entries match server/prisma/seedData/admin.json. The `role` field
+// here is the Cognito-style coarse role used by authMiddleware; the DB
+// `Admin.role` (SuperAdmin / Admin / FinanceAdmin / SupportAdmin) is what
+// adminRoleMiddleware enforces — shown here as `tier` so the dev knows which
+// identity to pick for the route they're testing.
 const DEV_USERS = [
   { id: "tnt-cog-001", name: "Oluwaseun Adeyinka", role: "tenant", email: "seun.adeyinka@gmail.com" },
   { id: "tnt-cog-002", name: "Ngozi Obi", role: "tenant", email: "ngozi.obi@gmail.com" },
@@ -13,8 +18,11 @@ const DEV_USERS = [
   { id: "mgr-cog-003", name: "Emeka Okafor", role: "manager", email: "emeka@havyn.ng" },
   { id: "lnd-cog-001", name: "Chief Babatunde Ajayi", role: "landlord", email: "babatunde@havyn.ng" },
   { id: "lnd-cog-002", name: "Alhaja Funmilayo Dosunmu", role: "landlord", email: "funmilayo@havyn.ng" },
-  { id: "adm-cog-001", name: "Adeolu Fabamise", role: "admin", email: "admin@havyn.ng" },
-  { id: "adm-cog-002", name: "Shade Olusanya", role: "admin", email: "shade@havyn.ng" },
+  { id: "adm-cog-001", name: "Adeolu Fabamise", role: "admin", tier: "SuperAdmin", email: "fabamiseadeolu@gmail.com" },
+  { id: "adm-cog-002", name: "Backup SuperAdmin", role: "admin", tier: "SuperAdmin", email: "deolubamise@gmail.com" },
+  { id: "adm-cog-003", name: "Shade Olusanya", role: "admin", tier: "Admin", email: "shade@havyn.ng" },
+  { id: "adm-cog-004", name: "Tayo Okeowo", role: "admin", tier: "FinanceAdmin", email: "tayo@havyn.ng" },
+  { id: "adm-cog-005", name: "Bisi Adekunle", role: "admin", tier: "SupportAdmin", email: "bisi@havyn.ng" },
 ];
 
 const DevLoginPage = () => {
@@ -97,7 +105,14 @@ const DevLoginPage = () => {
                 selected === user.id ? "border-primary-600 bg-primary-50" : "border-border/50 hover:border-border"
               }`}
             >
-              <p className="font-medium text-foreground">{user.name}</p>
+              <div className="flex items-center justify-between">
+                <p className="font-medium text-foreground">{user.name}</p>
+                {user.tier && (
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-primary-100 text-primary-700 uppercase tracking-wide">
+                    {user.tier}
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-muted-foreground">{user.email}</p>
             </button>
           ))}

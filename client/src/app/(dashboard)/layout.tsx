@@ -158,7 +158,10 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
                     <main className="flex min-h-[calc(100vh-var(--navbar-h))]"
                         style={{ "--navbar-h": `${NAVBAR_HEIGHT}px` } as React.CSSProperties}
                     >
-                        <Sidebar userType={authUser?.userRole.toLowerCase()} />
+                        <Sidebar
+                            userType={authUser?.userRole.toLowerCase()}
+                            adminTier={(authUser?.userInfo as { role?: string } | undefined)?.role as any}
+                        />
 
                         <div className="flex-1 min-w-0">
                             {children}

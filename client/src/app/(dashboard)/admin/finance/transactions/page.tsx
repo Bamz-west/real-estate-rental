@@ -1,5 +1,6 @@
 "use client";
 
+import RequireAdminTier from "@/components/RequireAdminTier";
 import { useGetTransactionLogQuery } from "@/state/api";
 import Header from "@/components/Header";
 import { motion } from "framer-motion";
@@ -171,4 +172,10 @@ const AdminTransactionsPage = () => {
   );
 };
 
-export default AdminTransactionsPage;
+const AdminTransactionsPageGuarded = () => (
+  <RequireAdminTier allowed={["SuperAdmin", "FinanceAdmin"]}>
+    <AdminTransactionsPage />
+  </RequireAdminTier>
+);
+
+export default AdminTransactionsPageGuarded;

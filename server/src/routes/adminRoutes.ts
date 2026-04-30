@@ -1,5 +1,6 @@
 import express from "express";
 import { authMiddleware } from "../middleware/authMiddleware";
+import { adminOriginMiddleware } from "../middleware/adminOriginMiddleware";
 import multer from "multer";
 import {
   getAdmin,
@@ -22,7 +23,18 @@ import {
   uploadLawyerStamp,
   getLawyerStamp,
   getPlatformSettings,
+  updatePlatformSetting,
 } from "../controllers/adminControllers";
+import {
+  listAdmins,
+  deactivateAdmin,
+  reactivateAdmin,
+  changeAdminRole,
+  listInvitations,
+  createInvitation,
+  revokeInvitation,
+  activateInvitation,
+} from "../controllers/adminInvitationControllers";
 
 const imageUpload = multer({
   storage: multer.memoryStorage(),
@@ -58,6 +70,11 @@ import {
   getAdminEscrowHolds,
   getTransactionLog,
 } from "../controllers/adminFinancialControllers";
+import { getPnL, exportPnLCsv } from "../controllers/adminPnLControllers";
+import {
+  listSuppressionsAdmin,
+  removeSuppressionAdmin,
+} from "../controllers/sesWebhookControllers";
 import {
   adminDeleteUser,
   getAdminDeletions,
@@ -68,8 +85,30 @@ import {
   verifyAuditIntegrity,
   exportAuditLog,
 } from "../controllers/auditControllers";
+import {
+  listFourEyesApprovals,
+  approveApproval,
+  rejectApproval,
+} from "../controllers/fourEyesControllers";
+import { requireFreshMfa } from "../middleware/mfaMiddleware";
+import {
+  getPayoutConfig,
+  updatePayoutConfig,
+  syncPaystackSplit,
+} from "../controllers/propertyPayoutConfigControllers";
+import {
+  listClaimsAdmin,
+  adjudicateClaim,
+} from "../controllers/depositClaimControllers";
+import { requireFinanceAdmin, requireSuperAdmin } from "../middleware/adminRoleMiddleware";
 
 const router = express.Router();
+
+// Phase 3: enforce that admin requests come from the admin subdomain. No-op
+// when ADMIN_ALLOWED_ORIGINS is unset (legacy mode while subdomain is being
+// rolled out). Runs BEFORE auth so unauth'd probes from the wrong origin are
+// rejected without burning auth cycles.
+router.use(adminOriginMiddleware);
 
 // All admin routes require admin role
 router.use(authMiddleware(["admin"]));
@@ -129,6 +168,18 @@ router.get("/financial/overview", getFinancialOverview);
 router.get("/financial/escrow", getAdminEscrowHolds);
 router.get("/financial/transactions", getTransactionLog);
 
+// P&L dashboard — sourced from RevenueLedger (signed kobo) so figures are
+// stable. FinanceAdmin tier; export streams a CSV of every ledger row in the
+// window for accounting reconciliation.
+router.get("/financial/pnl", requireFinanceAdmin(), getPnL);
+router.get("/financial/pnl/export", requireFinanceAdmin(), exportPnLCsv);
+
+// Email suppression list — populated by SES bounce/complaint webhook. Admins
+// can review and manually unsuppress (e.g. user confirms the bounce was a
+// one-off transient issue).
+router.get("/email-suppressions", listSuppressionsAdmin);
+router.delete("/email-suppressions/:email", removeSuppressionAdmin);
+
 // Account Deletion
 router.get("/deletions", getAdminDeletions);
 router.post("/users/:cognitoId/delete", adminDeleteUser);
@@ -136,12 +187,109 @@ router.post("/users/:cognitoId/delete", adminDeleteUser);
 // Platform Settings
 router.get("/settings", getPlatformSettings);
 router.get("/settings/lawyer-stamp", getLawyerStamp);
-router.post("/settings/lawyer-stamp", imageUpload.single("stamp"), uploadLawyerStamp);
+// Generic key/value setting upsert. SuperAdmin + fresh MFA. The controller
+// itself enforces an allowlist of keys so a misrouted payload can't quietly
+// create new settings rows.
+router.put(
+  "/settings",
+  requireSuperAdmin(),
+  requireFreshMfa({ withinMinutes: 5 }),
+  updatePlatformSetting
+);
+// Lawyer stamp affects every lease generated after the swap (existing leases
+// keep their snapshot). Locked to SuperAdmin + fresh MFA so a compromised
+// support session can't quietly swap legal artifacts.
+router.post(
+  "/settings/lawyer-stamp",
+  requireSuperAdmin(),
+  requireFreshMfa({ withinMinutes: 5 }),
+  imageUpload.single("stamp"),
+  uploadLawyerStamp
+);
 
 // Audit Log (admin role gating + meta-logging happens inside controllers)
 router.get("/audit-log", listAuditLog);
 router.get("/audit-log/entity/:entityType/:entityId", getEntityAuditHistory);
 router.post("/audit-log/verify", verifyAuditIntegrity);
 router.get("/audit-log/export", exportAuditLog);
+
+// Four-Eyes Approvals — sensitive operations queued for second-admin sign-off.
+// Approving/rejecting both require fresh MFA (5 min) — these unlock real money
+// or grant access, so we want a recent TOTP touch even if the session is alive.
+router.get("/four-eyes", listFourEyesApprovals);
+router.post("/four-eyes/:id/approve", requireFreshMfa({ withinMinutes: 5 }), approveApproval);
+router.post("/four-eyes/:id/reject", requireFreshMfa({ withinMinutes: 5 }), rejectApproval);
+
+// Per-property payout configuration — Variant 2 splits + late penalty splits +
+// agent-fee recipient. Finance/SuperAdmin only. Sync endpoint creates/updates
+// the Paystack Multi-Split group when manager rent share > 0.
+router.get("/properties/:propertyId/payout-config", requireFinanceAdmin(), getPayoutConfig);
+router.put(
+  "/properties/:propertyId/payout-config",
+  requireFinanceAdmin(),
+  requireFreshMfa({ withinMinutes: 5 }),
+  updatePayoutConfig
+);
+router.post(
+  "/properties/:propertyId/payout-config/sync-paystack-split",
+  requireFinanceAdmin(),
+  requireFreshMfa({ withinMinutes: 5 }),
+  syncPaystackSplit
+);
+
+// Caution-deposit claim adjudication. Listing is open to all admins; deciding
+// the split (≥₦1M auto-routed through 4-eyes via the controller) requires
+// FinanceAdmin tier + fresh MFA.
+router.get("/deposit-claims", listClaimsAdmin);
+router.post(
+  "/deposit-claims/:id/adjudicate",
+  requireFinanceAdmin(),
+  requireFreshMfa({ withinMinutes: 5 }),
+  adjudicateClaim
+);
+
+// Admin governance — list/deactivate/reactivate/role-change peers, manage
+// pending invitations. All SuperAdmin-only; mutations require fresh MFA.
+// Activation of a newly-accepted invite enforces 4-eyes inside the controller
+// (the second SuperAdmin must be different from the inviter).
+router.get("/admins", requireSuperAdmin(), listAdmins);
+router.put(
+  "/admins/:cognitoId/deactivate",
+  requireSuperAdmin(),
+  requireFreshMfa({ withinMinutes: 5 }),
+  deactivateAdmin
+);
+router.put(
+  "/admins/:cognitoId/reactivate",
+  requireSuperAdmin(),
+  requireFreshMfa({ withinMinutes: 5 }),
+  reactivateAdmin
+);
+router.put(
+  "/admins/:cognitoId/role",
+  requireSuperAdmin(),
+  requireFreshMfa({ withinMinutes: 5 }),
+  changeAdminRole
+);
+
+router.get("/invitations", requireSuperAdmin(), listInvitations);
+router.post(
+  "/invitations",
+  requireSuperAdmin(),
+  requireFreshMfa({ withinMinutes: 5 }),
+  createInvitation
+);
+router.delete(
+  "/invitations/:id",
+  requireSuperAdmin(),
+  requireFreshMfa({ withinMinutes: 5 }),
+  revokeInvitation
+);
+router.post(
+  "/invitations/:id/activate",
+  requireSuperAdmin(),
+  requireFreshMfa({ withinMinutes: 5 }),
+  activateInvitation
+);
 
 export default router;

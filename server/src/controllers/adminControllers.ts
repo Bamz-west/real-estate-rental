@@ -5,6 +5,7 @@ import { prisma } from "../lib/prisma";
 import { isTenantProfileComplete, isManagerProfileComplete } from "../lib/profileCompleteness";
 import { emitToUser } from "../lib/socket";
 import { sendVerificationApproved, sendVerificationRejected } from "../lib/email";
+import { recordAudit } from "../lib/audit";
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
@@ -994,5 +995,58 @@ export const getPlatformSettings = async (req: Request, res: Response): Promise<
     res.json(settingsMap);
   } catch (error: any) {
     res.status(500).json({ message: `Error fetching settings: ${error.message}` });
+  }
+};
+
+/**
+ * Upsert a platform setting by key. SuperAdmin + fresh MFA gated at the route
+ * level. Restricted to a fixed allowlist of keys so a slip in a payload field
+ * can't quietly create new settings the rest of the codebase doesn't read.
+ * PUT /admin/settings { key, value }
+ */
+const ALLOWED_SETTING_KEYS = new Set<string>([
+  "lawyerName",
+  "lawyerBarNumber",
+  "lawyerStampUrl",
+]);
+
+export const updatePlatformSetting = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { key, value } = (req.body ?? {}) as { key?: string; value?: string };
+    if (!key || typeof value !== "string") {
+      res.status(400).json({ message: "key and value are required" });
+      return;
+    }
+    if (!ALLOWED_SETTING_KEYS.has(key)) {
+      res.status(400).json({
+        message: `Unknown setting key. Allowed: ${[...ALLOWED_SETTING_KEYS].join(", ")}`,
+      });
+      return;
+    }
+
+    const before = await prisma.platformSetting.findUnique({ where: { key } });
+    const updated = await prisma.platformSetting.upsert({
+      where: { key },
+      update: { value },
+      create: { key, value },
+    });
+
+    // Audit-log writes are best-effort here — the platform setting change is
+    // what the user asked for; an audit-write failure shouldn't 500 the call.
+    try {
+      await recordAudit({
+        action: "platform_setting.updated",
+        entityType: "PlatformSetting",
+        entityId: updated.id,
+        before: before ? { key, value: before.value } : null,
+        after: { key, value },
+      });
+    } catch (err) {
+      console.warn(`[admin] audit-log failed for setting update ${key}:`, err);
+    }
+
+    res.json(updated);
+  } catch (error: any) {
+    res.status(500).json({ message: `Error updating setting: ${error.message}` });
   }
 };

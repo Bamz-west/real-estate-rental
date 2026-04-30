@@ -1,5 +1,6 @@
 "use client";
 
+import RequireAdminTier from "@/components/RequireAdminTier";
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import {
@@ -396,4 +397,10 @@ const AdminTicketDetailPage = () => {
   );
 };
 
-export default AdminTicketDetailPage;
+const AdminTicketDetailPageGuarded = () => (
+  <RequireAdminTier allowed={["SuperAdmin", "Admin", "SupportAdmin", "SupportAgent"]}>
+    <AdminTicketDetailPage />
+  </RequireAdminTier>
+);
+
+export default AdminTicketDetailPageGuarded;

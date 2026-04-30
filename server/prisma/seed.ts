@@ -58,19 +58,25 @@ async function resetSequence(modelName: string) {
 const modelsWithId = [
   "Location", "Manager", "Landlord", "Property", "Tenant", "Lease", "Application",
   "Payment", "Admin", "Review", "Report", "Conversation", "Message",
-  "MaintenanceRequest", "Notification", "Subscription"
+  "MaintenanceRequest", "Notification", "Subscription",
+  "UserMfa", "PlatformSetting", "PropertyPayoutConfig"
 ];
 
 async function deleteAllData() {
   // Delete in reverse dependency order
   const deleteOrder = [
+    "mfaVerification", "userMfa",
+    "fourEyesApproval", "adminInvitation",
+    "revenueLedger", "auditLog",
+    "depositClaim", "propertyPayoutConfig",
     "payout", "moveInInvoice", "escrowHold", "paymentSplit", "payoutAccount",
     "refund", "subscription", "verificationAppeal", "savedSearch", "propertyView",
     "notification", "maintenanceRequest", "message", "conversation",
     "review", "report", "adminAction", "admin",
     "booking", "payment", "application", "lease",
     "ownershipVerification",
-    "property", "tenant", "landlord", "manager", "location"
+    "property", "tenant", "landlord", "manager", "location",
+    "platformSetting", "emailSuppression",
   ];
 
   // First disconnect many-to-many relations
@@ -116,6 +122,9 @@ async function main() {
     "message.json",
     "notification.json",
     "maintenanceRequest.json",
+    "platformSetting.json",
+    "propertyPayoutConfig.json",
+    "userMfa.json",
   ];
 
   console.log("🧹 Clearing existing data...");
@@ -175,6 +184,25 @@ async function main() {
     });
   }
   console.log(`✅ Created Free subscriptions for ${managers.length} managers`);
+
+  // ─── DEV MFA FRESHNESS ──────────────────────────────────────
+  // requireFreshMfa() reads MfaVerification rows in the last N minutes. The
+  // dev-login flow has no real TOTP step, so for E2E testing we synthesize a
+  // verification per seeded admin so step-up-MFA-gated routes (refunds,
+  // 4-eyes approvals, lawyer-stamp upload, etc.) succeed locally without
+  // needing an authenticator app.
+  console.log("\n🔐 Seeding fresh MFA verifications for dev admins...");
+  const admins = await prisma.admin.findMany({ select: { cognitoId: true } });
+  for (const a of admins) {
+    await prisma.mfaVerification.create({
+      data: {
+        userCognitoId: a.cognitoId,
+        verifiedAt: new Date(),
+        verificationFor: "seed.dev_bootstrap",
+      },
+    });
+  }
+  console.log(`✅ Created MFA verifications for ${admins.length} admins`);
 
   console.log("\n✨ Seed complete!");
 }

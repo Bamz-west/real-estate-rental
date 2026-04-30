@@ -1,5 +1,6 @@
 "use client";
 
+import RequireAdminTier from "@/components/RequireAdminTier";
 import {
   useGetAllPayoutsQuery,
   useRetryPayoutMutation,
@@ -263,4 +264,10 @@ const AdminPayoutsPage = () => {
   );
 };
 
-export default AdminPayoutsPage;
+const AdminPayoutsPageGuarded = () => (
+  <RequireAdminTier allowed={["SuperAdmin", "FinanceAdmin"]}>
+    <AdminPayoutsPage />
+  </RequireAdminTier>
+);
+
+export default AdminPayoutsPageGuarded;

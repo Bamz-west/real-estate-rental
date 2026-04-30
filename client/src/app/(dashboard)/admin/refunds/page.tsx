@@ -1,5 +1,7 @@
 "use client";
 
+import RequireAdminTier from "@/components/RequireAdminTier";
+
 import {
   useGetAdminRefundsQuery,
   useReviewRefundMutation,
@@ -244,4 +246,10 @@ const AdminRefundsPage = () => {
   );
 };
 
-export default AdminRefundsPage;
+const AdminRefundsPageGuarded = () => (
+  <RequireAdminTier allowed={["SuperAdmin", "FinanceAdmin"]}>
+    <AdminRefundsPage />
+  </RequireAdminTier>
+);
+
+export default AdminRefundsPageGuarded;

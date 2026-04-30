@@ -1,5 +1,6 @@
 "use client";
 
+import RequireAdminTier from "@/components/RequireAdminTier";
 import { useGetFinancialOverviewQuery } from "@/state/api";
 import Header from "@/components/Header";
 import { motion } from "framer-motion";
@@ -180,4 +181,10 @@ const AdminFinancePage = () => {
   );
 };
 
-export default AdminFinancePage;
+const AdminFinancePageGuarded = () => (
+  <RequireAdminTier allowed={["SuperAdmin", "FinanceAdmin"]}>
+    <AdminFinancePage />
+  </RequireAdminTier>
+);
+
+export default AdminFinancePageGuarded;

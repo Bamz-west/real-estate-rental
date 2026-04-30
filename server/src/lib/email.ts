@@ -1,8 +1,28 @@
 import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
+import { prisma } from "./prisma";
 
 const sesClient = new SESClient({
   region: process.env.AWS_REGION,
 });
+
+// Cache suppressed addresses for 60s — bounce list rarely changes and we send
+// dozens of emails per request burst. The DB lookup adds latency we don't need.
+let suppressionCache: { set: Set<string>; expiresAt: number } | null = null;
+async function isSuppressed(email: string): Promise<boolean> {
+  const now = Date.now();
+  if (!suppressionCache || suppressionCache.expiresAt < now) {
+    const rows = await prisma.emailSuppression.findMany({ select: { email: true } });
+    suppressionCache = {
+      set: new Set(rows.map((r) => r.email.toLowerCase())),
+      expiresAt: now + 60_000,
+    };
+  }
+  return suppressionCache.set.has(email.toLowerCase());
+}
+
+export function invalidateSuppressionCache(): void {
+  suppressionCache = null;
+}
 
 const FROM_EMAIL = process.env.SES_FROM_EMAIL || "noreply@havyn.ng";
 const APP_NAME = "Havyn";
@@ -41,6 +61,13 @@ export function escapeParams<T extends Record<string, any>>(params: T): T {
 }
 
 async function sendEmail({ to, subject, html }: EmailParams): Promise<void> {
+  // Drop sends to suppressed addresses (hard bounces / complaints / manual).
+  // Sending to a known-bad address risks SES revoking our production access.
+  if (await isSuppressed(to)) {
+    console.warn(`[email] suppressed: ${to} — skipping send "${subject}"`);
+    return;
+  }
+
   const command = new SendEmailCommand({
     Source: `${APP_NAME} <${FROM_EMAIL}>`,
     Destination: { ToAddresses: [to] },
@@ -654,6 +681,31 @@ export async function sendVerificationExpired(params: {
       <p>Your identity verification has expired. To maintain full access to Havyn features, please re-verify your identity from your settings page.</p>
       <p>This is a routine security measure to keep the platform safe for everyone.</p>
       <a href="${settingsUrl}" class="btn">Re-verify Now</a>
+    `,
+  });
+}
+
+// ── Admin Invitation ──
+
+export async function sendAdminInvitation(params: {
+  toEmail: string;
+  role: string;
+  acceptUrl: string;
+  expiresAt: Date;
+}): Promise<void> {
+  // The acceptUrl carries the raw invite token — never log it. Don't escape
+  // the URL itself; it's our own value. Only escape the email/role for HTML.
+  const safe = escapeParams({ toEmail: params.toEmail, role: params.role });
+  const expiresHuman = params.expiresAt.toUTCString();
+  await sendEmail({
+    to: params.toEmail,
+    subject: `${APP_NAME} Admin Invitation — ${params.role}`,
+    html: `
+      <h2>You've been invited to administer ${APP_NAME}</h2>
+      <p>You've been invited to join the ${APP_NAME} admin team with the role <strong>${safe.role}</strong>.</p>
+      <p>This invitation is single-use and expires at <strong>${expiresHuman}</strong>. Click below to accept and set your password.</p>
+      <a href="${params.acceptUrl}" class="btn">Accept Invitation</a>
+      <p style="font-size:13px;color:#71717a;margin-top:24px">If you did not expect this email, please ignore it. The link will expire automatically.</p>
     `,
   });
 }

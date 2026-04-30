@@ -17,13 +17,17 @@
 5. [Audit Log & Revenue Ledger Architecture](#5-audit-log--revenue-ledger)
 6. [P&L Dashboard](#6-pl-dashboard)
 7. [Admin Role Hierarchy & Lifecycle](#7-admin-role-hierarchy)
-8. [SuperAdmin Bootstrap on EC2 — Step-by-Step](#8-superadmin-bootstrap-on-ec2)
+8. [SuperAdmin Bootstrap on EC2 — Step-by-Step (AWS Console + PM2)](#8-superadmin-bootstrap-on-ec2)
 9. [AWS SES Email Verification — Step-by-Step](#9-aws-ses-email-verification)
 10. [Admin Subdomain Architecture (AWS Amplify)](#10-admin-subdomain-architecture)
 11. [User 2FA Plan](#11-user-2fa-plan)
 12. [Lawyer Stamp on Lease](#12-lawyer-stamp-on-lease)
 13. [Build Phases & Order of Execution](#13-build-phases)
 14. [Day-One SuperAdmin Identities](#14-day-one-superadmins)
+15. [Reference / Threat Model / Compliance](#15-reference)
+16. [End-to-End Testing With Seeds](#16-e2e-testing)
+17. [Two-Environment EC2 / PM2 Deployment Runbook](#17-deployment-runbook)
+18. [Admin Levels — How They Work and How to Test Them](#18-admin-levels-explainer)
 
 ---
 
@@ -425,12 +429,21 @@ SuperAdmin    — 1–2 humans, root authority
 ## 8. SuperAdmin Bootstrap on EC2
 
 > One-time process to create the first two SuperAdmins on production EC2. After this, all admins go through the in-app invite flow.
+>
+> **Deployment shape:** single EC2 host, AWS Console–driven (no CLI required), two backend processes managed by **PM2**:
+>
+> | PM2 process | Working dir | Env file | Port |
+> |---|---|---|---|
+> | `havyn-api-dev` | `/home/ec2-user/havyn/server` | `.env.development` | 3001 |
+> | `havyn-api-prod` | `/home/ec2-user/havyn/server` | `.env.production` | 3002 |
+>
+> Both processes share one source tree but read different `.env.*` files. nginx (or ALB) terminates TLS and reverse-proxies `api.dev.havyn.homes` → :3001 and `api.havyn.homes` → :3002.
 
-### 8.1 Pre-flight (one-time AWS setup)
+### 8.1 Pre-flight (one-time AWS setup — all via AWS Console)
 
-**Step 1: Add IAM permissions to EC2 instance role**
+**Step 1: Attach Cognito-admin IAM permissions to the EC2 instance role**
 
-The EC2 instance role needs Cognito admin permissions. Add this policy (via AWS Console: IAM → Roles → [EC2 instance role] → Add inline policy):
+AWS Console → **IAM → Roles** → click the role attached to the EC2 instance → **Add permissions → Create inline policy** → JSON tab → paste:
 
 ```json
 {
@@ -446,6 +459,11 @@ The EC2 instance role needs Cognito admin permissions. Add this policy (via AWS 
         "cognito-idp:AdminSetUserPassword",
         "cognito-idp:AdminGetUser",
         "cognito-idp:AdminUpdateUserAttributes",
+        "cognito-idp:AdminDisableUser",
+        "cognito-idp:AdminEnableUser",
+        "cognito-idp:AdminUserGlobalSignOut",
+        "cognito-idp:AdminListGroupsForUser",
+        "cognito-idp:ListUsers",
         "cognito-idp:CreateGroup",
         "cognito-idp:ListGroups"
       ],
@@ -455,116 +473,143 @@ The EC2 instance role needs Cognito admin permissions. Add this policy (via AWS 
 }
 ```
 
-**Step 2: Create Cognito groups for the four admin tiers**
+Name it `HavynCognitoAdminPolicy`. Save.
 
-From your local machine (where AWS CLI is configured):
+**Step 2: Create the four Cognito groups (AWS Console)**
 
-```bash
-USER_POOL_ID="<your-user-pool-id>"   # find in AWS Console → Cognito → User Pools
+AWS Console → **Cognito → User pools → `<your pool>` → Groups → Create group**. Repeat four times:
 
-aws cognito-idp create-group --user-pool-id "$USER_POOL_ID" \
-  --group-name SuperAdmin --precedence 1
-aws cognito-idp create-group --user-pool-id "$USER_POOL_ID" \
-  --group-name Admin --precedence 10
-aws cognito-idp create-group --user-pool-id "$USER_POOL_ID" \
-  --group-name FinanceAdmin --precedence 20
-aws cognito-idp create-group --user-pool-id "$USER_POOL_ID" \
-  --group-name SupportAdmin --precedence 30
-```
+| Group name | Precedence | Description |
+|---|---|---|
+| `SuperAdmin` | 1 | Root authority. Manages other admins. |
+| `Admin` | 10 | Operational ops. No admin-management. |
+| `FinanceAdmin` | 20 | Refunds, escrow adjudication, P&L. |
+| `SupportAdmin` | 30 | Tickets + FAQ. No financial access. |
 
-**Step 3: Generate and stage `BOOTSTRAP_SECRET`**
+(Lower precedence wins when a user is in multiple groups. Leave the IAM-role field blank — we don't use AWS Identity-Pool federated roles.)
 
-```bash
-# On your local machine
-openssl rand -hex 32
-# → copy output, save to 1Password as "Havyn EC2 Bootstrap Secret"
-```
+**Step 3: Generate `BOOTSTRAP_SECRET` and `MFA_ENCRYPTION_KEY`**
 
-SSH into EC2 and add it to the environment **temporarily**:
+On your local machine:
 
 ```bash
-ssh ec2-user@<production-ec2-ip>
-
-# Add to systemd service env file (path depends on your setup)
-sudo nano /etc/systemd/system/havyn-backend.service.d/override.conf
+openssl rand -hex 32      # → BOOTSTRAP_SECRET
+openssl rand -hex 32      # → MFA_ENCRYPTION_KEY
 ```
 
-Add (or append to existing `[Service]` section):
+Save both to 1Password as **"Havyn EC2 Bootstrap Secret"** and **"Havyn MFA Encryption Key"**. The MFA key is permanent — losing it bricks every TOTP enrollment.
 
-```ini
-[Service]
-Environment="BOOTSTRAP_SECRET=<paste-from-1password>"
-```
+**Step 4: Stage env vars on EC2 (no CLI — use AWS Console "Session Manager")**
 
-Reload + restart:
+AWS Console → **EC2 → Instances** → select instance → **Connect → Session Manager → Connect**. This opens a browser shell on the EC2 host (no SSH keys, no bastion). Then:
 
 ```bash
-sudo systemctl daemon-reload
-sudo systemctl restart havyn-backend
+sudo su - ec2-user
+cd ~/havyn/server
+
+# Edit production env. Use the editor you have (nano works).
+nano .env.production
+```
+
+Append (or update) these lines in **`.env.production`**:
+
+```bash
+NODE_ENV=production
+DATABASE_URL=postgresql://postgres:<prod-password>@re-rds.col2ku48o3v5.us-east-1.rds.amazonaws.com:5432/realestate?schema=public
+
+AWS_REGION=us-east-1
+COGNITO_USER_POOL_ID=us-east-1_WUf6NbFvH
+COGNITO_CLIENT_ID=<existing-public-client-id>
+ADMIN_COGNITO_CLIENT_ID=<admin-client-id-from-§10>
+
+MFA_ENCRYPTION_KEY=<paste-from-1password>
+BOOTSTRAP_SECRET=<paste-from-1password>          # REMOVE after bootstrap
+
+ADMIN_ALLOWED_ORIGINS=https://admin.havyn.homes
+SES_FROM_EMAIL=noreply@havyn.homes
+SES_WEBHOOK_SECRET=<openssl rand -hex 32>
+PAYSTACK_SECRET_KEY=sk_live_xxxxxxxxxxxx
+ALLOWED_ORIGINS=https://havyn.homes,https://admin.havyn.homes
+DEV_AUTH_BYPASS=false
+PORT=3002
+```
+
+Repeat for **`.env.development`** with the dev RDS, Paystack test key, dev origins, and `PORT=3001`. **In dev `.env`, keep `DEV_AUTH_BYPASS=true` only if you genuinely want the dev-login flow active on `api.dev.havyn.homes` — most operators only enable it on localhost.**
+
+PM2 reads each `.env` per-process (see §17 for the `ecosystem.config.js`).
+
+**Step 5: Reload the prod process so it sees `BOOTSTRAP_SECRET`**
+
+```bash
+pm2 restart havyn-api-prod --update-env
+pm2 logs havyn-api-prod --lines 30      # confirm clean startup
 ```
 
 ### 8.2 Run the bootstrap script
 
+In the same Session Manager shell, on the EC2 host:
+
 ```bash
-# Still on EC2
-cd /var/www/havyn/server     # or wherever your backend lives
+cd ~/havyn/server
 
-# First SuperAdmin (you)
-npx ts-node scripts/bootstrap-super-admin.ts \
-  --email fabamiseadeolu@gmail.com \
-  --name "Adeolu Fabamise"
+# Load .env.production into the current shell so the script picks it up.
+# (The script uses `dotenv/config` but we run it from a temp shell, so be
+# explicit.)
+export $(grep -v '^#' .env.production | xargs)
 
-# Second SuperAdmin (backup)
-npx ts-node scripts/bootstrap-super-admin.ts \
-  --email deolubamise@gmail.com \
-  --name "Backup Person"
+# The script is interactive — it will prompt twice (one prompt set per
+# SuperAdmin) for email, name, and a temporary password. Defaults to the
+# Day-One emails from §14.
+npx ts-node scripts/bootstrap-super-admin.ts
 ```
 
-Each run will:
-1. Verify `BOOTSTRAP_SECRET` matches what's in env (refuses if missing/wrong)
-2. Refuse to run if `.bootstrap_complete` lock file exists
-3. Call `cognito-idp:AdminCreateUser` with strong temp password
-4. Add user to `SuperAdmin` Cognito group
-5. Create `User`/`Admin` row in DB with role `SuperAdmin`
-6. Generate TOTP secret + 8 backup recovery codes
-7. **Print QR code to terminal** (scan with authenticator app there and then)
-8. **Print backup codes once** (copy to 1Password)
-9. Send invite email via SES with one-time login link
-10. Write `system.bootstrap.first_super_admin` audit row
+Each run:
+1. Verifies `BOOTSTRAP_SECRET` is set and ≥32 chars (refuses otherwise)
+2. Refuses if `.bootstrap_complete` lock file already exists
+3. Refuses if there's already an active SuperAdmin in the DB
+4. Calls `cognito-idp:AdminCreateUser` with the temp password (suppresses the Cognito invite email — we send our own)
+5. Adds user to the `SuperAdmin` Cognito group
+6. Sets the temp password as `Permanent` so the operator can log straight in
+7. Creates the `Admin` row in Postgres
+8. Generates TOTP secret + 8 backup recovery codes
+9. **Prints QR data URL + secret to the terminal** — paste the data URL into a browser to render the QR, then scan with Authy/1Password/Google Authenticator
+10. **Prints backup codes once** — copy to 1Password
+11. Writes `system.bootstrap.first_super_admin` audit row (hash-chained)
 
-After both runs succeed, the script auto-creates `.bootstrap_complete` lock file.
+After both runs complete, `.bootstrap_complete` is written to the project root (one directory above `server/`).
 
 ### 8.3 Post-bootstrap (mandatory cleanup)
 
 ```bash
-# Still on EC2
-sudo nano /etc/systemd/system/havyn-backend.service.d/override.conf
-# DELETE the BOOTSTRAP_SECRET line
+# Still on EC2 in the Session Manager shell
+nano ~/havyn/server/.env.production
+# DELETE the line: BOOTSTRAP_SECRET=...
 
-sudo systemctl daemon-reload
-sudo systemctl restart havyn-backend
+pm2 restart havyn-api-prod --update-env
 
 # Confirm the lock file exists
-ls -la /var/www/havyn/server/.bootstrap_complete
-# -rw-r--r-- 1 ... .bootstrap_complete
+ls -la ~/havyn/.bootstrap_complete
 
-# Confirm secret is gone from env
-sudo systemctl show havyn-backend | grep -i bootstrap
+# Confirm secret is gone from process env
+pm2 env havyn-api-prod | grep -i bootstrap
 # (should print nothing)
 ```
 
-Subsequent attempts to run bootstrap script will fail because:
-- No `BOOTSTRAP_SECRET` env
+Subsequent bootstrap-script invocations will fail because:
+- `BOOTSTRAP_SECRET` is no longer in the env
 - `.bootstrap_complete` lock file exists
+- An active SuperAdmin already exists in the DB
 
-### 8.4 Recovery (if both SuperAdmin TOTP devices lost)
+### 8.4 Recovery (if both SuperAdmin TOTP devices are lost)
 
-1. SSH into EC2
-2. Re-add `BOOTSTRAP_SECRET` to systemd env (new random value, save to 1Password)
-3. Delete `.bootstrap_complete` lock file
-4. Re-run bootstrap script for affected email — **this overwrites existing admin record** and triggers a `system.bootstrap.recovery` audit entry that emails ALL existing admins
+1. Open Session Manager on the EC2 host
+2. Add a fresh `BOOTSTRAP_SECRET` (new random value) to `.env.production`, save to 1Password
+3. Delete `~/havyn/.bootstrap_complete`
+4. **Manually delete the orphaned `Admin` row** in RDS (`DELETE FROM "Admin" WHERE email = '<recovering email>'`) and the matching Cognito user (Cognito Console → Users → delete) — the script refuses if either still exists
+5. `pm2 restart havyn-api-prod --update-env` then re-run the script
+6. The new run writes a `system.bootstrap.recovery` audit row that the daily reconciliation report flags to all surviving admins
 
-This recovery is itself logged so any abuse is visible.
+Recovery is itself logged so abuse is visible in the audit trail.
 
 ---
 
@@ -764,35 +809,58 @@ export const config = {
 };
 ```
 
-**Step 5: Cognito App Client B (admin)**
+**Step 5: Cognito App Client B (admin) — AWS Console**
+
+AWS Console → **Cognito → User pools → `<your pool>` → App integration** tab → scroll to **App clients and analytics → Create app client**.
+
+| Field | Value |
+|---|---|
+| App type | Public client |
+| App client name | `havyn-admin` |
+| Authentication flows | `ALLOW_USER_SRP_AUTH`, `ALLOW_REFRESH_TOKEN_AUTH` (uncheck the rest) |
+| ID token expiration | **1 hour** |
+| Access token expiration | **1 hour** |
+| Refresh token expiration | **1 hour** (forces refresh-token rotation aggressively for admins) |
+| Prevent user existence errors | Enabled |
+| Hosted UI → Allowed callback URLs | `https://admin.havyn.homes/auth/callback`, `https://admin.dev.havyn.homes/auth/callback`, `http://localhost:3000/auth/callback` |
+| Hosted UI → Allowed sign-out URLs | `https://admin.havyn.homes/auth/logout`, `https://admin.dev.havyn.homes/auth/logout`, `http://localhost:3000/` |
+| Read attributes | `email`, `name`, `custom:role` |
+| Write attributes | `name` |
+
+Save. AWS shows the new **App client ID** — copy it. This is your `ADMIN_COGNITO_CLIENT_ID`.
+
+**App client A (havyn-public)** is your existing one (`1eq82fhcegpi99j7bgn8a302r1`) — leave it alone. The backend's `authMiddleware` already accepts tokens from either client when both env vars are set.
+
+**Step 6: Backend env (PM2-managed `.env.production` and `.env.development`)**
+
+Open Session Manager on EC2 → `nano ~/havyn/server/.env.production` and append:
 
 ```bash
-USER_POOL_ID="<your-user-pool-id>"
-
-aws cognito-idp create-user-pool-client \
-  --user-pool-id "$USER_POOL_ID" \
-  --client-name havyn-admin \
-  --refresh-token-validity 1 \
-  --access-token-validity 1 \
-  --id-token-validity 1 \
-  --token-validity-units '{"AccessToken":"hours","IdToken":"hours","RefreshToken":"hours"}' \
-  --explicit-auth-flows ALLOW_USER_SRP_AUTH ALLOW_REFRESH_TOKEN_AUTH \
-  --callback-urls https://admin.havyn.homes/auth/callback https://admin.dev.havyn.homes/auth/callback \
-  --logout-urls https://admin.havyn.homes/auth/logout https://admin.dev.havyn.homes/auth/logout \
-  --prevent-user-existence-errors ENABLED \
-  --read-attributes email name "custom:role" \
-  --write-attributes name
+COGNITO_USER_POOL_ID=us-east-1_WUf6NbFvH
+COGNITO_CLIENT_ID=<existing-public-client-id>
+ADMIN_COGNITO_CLIENT_ID=<from-step-5>
+ADMIN_ALLOWED_ORIGINS=https://admin.havyn.homes
+ALLOWED_ORIGINS=https://havyn.homes,https://admin.havyn.homes
 ```
 
-Save the returned `ClientId` as `COGNITO_ADMIN_CLIENT_ID` in EC2 env.
+Repeat for `.env.development` with the dev origins:
 
-**Step 6: Backend env (add to EC2 systemd env)**
+```bash
+COGNITO_USER_POOL_ID=us-east-1_WUf6NbFvH
+COGNITO_CLIENT_ID=<existing-public-client-id>
+ADMIN_COGNITO_CLIENT_ID=<from-step-5>
+ADMIN_ALLOWED_ORIGINS=https://admin.dev.havyn.homes
+ALLOWED_ORIGINS=https://dev.havyn.homes,https://admin.dev.havyn.homes,http://localhost:3000
+```
 
+Then:
+
+```bash
+pm2 restart havyn-api-prod --update-env
+pm2 restart havyn-api-dev --update-env
 ```
-ADMIN_ALLOWED_ORIGINS=https://admin.havyn.homes,https://admin.dev.havyn.homes
-COGNITO_ADMIN_CLIENT_ID=<from-step-5>
-COGNITO_USER_CLIENT_ID=<existing-public-client-id>
-```
+
+The `--update-env` flag is critical — without it PM2 keeps the old environment.
 
 **Step 7: Backend `adminOriginMiddleware`**
 
@@ -993,3 +1061,359 @@ Both bootstrapped via `scripts/bootstrap-super-admin.ts`. Both must enable TOTP 
 - **NDPR (Nigeria Data Protection Regulation):** 7-year financial retention, audit log of PII access, right-to-erasure (account deletion already implemented)
 - **CITA s.55:** business records 6+ years
 - **CBN guidelines:** customer transaction history accessible for 7 years
+
+---
+
+<a id="16-e2e-testing"></a>
+## 16. End-to-End Testing With Seeds
+
+> Goal: a single `npm run seed` boots a fully populated DB that exercises every admin tier, financial path, MFA gate, and 4-eyes flow without needing real Cognito or real Paystack.
+
+### 16.1 What the seed produces
+
+The seed (`server/prisma/seed.ts`) loads `seedData/*.json` plus a few programmatic inserts:
+
+| File / step | Rows | Why |
+|---|---|---|
+| `location.json`, `manager.json`, `landlord.json`, `property.json`, `tenant.json`, `lease.json`, `application.json`, `payment.json` | unchanged | Existing rental graph |
+| `admin.json` (rewritten) | 5 admins covering all 4 tiers (2 SuperAdmins, 1 Admin, 1 FinanceAdmin, 1 SupportAdmin) | E2E coverage of `requireAdminRole` |
+| `platformSetting.json` (new) | `lawyerStampUrl`, `lawyerName`, `lawyerBarNumber` | Lease PDF stamping path has data |
+| `propertyPayoutConfig.json` (new) | 3 rows: classic 95/5, Variant 2 (85.5/9.5/5), and a third 95/5 | Exercises both single-subaccount and Multi-Split branches in `paymentHandlers.ts` |
+| `userMfa.json` (new) | One enrolled row per admin, with placeholder ciphertext | `isMfaEnrolled()` returns true so step-up MFA gate proceeds to freshness check |
+| Programmatic: free Subscription per manager | unchanged | Subscription gate passes |
+| Programmatic: `MfaVerification` per admin (timestamp = now) | 5 rows | `requireFreshMfa({ withinMinutes: 5 })` returns true so refunds, 4-eyes approvals, lawyer-stamp upload all succeed without a TOTP roundtrip |
+
+The placeholder TOTP ciphertext in `userMfa.json` is intentionally non-decryptable: real verification (`verifyTotpCode`) will fail, but the dev-login flow doesn't go through TOTP at all. The freshness gate is satisfied entirely by the seeded `MfaVerification` row, which is what the dev-login operator wants.
+
+### 16.2 How to run
+
+```bash
+cd server
+npx prisma migrate deploy        # ensure schema is current
+npm run seed
+```
+
+Re-running clears all dependent tables in the right order (see `deleteAllData()` in `seed.ts`) and re-inserts.
+
+### 16.3 Day-One identities the seed creates (and that the dev-login picker exposes)
+
+| cognitoId | Email | Tier | Use to test |
+|---|---|---|---|
+| `adm-cog-001` | `fabamiseadeolu@gmail.com` | SuperAdmin | Lawyer-stamp upload, admin invite, 4-eyes, platform settings |
+| `adm-cog-002` | `deolubamise@gmail.com` | SuperAdmin | Second approver in 4-eyes flow (refunds ≥ ₦1M) |
+| `adm-cog-003` | `shade@havyn.ng` | Admin | Listing approve/reject, user verify, support tickets |
+| `adm-cog-004` | `tayo@havyn.ng` | FinanceAdmin | P&L dashboard, refunds, escrow adjudication, payout config |
+| `adm-cog-005` | `bisi@havyn.ng` | SupportAdmin | Tickets only — confirm financial routes return 403 |
+
+### 16.4 Smoke checklist after seeding (paste into a tracker)
+
+- [ ] `GET /admin/financial/pnl` succeeds as `adm-cog-004` (FinanceAdmin), 403s as `adm-cog-005` (SupportAdmin)
+- [ ] `POST /admin/settings/lawyer-stamp` succeeds as `adm-cog-001` (SuperAdmin + fresh MFA)
+- [ ] `POST /admin/four-eyes/:id/approve` accepts the second SuperAdmin's call (use `adm-cog-002` to approve a request initiated by `adm-cog-001`)
+- [ ] `GET /admin/audit-log` returns the seeded `system.bootstrap.first_super_admin` rows + `verify` endpoint reports chain integrity
+- [ ] `GET /admin/email-suppressions` returns `[]` initially; POST a synthetic SES bounce JSON to `/ses/webhook?secret=$SES_WEBHOOK_SECRET` and confirm the address shows up
+- [ ] `GET /admin/properties/2/payout-config` returns Variant 2 (85.5/9.5/5)
+- [ ] Open `/dev-login` on localhost, pick each admin tier, confirm the dashboard renders the menu items their role permits
+
+---
+
+<a id="17-deployment-runbook"></a>
+## 17. Two-Environment EC2 / PM2 Deployment Runbook
+
+> One EC2 instance, one source tree, two Node processes — one for dev, one for prod. PM2 + `ecosystem.config.js` selects which `.env.*` each process reads.
+
+### 17.1 PM2 ecosystem file
+
+Create `server/ecosystem.config.js`:
+
+```javascript
+module.exports = {
+  apps: [
+    {
+      name: "havyn-api-dev",
+      script: "dist/index.js",
+      cwd: "/home/ec2-user/havyn/server",
+      env_file: ".env.development",
+      instances: 1,
+      exec_mode: "fork",
+      max_memory_restart: "512M",
+      out_file: "/home/ec2-user/.pm2/logs/havyn-api-dev.out.log",
+      error_file: "/home/ec2-user/.pm2/logs/havyn-api-dev.err.log",
+      time: true,
+    },
+    {
+      name: "havyn-api-prod",
+      script: "dist/index.js",
+      cwd: "/home/ec2-user/havyn/server",
+      env_file: ".env.production",
+      instances: 1,
+      exec_mode: "fork",
+      max_memory_restart: "1G",
+      out_file: "/home/ec2-user/.pm2/logs/havyn-api-prod.out.log",
+      error_file: "/home/ec2-user/.pm2/logs/havyn-api-prod.err.log",
+      time: true,
+    },
+  ],
+};
+```
+
+> PM2's `env_file` directive (PM2 ≥ 5.4) loads the file at start. On older PM2 versions, replace with `env: { ...require('dotenv').parse(fs.readFileSync('.env.production')) }`.
+
+### 17.2 First-time install on EC2 (AWS Console Session Manager)
+
+```bash
+# Open EC2 Console → Connect → Session Manager
+sudo su - ec2-user
+sudo yum install -y nodejs git
+sudo npm install -g pm2
+
+git clone https://github.com/<you>/havyn.git ~/havyn
+cd ~/havyn/server
+npm ci
+npx prisma migrate deploy
+npm run build      # → dist/
+
+# Stage env files (paste from 1Password)
+nano .env.development
+nano .env.production
+
+# Boot both processes
+pm2 start ecosystem.config.js
+pm2 save
+pm2 startup           # follow the printed instruction once to register PM2 with systemd
+```
+
+### 17.3 nginx reverse proxy (one nginx, two upstreams)
+
+```nginx
+# /etc/nginx/conf.d/havyn-api.conf
+
+server {
+  listen 443 ssl http2;
+  server_name api.havyn.homes;
+  ssl_certificate     /etc/letsencrypt/live/api.havyn.homes/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/api.havyn.homes/privkey.pem;
+
+  client_max_body_size 6m;
+
+  location / {
+    proxy_pass http://127.0.0.1:3002;     # havyn-api-prod
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+
+server {
+  listen 443 ssl http2;
+  server_name api.dev.havyn.homes;
+  ssl_certificate     /etc/letsencrypt/live/api.dev.havyn.homes/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/api.dev.havyn.homes/privkey.pem;
+
+  location / {
+    proxy_pass http://127.0.0.1:3001;     # havyn-api-dev
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+```
+
+The Express app already calls `app.set("trust proxy", 1)` so `req.ip` reflects the real client when fronted by nginx.
+
+### 17.4 Routine deployment (no downtime)
+
+```bash
+# Session Manager → ec2-user → ~/havyn/server
+git pull
+npm ci
+npx prisma migrate deploy        # additive migrations only — see §17.5
+npm run build
+
+# Reload one process at a time so the other absorbs traffic
+pm2 reload havyn-api-prod --update-env
+pm2 reload havyn-api-dev --update-env
+
+pm2 status                        # confirm both online
+pm2 logs havyn-api-prod --lines 100 --nostream
+```
+
+### 17.5 Migrations on a live process
+
+`prisma migrate deploy` only runs migrations that have already been generated locally and committed. To roll out:
+
+1. Locally: `npx prisma migrate dev --name <descriptive_name>` against your local DB
+2. Commit the generated `prisma/migrations/<timestamp>_<name>/` directory
+3. Push, then on EC2: `git pull && npx prisma migrate deploy`
+4. Then `pm2 reload` (in that order — schema first, code second)
+
+Destructive migrations (DROP, ALTER … DROP COLUMN) are not safe with this workflow — split into expand → backfill → contract phases across two deploys.
+
+### 17.6 Subdomain routing (Amplify side)
+
+| Frontend host | Amplify branch | Backend it talks to (`NEXT_PUBLIC_API_BASE_URL`) | Notes |
+|---|---|---|---|
+| `havyn.homes` | `main` | `https://api.havyn.homes` | Public users only; Next.js middleware 404s `/admin/*` |
+| `admin.havyn.homes` | `main` | `https://api.havyn.homes` | Same Amplify build; Next.js middleware redirects non-`/admin/*` paths |
+| `dev.havyn.homes` | `dev` | `https://api.dev.havyn.homes` | Dev branch, dev DB |
+| `admin.dev.havyn.homes` | `dev` | `https://api.dev.havyn.homes` | Dev admin |
+
+Set `NEXT_PUBLIC_API_BASE_URL` per branch in **Amplify Console → App settings → Environment variables** (per-branch overrides). Same for `NEXT_PUBLIC_AWS_COGNITO_USER_POOL_CLIENT_ID` if dev should target the dev App Client B.
+
+### 17.7 Logs, alerts, rollbacks
+
+- **Logs:** `pm2 logs havyn-api-prod` or via `~/.pm2/logs/*.log`. For alerting, ship `~/.pm2/logs/havyn-api-prod.err.log` to CloudWatch Logs via the CloudWatch agent (Console → CloudWatch → "Install agent" wizard).
+- **Process alerts:** PM2 Plus (`pm2 link`) gives memory + crash alerts free for 1 process.
+- **Rollback:** `git checkout <prev-sha> && npm ci && npm run build && pm2 reload havyn-api-prod --update-env`. Migrations rarely need rollback because we only ship additive ones (§17.5).
+
+---
+
+<a id="18-admin-levels-explainer"></a>
+## 18. Admin Levels — How They Work and How to Test Them
+
+### 18.1 The two-layer authorization model
+
+Every `/admin/*` route runs through **two layers** stacked in `routes/adminRoutes.ts`:
+
+```
+1. adminOriginMiddleware     →  enforces Origin/Referer is in ADMIN_ALLOWED_ORIGINS (no-op if env unset)
+2. authMiddleware(["admin"]) →  validates Cognito JWT + checks coarse role from custom:role attribute
+                                (or, in dev, accepts x-dev-user-id + x-dev-user-role headers)
+3. requireAdminRole([...])   →  per-route: loads Admin row from DB, checks fine-grained tier
+4. requireFreshMfa()         →  for sensitive routes: checks MfaVerification within last N minutes
+```
+
+The Cognito JWT only knows `custom:role: "admin"`. The **tier** (SuperAdmin / Admin / FinanceAdmin / SupportAdmin) lives in the `Admin` table and is checked at runtime by `requireAdminRole`. This separation is intentional: tier changes don't require a Cognito-side group change to take effect.
+
+### 18.2 Tier permission matrix (authoritative — derived from the route file)
+
+| Route | Tier required | Extra gate |
+|---|---|---|
+| `GET /admin/me/:cognitoId` | any admin | – |
+| `GET /admin/listings`, `/admin/listings/pending` | any admin | – |
+| `PUT /admin/listings/:id/approve\|reject\|suspend\|verify` | any admin | – |
+| `GET /admin/users`, `/admin/users/pending-verifications` | any admin | – |
+| `PUT /admin/users/:cognitoId/verify` | any admin | – |
+| `GET /admin/reports`, `PUT /admin/reports/:id/...` | any admin | – |
+| `GET /admin/support/...` | any admin | – |
+| `GET /admin/financial/overview\|escrow\|transactions` | any admin (read-only) | – |
+| `GET /admin/financial/pnl`, `.../export` | **FinanceAdmin** (or SuperAdmin) | – |
+| `GET /admin/email-suppressions`, `DELETE …` | any admin | – |
+| `POST /admin/settings/lawyer-stamp` | **SuperAdmin** | requireFreshMfa(5min) |
+| `PUT /admin/settings` | **SuperAdmin** | requireFreshMfa(5min) |
+| `GET /admin/audit-log`, `…/verify`, `…/export` | any admin (full chain visible) | – |
+| `GET /admin/four-eyes`, `POST …/approve\|reject` | any admin | requireFreshMfa(5min) |
+| `GET /admin/properties/:id/payout-config`, `PUT …` | **FinanceAdmin** | – |
+| `GET /admin/deposit-claims`, `POST …/adjudicate` | **FinanceAdmin** | – |
+| `GET /admin/admins` | **SuperAdmin** | – |
+| `PUT /admin/admins/:id/deactivate\|reactivate\|role` | **SuperAdmin** | requireFreshMfa(5min) |
+| `GET /admin/invitations` | **SuperAdmin** | – |
+| `POST /admin/invitations` | **SuperAdmin** | requireFreshMfa(5min) |
+| `DELETE /admin/invitations/:id` | **SuperAdmin** | requireFreshMfa(5min) |
+| `POST /admin/invitations/:id/activate` | **SuperAdmin (≠ inviter)** | requireFreshMfa(5min) — 4-eyes enforced inside controller |
+| `POST /admin-invite/accept` | **public** (token in body) | rate-limited |
+
+`requireFinanceAdmin()` accepts `[SuperAdmin, FinanceAdmin]`. `requireSupportAdmin()` accepts `[SuperAdmin, Admin, SupportAdmin, SupportAgent]`. The deprecated tiers (`ContentModerator`, `SupportAgent`) still pass legacy gates so old DB rows keep working — drop them once all users are migrated.
+
+### 18.3 Testing in localhost (zero AWS cost)
+
+Set in `server/.env`:
+
+```bash
+NODE_ENV=development
+DEV_AUTH_BYPASS=true
+# Leave ADMIN_ALLOWED_ORIGINS UNSET so the origin middleware is a no-op
+```
+
+Set in `client/.env`:
+
+```bash
+NEXT_PUBLIC_DEV_AUTH_BYPASS=true
+NEXT_PUBLIC_API_BASE_URL=http://localhost:3001
+```
+
+Then:
+
+```bash
+# Terminal 1
+cd server && npm run dev
+
+# Terminal 2
+cd server && npm run seed       # creates the 5-tier admin set + MFA freshness rows
+
+# Terminal 3
+cd client && npm run dev
+```
+
+Open `http://localhost:3000/dev-login`. You'll see five admin buttons, each labelled with its tier. Click one → it stores `{ id, role: "admin" }` in `localStorage` and redirects to the admin dashboard. Every API call from then on includes `x-dev-user-id` + `x-dev-user-role: admin` headers; `authMiddleware`'s `isDevBypass` short-circuits the JWT check, and `requireAdminRole` queries the seeded `Admin` row to read the tier.
+
+**Confirm the matrix is enforced:**
+
+| Pick this user | Hit | Expected |
+|---|---|---|
+| Bisi (SupportAdmin) | `GET /admin/financial/pnl` | 403 `insufficient_role` |
+| Tayo (FinanceAdmin) | `GET /admin/financial/pnl` | 200 |
+| Tayo (FinanceAdmin) | `POST /admin/settings/lawyer-stamp` | 403 `insufficient_role` (needs SuperAdmin) |
+| Adeolu (SuperAdmin) | `POST /admin/settings/lawyer-stamp` | 200 (seed pre-fresh-MFA covers the step-up gate) |
+
+### 18.4 Testing on `dev.havyn.homes` (real Cognito, real DB)
+
+Two options for the dev environment:
+
+**Option A — keep `DEV_AUTH_BYPASS=true` on `api.dev.havyn.homes`** (least friction; only safe because the dev API is internal)
+- The dev-login page on `dev.havyn.homes` works the same as localhost
+- Dev DB needs to have been seeded with the same 5 admins (run `npm run seed` against the dev `DATABASE_URL` once, then never again — re-seeding wipes real test data)
+
+**Option B — real Cognito on dev** (mirrors prod exactly; recommended once dev stabilizes)
+- `DEV_AUTH_BYPASS=false` on `api.dev.havyn.homes`
+- Run the bootstrap script once against the dev pool to provision SuperAdmins
+- Use real TOTP for step-up MFA — slower to test but catches MFA-flow bugs
+
+Switch between A and B by editing `.env.development` and `pm2 restart havyn-api-dev --update-env`.
+
+### 18.5 Testing on production (`havyn.homes`)
+
+Production never has `DEV_AUTH_BYPASS=true`. Authentication is real Cognito. To exercise tiers without burning a real admin's TOTP:
+
+1. Use the bootstrap script to provision the two SuperAdmins (§8.2)
+2. From the SuperAdmin UI, send admin invitations to test addresses for each tier (Admin, FinanceAdmin, SupportAdmin)
+3. Each invitee enrolls TOTP through the in-app flow
+4. Day-Two onwards: use those test admins for tier-specific QA. They are real DB rows — track them in 1Password.
+
+### 18.6 Frontend tier enforcement
+
+**Same Next.js app, same git branch.** Admin pages live at `client/src/app/(dashboard)/admin/*`. The "subdomain" is just two custom domains in Amplify pointing at the same build; `client/middleware.ts` reads the request `Host` header and blocks `/admin/*` on the app host (302 to admin host) and blocks non-admin routes on the admin host (302 to `/admin/dashboard`). On `localhost`, the middleware is a no-op so dev-login works unchanged.
+
+Three frontend pieces work together:
+
+1. **`client/src/lib/adminTiers.ts`** — single source of truth for which tiers can see which routes. The matrix here mirrors §18.2.
+2. **`client/src/components/AppSidebar.tsx`** — calls `canAccessAdminRoute(adminTier, href)` to filter the admin nav. The tier comes from `authUser.userInfo.role` (the DB Admin row, not the Cognito JWT).
+3. **`client/src/components/RequireAdminTier.tsx`** — wraps every admin page so direct URL navigation by the wrong tier renders a clean "section restricted" card instead of a half-loaded page hitting 403s. Each existing admin page (`dashboard`, `listings`, `users`, `subscriptions`, `fraud`, `finance`, `refunds`, `reports`, `support`) plus the new SuperAdmin pages exports a `Guarded` wrapper.
+
+**New SuperAdmin pages shipped with this PR:**
+
+| Page | Allowed tiers | Backend |
+|---|---|---|
+| `/admin/admins` | SuperAdmin | `GET /admin/admins`, `PUT /admin/admins/:id/...` |
+| `/admin/admins` (invite + activate flow) | SuperAdmin | `POST /admin/invitations`, `POST /admin/invitations/:id/activate`, `DELETE /admin/invitations/:id` |
+| `/admin/audit` | SuperAdmin, FinanceAdmin | `GET /admin/audit-log` |
+| `/admin/four-eyes` | SuperAdmin, FinanceAdmin | `GET /admin/four-eyes`, `POST .../approve\|reject` |
+| `/admin/settings` | SuperAdmin | `GET /admin/settings`, `PUT /admin/settings` |
+| `/admin-invite/accept?token=...` | public | `POST /admin-invite/accept` (token-gated, rate-limited) |
+
+The invitation flow is two-step on purpose: invitee accepts (creates Cognito user + Admin row with `isActive=false`), then a **different** SuperAdmin must call `/activate` to flip `isActive=true`. The controller refuses if `invitedBy === callerId` (4-eyes enforcement).
+
+### 18.7 Common dev-environment failures and their fixes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `401 Unauthorized: No token provided` on dev-login | `DEV_AUTH_BYPASS` not `true` in server env | Add `DEV_AUTH_BYPASS=true` to `.env`, restart server |
+| Same as above but env is right | `NODE_ENV` is undefined or not `development` | Add `NODE_ENV=development` to `.env` (Node doesn't auto-set it) |
+| 403 `admin_origin_required` on localhost | `ADMIN_ALLOWED_ORIGINS` set without including `http://localhost:3000` | Either unset it locally (legacy mode) or add the localhost origin |
+| 403 `insufficient_role` for SuperAdmin actions | Picked the wrong dev user | Pick `adm-cog-001` or `adm-cog-002` — tier badge is shown on the picker |
+| 403 `mfa_required` on refunds/payouts/lawyer-stamp | Re-seed required after `MfaVerification` rows expired (5-min window) | `npm run seed` again, or hit `/mfa/verify` with a real code |
+| 403 `mfa_not_enrolled` | UserMfa row missing for the chosen admin | Re-seed; confirm `userMfa.json` was loaded in `seed.ts` |
+| Dev login picker shows "Dev login is disabled" | Client missing `NEXT_PUBLIC_DEV_AUTH_BYPASS=true` | Add to `client/.env`, restart `next dev` |
+

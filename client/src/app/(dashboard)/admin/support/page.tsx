@@ -1,5 +1,7 @@
 "use client";
 
+import RequireAdminTier from "@/components/RequireAdminTier";
+
 import { useState } from "react";
 import {
   useGetAllTicketsQuery,
@@ -196,4 +198,10 @@ const AdminSupportPage = () => {
   );
 };
 
-export default AdminSupportPage;
+const AdminSupportPageGuarded = () => (
+  <RequireAdminTier allowed={["SuperAdmin", "Admin", "SupportAdmin", "SupportAgent"]}>
+    <AdminSupportPage />
+  </RequireAdminTier>
+);
+
+export default AdminSupportPageGuarded;

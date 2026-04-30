@@ -1,5 +1,7 @@
 "use client";
 
+import RequireAdminTier from "@/components/RequireAdminTier";
+
 import { useGetSubscriptionAnalyticsQuery, useAdminUpdateSubscriptionMutation } from "@/state/api";
 import { formatNaira, cn } from "@/lib/utils";
 import { Crown, Users, TrendingUp, CreditCard, Home } from "lucide-react";
@@ -250,4 +252,10 @@ const AdminSubscriptionsPage = () => {
   );
 };
 
-export default AdminSubscriptionsPage;
+const AdminSubscriptionsPageGuarded = () => (
+  <RequireAdminTier allowed={["SuperAdmin", "Admin"]}>
+    <AdminSubscriptionsPage />
+  </RequireAdminTier>
+);
+
+export default AdminSubscriptionsPageGuarded;

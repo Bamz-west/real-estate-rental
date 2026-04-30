@@ -1,5 +1,6 @@
 "use client";
 
+import RequireAdminTier from "@/components/RequireAdminTier";
 import {
   useGetAdminEscrowHoldsQuery,
   useReleaseDepositMutation,
@@ -231,4 +232,10 @@ const AdminEscrowPage = () => {
   );
 };
 
-export default AdminEscrowPage;
+const AdminEscrowPageGuarded = () => (
+  <RequireAdminTier allowed={["SuperAdmin", "FinanceAdmin"]}>
+    <AdminEscrowPage />
+  </RequireAdminTier>
+);
+
+export default AdminEscrowPageGuarded;

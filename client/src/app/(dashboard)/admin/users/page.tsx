@@ -1,5 +1,7 @@
 "use client";
 
+import RequireAdminTier from "@/components/RequireAdminTier";
+
 import {
   useGetAdminUsersQuery,
   useGetPendingVerificationsQuery,
@@ -621,4 +623,10 @@ const AdminUsers = () => {
   );
 };
 
-export default AdminUsers;
+const AdminUsersGuarded = () => (
+  <RequireAdminTier allowed={["SuperAdmin", "Admin", "ContentModerator"]}>
+    <AdminUsers />
+  </RequireAdminTier>
+);
+
+export default AdminUsersGuarded;

@@ -1,0 +1,7 @@
+[
+  {"id":1,"userCognitoId":"adm-cog-001","userType":"admin","totpSecretEncrypted":"DEV_PLACEHOLDER_NOT_DECRYPTABLE","totpSecretIv":"ZGV2X2l2X3BsYWNlaG9sZGVy","backupCodesHashed":[],"enabled":true},
+  {"id":2,"userCognitoId":"adm-cog-002","userType":"admin","totpSecretEncrypted":"DEV_PLACEHOLDER_NOT_DECRYPTABLE","totpSecretIv":"ZGV2X2l2X3BsYWNlaG9sZGVy","backupCodesHashed":[],"enabled":true},
+  {"id":3,"userCognitoId":"adm-cog-003","userType":"admin","totpSecretEncrypted":"DEV_PLACEHOLDER_NOT_DECRYPTABLE","totpSecretIv":"ZGV2X2l2X3BsYWNlaG9sZGVy","backupCodesHashed":[],"enabled":true},
+  {"id":4,"userCognitoId":"adm-cog-004","userType":"admin","totpSecretEncrypted":"DEV_PLACEHOLDER_NOT_DECRYPTABLE","totpSecretIv":"ZGV2X2l2X3BsYWNlaG9sZGVy","backupCodesHashed":[],"enabled":true},
+  {"id":5,"userCognitoId":"adm-cog-005","userType":"admin","totpSecretEncrypted":"DEV_PLACEHOLDER_NOT_DECRYPTABLE","totpSecretIv":"ZGV2X2l2X3BsYWNlaG9sZGVy","backupCodesHashed":[],"enabled":true}
+]
