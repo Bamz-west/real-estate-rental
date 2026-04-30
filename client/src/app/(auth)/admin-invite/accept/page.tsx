@@ -1,13 +1,13 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "";
 
-const AdminInviteAcceptPage = () => {
+const AdminInviteAcceptForm = () => {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") || "";
   const [name, setName] = useState("");
@@ -131,5 +131,19 @@ const AdminInviteAcceptPage = () => {
     </div>
   );
 };
+
+const AdminInviteAcceptPage = () => (
+  <Suspense
+    fallback={
+      <div className="min-h-screen flex items-center justify-center bg-background p-6">
+        <div className="max-w-md text-center bg-card border border-border/50 rounded-xl p-8 shadow-sm">
+          <p className="text-sm text-muted-foreground">Loading invitation...</p>
+        </div>
+      </div>
+    }
+  >
+    <AdminInviteAcceptForm />
+  </Suspense>
+);
 
 export default AdminInviteAcceptPage;
