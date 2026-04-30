@@ -1,5 +1,7 @@
 "use client";
 
+import RequireAdminTier from "@/components/RequireAdminTier";
+
 import {
   useGetAdminReportsQuery,
   useResolveReportMutationMutation,
@@ -175,4 +177,10 @@ const AdminReports = () => {
   );
 };
 
-export default AdminReports;
+const AdminReportsGuarded = () => (
+  <RequireAdminTier allowed={["SuperAdmin", "Admin", "SupportAdmin", "SupportAgent"]}>
+    <AdminReports />
+  </RequireAdminTier>
+);
+
+export default AdminReportsGuarded;

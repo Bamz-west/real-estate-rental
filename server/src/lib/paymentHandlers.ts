@@ -9,6 +9,7 @@ import {
   sendLeaseCreatedNotification,
 } from "./email";
 import { createPayoutsForMoveInPayment } from "./payoutService";
+import { getLawyerStampUrl } from "./platformSettings";
 
 /**
  * Handle successful application fee payment.
@@ -164,6 +165,11 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
 
   const unitsLeased = application.unitsRequested || 1;
 
+  // Snapshot the platform's current lawyer stamp onto the lease at creation
+  // time. Future stamp swaps will not retroactively re-render historical
+  // leases — they keep the stamp that was active when they were generated.
+  const stampSnapshotUrl = await getLawyerStampUrl();
+
   const lease = await prisma.$transaction(async (tx) => {
     // Update invoice as paid
     await tx.moveInInvoice.update({
@@ -184,6 +190,7 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
         unitNumber: application.unitNumber,
         propertyId: application.propertyId,
         tenantCognitoId: application.tenantCognitoId,
+        lawyerStampUrl: stampSnapshotUrl,
       },
     });
 

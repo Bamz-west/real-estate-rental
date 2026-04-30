@@ -2,28 +2,36 @@
 
 import { usePathname } from "next/navigation";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "./ui/sidebar";
-import { Building, FileText, Heart, Home, Menu, Settings, X, LayoutDashboard, Users, AlertTriangle, MessageSquare, Wrench, Search, CreditCard, RefreshCw, Bell, ShieldAlert, CalendarDays, Shield, UserCheck, Wallet, DollarSign, Receipt, Plus, RotateCcw, Headset, LifeBuoy, ScrollText } from "lucide-react";
+import { Building, FileText, Heart, Home, Menu, Settings, X, LayoutDashboard, Users, AlertTriangle, MessageSquare, Wrench, Search, CreditCard, RefreshCw, Bell, ShieldAlert, CalendarDays, Shield, UserCheck, Wallet, DollarSign, Receipt, Plus, RotateCcw, Headset, LifeBuoy, ScrollText, ScanEye, ShieldCheck, UserCog } from "lucide-react";
 import { NAVBAR_HEIGHT } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { AdminTier, canAccessAdminRoute, tierLabel } from "@/lib/adminTiers";
 import Link from "next/link";
 
-const AppSidebar = ({ userType }: AppSidebarProps) => {
+const AppSidebar = ({ userType, adminTier }: AppSidebarProps) => {
     const pathname = usePathname();
     const { toggleSidebar, open } = useSidebar();
 
+    const adminLinksAll = [
+        { icon: LayoutDashboard, label: "Dashboard", href: "/admin/dashboard" },
+        { icon: Building, label: "Listings", href: "/admin/listings" },
+        { icon: Users, label: "Users", href: "/admin/users" },
+        { icon: CreditCard, label: "Subscriptions", href: "/admin/subscriptions" },
+        { icon: ShieldAlert, label: "Fraud Detection", href: "/admin/fraud" },
+        { icon: Wallet, label: "Finance", href: "/admin/finance" },
+        { icon: RotateCcw, label: "Refunds", href: "/admin/refunds" },
+        { icon: AlertTriangle, label: "Reports", href: "/admin/reports" },
+        { icon: Headset, label: "Support", href: "/admin/support" },
+        { icon: UserCog, label: "Admins", href: "/admin/admins" },
+        { icon: ShieldCheck, label: "Four-Eyes Queue", href: "/admin/four-eyes" },
+        { icon: ScanEye, label: "Audit Log", href: "/admin/audit" },
+        { icon: Settings, label: "Platform Settings", href: "/admin/settings" },
+    ];
+
     const navLinks =
         userType === "admin"
-        ? [
-            { icon: LayoutDashboard, label: "Dashboard", href: "/admin/dashboard" },
-            { icon: Building, label: "Listings", href: "/admin/listings" },
-            { icon: Users, label: "Users", href: "/admin/users" },
-            { icon: CreditCard, label: "Subscriptions", href: "/admin/subscriptions" },
-            { icon: ShieldAlert, label: "Fraud Detection", href: "/admin/fraud" },
-            { icon: Wallet, label: "Finance", href: "/admin/finance" },
-            { icon: RotateCcw, label: "Refunds", href: "/admin/refunds" },
-            { icon: AlertTriangle, label: "Reports", href: "/admin/reports" },
-            { icon: Headset, label: "Support", href: "/admin/support" },
-        ] : userType === "landlord"
+        ? adminLinksAll.filter((link) => canAccessAdminRoute(adminTier, link.href))
+        : userType === "landlord"
         ? [
             { icon: Building, label: "Properties", href: "/landlords/properties" },
             { icon: Plus, label: "Add Property", href: "/landlords/newproperty" },
@@ -89,7 +97,9 @@ const AppSidebar = ({ userType }: AppSidebarProps) => {
                             {open ? (
                                 <>
                                     <h1 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-                                        {userType === "admin" ? "Admin" : userType === "manager" ? "Manager" : userType === "landlord" ? "Landlord" : "Dashboard"}
+                                        {userType === "admin"
+                                            ? (adminTier ? tierLabel(adminTier) : "Admin")
+                                            : userType === "manager" ? "Manager" : userType === "landlord" ? "Landlord" : "Dashboard"}
                                     </h1>
 
                                     <button

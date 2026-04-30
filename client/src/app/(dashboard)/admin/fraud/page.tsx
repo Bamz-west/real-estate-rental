@@ -1,5 +1,7 @@
 "use client";
 
+import RequireAdminTier from "@/components/RequireAdminTier";
+
 import { useGetFlaggedListingsQuery, useSuspendListingMutationMutation } from "@/state/api";
 import Header from "@/components/Header";
 import { AlertTriangle, ExternalLink, ShieldAlert } from "lucide-react";
@@ -132,4 +134,10 @@ const FraudDetectionPage = () => {
   );
 };
 
-export default FraudDetectionPage;
+const FraudDetectionPageGuarded = () => (
+  <RequireAdminTier allowed={["SuperAdmin", "Admin", "ContentModerator"]}>
+    <FraudDetectionPage />
+  </RequireAdminTier>
+);
+
+export default FraudDetectionPageGuarded;

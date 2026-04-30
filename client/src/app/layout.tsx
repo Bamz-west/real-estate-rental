@@ -1,5 +1,5 @@
 import { Geist, Geist_Mono, DM_Sans } from "next/font/google";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Providers from "./providers";
 import { Toaster } from "@/components/ui/sonner";
@@ -28,12 +28,15 @@ export const metadata: Metadata = {
     apple: "/havyn-icon.svg",
   },
   manifest: "/manifest.json",
-  themeColor: "#1a365d",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "Havyn",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1a365d",
 };
 
 export default function RootLayout({

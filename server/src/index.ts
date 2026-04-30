@@ -40,6 +40,8 @@ import payoutRoutes from "./routes/payoutRoutes";
 import supportRoutes from "./routes/supportRoutes";
 import landlordSubscriptionRoutes from "./routes/landlordSubscriptionRoutes";
 import accountRoutes from "./routes/accountRoutes";
+import mfaRoutes from "./routes/mfaRoutes";
+import depositClaimRoutes from "./routes/depositClaimRoutes";
 
 // CONFIGURATIONS
 dotenv.config();
@@ -62,6 +64,13 @@ app.use(morgan("common"));
 // Mount raw body parser on that specific route BEFORE the global JSON parser.
 import { paystackWebhook } from "./controllers/paymentControllers";
 app.post("/payments/webhook", express.raw({ type: "application/json", limit: "1mb" }), paystackWebhook);
+
+// SES bounce/complaint webhook. SNS posts as text/plain; the controller does
+// the JSON parse itself. Mounted before the global JSON parser so we get the
+// raw text body. Auth is via ?secret= query param matched against
+// SES_WEBHOOK_SECRET.
+import { sesEventWebhook } from "./controllers/sesWebhookControllers";
+app.post("/ses/webhook", express.text({ type: "*/*", limit: "256kb" }), sesEventWebhook);
 
 // Global JSON parser — capped so a single request can't drown the server.
 app.use(express.json({ limit: "1mb" }));
@@ -126,6 +135,7 @@ app.use("/payments/verify", sensitiveLimiter);
 app.use("/verification", sensitiveLimiter);
 app.use("/ai", sensitiveLimiter);
 app.use("/account", sensitiveLimiter);
+app.use("/mfa", sensitiveLimiter);
 
 // Audit context — wraps every request in an AsyncLocalStorage scope so
 // recordAudit() calls in controllers automatically pick up actor info
@@ -151,6 +161,12 @@ import { searchManagers } from "./controllers/managerControllers";
 app.get("/managers/search", authMiddleware(["manager", "landlord", "admin"]), searchManagers);
 
 app.use("/managers", authMiddleware(["manager"]), managerRoutes);
+
+// Public admin-invite acceptance — unauthenticated by design (the invite
+// token is the secret). Mounted before /admin so the auth middleware on
+// /admin doesn't gate it.
+import { acceptInvitation } from "./controllers/adminInvitationControllers";
+app.post("/admin-invite/accept", sensitiveLimiter, acceptInvitation);
 
 app.use("/admin", adminRoutes);
 
@@ -185,6 +201,8 @@ app.use("/landlords", authMiddleware(["landlord"]), landlordRoutes);
 app.use("/payouts", payoutRoutes);
 app.use("/support", supportRoutes);
 app.use("/account", accountRoutes);
+app.use("/mfa", mfaRoutes);
+app.use("/deposit-claims", depositClaimRoutes);
 
 // SERVER
 const port = Number(process.env.PORT) || 3002;

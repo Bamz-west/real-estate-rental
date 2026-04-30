@@ -2,6 +2,10 @@ import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 import { RefundReason, CancellationPolicy } from "@prisma/client";
 import { tripleNotify } from "../lib/notifications";
+import { initiateRefund } from "../lib/paystack";
+import { recordRefundAdjustment } from "../lib/revenueLedger";
+import { recordAudit } from "../lib/audit";
+import { requiresFourEyes, proposeFourEyes } from "../lib/fourEyes";
 
 // ─── Cancellation refund percentage ──────────────────────────
 function getRefundPercentage(
@@ -268,28 +272,97 @@ export const processRefund = async (
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    const { paystackRefundRef } = req.body;
+    const callerId = req.user?.id;
+    if (!callerId) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
 
     const refund = await prisma.refund.findUnique({
       where: { id: Number(id) },
+      include: { payment: { include: { lease: { select: { propertyId: true } } } } },
     });
 
     if (!refund) {
       res.status(404).json({ message: "Refund not found" });
       return;
     }
-
     if (refund.status !== "Approved") {
       res.status(400).json({ message: "Refund must be approved first" });
       return;
+    }
+
+    // 4-eyes for refunds ≥ ₦1M. The actual Paystack call only fires after a
+    // second admin approves; until then the refund stays Approved and a
+    // FourEyesApproval is queued.
+    const amountKobo = BigInt(Math.round(refund.amount * 100));
+    if (requiresFourEyes({ action: "refund.process", amountKobo })) {
+      const approval = await proposeFourEyes({
+        action: "refund.process",
+        payload: { refundId: refund.id },
+        amountKobo,
+        proposedBy: callerId,
+        proposalReason: `Process refund #${refund.id} for ₦${refund.amount.toLocaleString()}`,
+      });
+      res.status(202).json({
+        code: "four_eyes_required",
+        approvalId: approval.id,
+        message: "Approval queued. A second admin must approve before the refund executes.",
+      });
+      return;
+    }
+
+    // Find the original Paystack transaction reference. We refund against the
+    // Payment that this refund came from; Booking refunds use bookingId →
+    // booking.paystackReference (handled separately for now).
+    let paystackTxnRef: string | undefined;
+    if (refund.paymentId) {
+      const pmt = await prisma.payment.findUnique({
+        where: { id: refund.paymentId },
+        select: { reference: true },
+      });
+      paystackTxnRef = pmt?.reference ?? undefined;
+    }
+
+    let paystackRefundRef: string | null = null;
+    if (paystackTxnRef) {
+      const result = await initiateRefund({
+        transaction: paystackTxnRef,
+        amount: Math.round(refund.amount * 100), // kobo
+      });
+      paystackRefundRef = result?.data?.id ? String(result.data.id) : null;
+    } else {
+      // No transaction ref — admin must record a manual refund reference.
+      paystackRefundRef = req.body?.paystackRefundRef ?? null;
     }
 
     const updated = await prisma.refund.update({
       where: { id: Number(id) },
       data: {
         status: "Completed",
-        paystackRefundRef: paystackRefundRef || null,
+        paystackRefundRef,
         processedAt: new Date(),
+      },
+    });
+
+    // Reverse-split the revenue ledger. Negative AdjustmentRefund row offsets
+    // any commission Havyn previously recognized on the original payment.
+    await recordRefundAdjustment({
+      refundNaira: refund.amount,
+      refundId: refund.id,
+      paymentId: refund.paymentId ?? undefined,
+      propertyId: refund.payment?.lease?.propertyId ?? undefined,
+      paystackReference: paystackRefundRef ?? undefined,
+    });
+
+    await recordAudit({
+      action: "refund.processed",
+      entityType: "Refund",
+      entityId: refund.id,
+      after: {
+        amount: refund.amount,
+        paystackRefundRef,
+        processedBy: callerId,
       },
     });
 

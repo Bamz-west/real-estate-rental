@@ -1,5 +1,7 @@
 "use client";
 
+import RequireAdminTier from "@/components/RequireAdminTier";
+
 import {
   useGetAdminListingsQuery,
   useApproveListingMutationMutation,
@@ -238,4 +240,10 @@ const AdminListings = () => {
   );
 };
 
-export default AdminListings;
+const AdminListingsGuarded = () => (
+  <RequireAdminTier allowed={["SuperAdmin", "Admin", "ContentModerator"]}>
+    <AdminListings />
+  </RequireAdminTier>
+);
+
+export default AdminListingsGuarded;

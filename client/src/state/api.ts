@@ -47,7 +47,7 @@ export const api = createApi({
   // Keep unused data cached longer (helps with poor network)
   keepUnusedDataFor: 300, // 5 minutes default
   // State that this API will manage and save in the Redux store
-  tagTypes: ["Tenants", "Managers", "Properties", "PropertyDetails", "Leases", "Payments", "Applications", "AdminListings", "AdminUsers", "AdminReports", "AdminAnalytics", "Reviews", "Conversations", "Messages", "Notifications", "Maintenance", "SavedSearches", "AuthUser", "Subscriptions", "Bookings", "Refunds", "Landlords", "OwnershipVerifications", "PayoutAccounts", "PaymentSplits", "Invoices", "Escrow", "Payouts", "SupportTickets", "SupportTicketDetail", "FaqArticles", "CannedResponses", "LandlordSubscriptions"],
+  tagTypes: ["Tenants", "Managers", "Properties", "PropertyDetails", "Leases", "Payments", "Applications", "AdminListings", "AdminUsers", "AdminReports", "AdminAnalytics", "Reviews", "Conversations", "Messages", "Notifications", "Maintenance", "SavedSearches", "AuthUser", "Subscriptions", "Bookings", "Refunds", "Landlords", "OwnershipVerifications", "PayoutAccounts", "PaymentSplits", "Invoices", "Escrow", "Payouts", "SupportTickets", "SupportTicketDetail", "FaqArticles", "CannedResponses", "LandlordSubscriptions", "Admins", "AdminInvitations", "AuditLog", "FourEyes", "PlatformSettings"],
   // This is where we define our endpoints
   // Queries are used for fetching data (e.g., GET requests)
   endpoints: (build) => ({
@@ -2109,6 +2109,181 @@ export const api = createApi({
         });
       },
     }),
+
+    // ─── ADMIN GOVERNANCE ───
+
+    getAdmins: build.query<any[], void>({
+      query: () => "admin/admins",
+      providesTags: ["Admins"],
+    }),
+
+    deactivateAdmin: build.mutation<any, string>({
+      query: (cognitoId) => ({
+        url: `admin/admins/${cognitoId}/deactivate`,
+        method: "PUT",
+      }),
+      invalidatesTags: ["Admins"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Admin deactivated.",
+          error: "Failed to deactivate admin.",
+        });
+      },
+    }),
+
+    reactivateAdmin: build.mutation<any, string>({
+      query: (cognitoId) => ({
+        url: `admin/admins/${cognitoId}/reactivate`,
+        method: "PUT",
+      }),
+      invalidatesTags: ["Admins"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Admin reactivated.",
+          error: "Failed to reactivate admin.",
+        });
+      },
+    }),
+
+    changeAdminRole: build.mutation<any, { cognitoId: string; role: string }>({
+      query: ({ cognitoId, role }) => ({
+        url: `admin/admins/${cognitoId}/role`,
+        method: "PUT",
+        body: { role },
+      }),
+      invalidatesTags: ["Admins"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Admin role updated.",
+          error: "Failed to update admin role.",
+        });
+      },
+    }),
+
+    getAdminInvitations: build.query<any[], { status?: string } | void>({
+      query: (params) => ({
+        url: "admin/invitations",
+        params: params && (params as any).status ? { status: (params as any).status } : undefined,
+      }),
+      providesTags: ["AdminInvitations"],
+    }),
+
+    createAdminInvitation: build.mutation<any, { email: string; role: string; ipAllowlist?: string[] }>({
+      query: (body) => ({
+        url: "admin/invitations",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["AdminInvitations"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Invitation sent.",
+          error: "Failed to send invitation.",
+        });
+      },
+    }),
+
+    revokeAdminInvitation: build.mutation<any, { id: number; reason?: string }>({
+      query: ({ id, reason }) => ({
+        url: `admin/invitations/${id}`,
+        method: "DELETE",
+        body: { reason },
+      }),
+      invalidatesTags: ["AdminInvitations"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Invitation revoked.",
+          error: "Failed to revoke invitation.",
+        });
+      },
+    }),
+
+    activateAdminInvitation: build.mutation<any, number>({
+      query: (id) => ({
+        url: `admin/invitations/${id}/activate`,
+        method: "POST",
+      }),
+      invalidatesTags: ["AdminInvitations", "Admins"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Admin activated.",
+          error: "Failed to activate admin.",
+        });
+      },
+    }),
+
+    // ─── AUDIT LOG ───
+
+    getAuditLog: build.query<any, { entityType?: string; action?: string; actorId?: string; from?: string; to?: string; limit?: number; cursor?: string }>({
+      query: (filters) => ({
+        url: "admin/audit-log",
+        params: filters,
+      }),
+      providesTags: ["AuditLog"],
+    }),
+
+    // ─── FOUR-EYES ───
+
+    getFourEyesQueue: build.query<any[], { status?: string } | void>({
+      query: (params) => ({
+        url: "admin/four-eyes",
+        params: params && (params as any).status ? { status: (params as any).status } : undefined,
+      }),
+      transformResponse: (response: any) =>
+        Array.isArray(response) ? response : response?.rows ?? [],
+      providesTags: ["FourEyes"],
+    }),
+
+    approveFourEyes: build.mutation<any, number>({
+      query: (id) => ({
+        url: `admin/four-eyes/${id}/approve`,
+        method: "POST",
+      }),
+      invalidatesTags: ["FourEyes"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Approved.",
+          error: "Failed to approve.",
+        });
+      },
+    }),
+
+    rejectFourEyes: build.mutation<any, { id: number; reason?: string }>({
+      query: ({ id, reason }) => ({
+        url: `admin/four-eyes/${id}/reject`,
+        method: "POST",
+        body: { reason },
+      }),
+      invalidatesTags: ["FourEyes"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Rejected.",
+          error: "Failed to reject.",
+        });
+      },
+    }),
+
+    // ─── PLATFORM SETTINGS ───
+
+    getPlatformSettings: build.query<Record<string, string>, void>({
+      query: () => "admin/settings",
+      providesTags: ["PlatformSettings"],
+    }),
+
+    updatePlatformSetting: build.mutation<any, { key: string; value: string }>({
+      query: (body) => ({
+        url: "admin/settings",
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["PlatformSettings"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Setting updated.",
+          error: "Failed to update setting.",
+        });
+      },
+    }),
   }),
 });
 
@@ -2318,4 +2493,18 @@ export const {
   useCreateFaqArticleMutation,
   useUpdateFaqArticleMutation,
   useDeleteFaqArticleMutation,
+  useGetAdminsQuery,
+  useDeactivateAdminMutation,
+  useReactivateAdminMutation,
+  useChangeAdminRoleMutation,
+  useGetAdminInvitationsQuery,
+  useCreateAdminInvitationMutation,
+  useRevokeAdminInvitationMutation,
+  useActivateAdminInvitationMutation,
+  useGetAuditLogQuery,
+  useGetFourEyesQueueQuery,
+  useApproveFourEyesMutation,
+  useRejectFourEyesMutation,
+  useGetPlatformSettingsQuery,
+  useUpdatePlatformSettingMutation,
 } = api;

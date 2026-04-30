@@ -4,9 +4,10 @@ import { recalculateAllRentScores } from "./rentScore";
 import { emitToUser } from "./socket";
 import { sendVerificationExpired, sendSlaWarning } from "./email";
 import { tripleNotify } from "./notifications";
-import { triggerPayoutTransfer, retryFailedPayout } from "./payoutService";
+import { triggerPayoutTransfer, retryFailedPayout, unblockPayoutsWithAccounts } from "./payoutService";
 import { executeAccountDeletion } from "./accountDeletionService";
 import { verifyAuditChainIntegrity, safeRecordAudit } from "./audit";
+import { runDailyReconciliation } from "./reconciliationService";
 
 /**
  * Generates monthly payment records for active leases.
@@ -409,6 +410,144 @@ async function processScheduledDeletions() {
 }
 
 /**
+ * Phase 4: scans BlockedNoAccount payouts and transitions to Pending whenever
+ * the recipient has finally added a verified PayoutAccount. Runs every 15 min.
+ */
+async function unblockPayoutsCron() {
+  try {
+    const result = await unblockPayoutsWithAccounts();
+    if (result.unblocked > 0) {
+      console.log(`[CRON] Unblocked ${result.unblocked}/${result.scanned} payouts.`);
+    }
+  } catch (err: any) {
+    console.error("[CRON] Unblock payouts error:", err.message);
+  }
+}
+
+/**
+ * Phase 4: caution-deposit escrow lifecycle.
+ *  - Held holds whose lease ended → flip to PendingRelease, set 7-day claim window.
+ *  - PendingRelease past claim window with no pending DepositClaim → Released
+ *    (transfer back to tenant happens via separate Payout pipeline).
+ *  - Adjudicated past counter-dispute window with no tenant dispute → Final.
+ * Runs daily at 04:30.
+ */
+async function escrowLifecycleCron() {
+  console.log("[CRON] Running caution-deposit escrow lifecycle...");
+  const now = new Date();
+  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+
+  try {
+    // (a) Held + lease ended → PendingRelease.
+    const expiredHolds = await prisma.escrowHold.findMany({
+      where: {
+        status: "Held",
+        lease: { endDate: { lte: now } },
+      },
+      include: { lease: true },
+      take: 200,
+    });
+    for (const hold of expiredHolds) {
+      await prisma.escrowHold.update({
+        where: { id: hold.id },
+        data: {
+          status: "PendingRelease",
+          claimWindowEndsAt: new Date(now.getTime() + sevenDaysMs),
+        },
+      });
+      await safeRecordAudit({
+        action: "escrow.pending_release",
+        entityType: "EscrowHold",
+        entityId: hold.id,
+        metadata: { leaseId: hold.leaseId, claimWindowDays: 7 },
+        actor: { actorType: "Cron", actorId: "cron:escrow_lifecycle" },
+      });
+    }
+
+    // (b) PendingRelease past window, no pending claim → Released to tenant.
+    const releasable = await prisma.escrowHold.findMany({
+      where: {
+        status: "PendingRelease",
+        claimWindowEndsAt: { lte: now },
+      },
+      include: { claims: { where: { status: { in: ["Pending", "Adjudicated", "TenantDisputed"] } } } },
+      take: 200,
+    });
+    for (const hold of releasable) {
+      if (hold.claims.length > 0) continue; // claim filed; admin owns it now
+      await prisma.escrowHold.update({
+        where: { id: hold.id },
+        data: { status: "Released", releasedAmount: hold.amount, releasedAt: now },
+      });
+      await safeRecordAudit({
+        action: "escrow.auto_released",
+        entityType: "EscrowHold",
+        entityId: hold.id,
+        metadata: { releasedAmount: hold.amount },
+        actor: { actorType: "Cron", actorId: "cron:escrow_lifecycle" },
+      });
+      // Note: actual Paystack transfer to the tenant is enqueued by the
+      // controller layer / a follow-up job; this cron just transitions state.
+    }
+
+    // (c) Adjudicated past counter-dispute window → Final.
+    const finalizable = await prisma.escrowHold.findMany({
+      where: {
+        status: "Adjudicated",
+        counterDisputeWindowEndsAt: { lte: now },
+      },
+      take: 200,
+    });
+    for (const hold of finalizable) {
+      // Mark the related claim as Final
+      await prisma.depositClaim.updateMany({
+        where: { escrowHoldId: hold.id, status: "Adjudicated" },
+        data: { status: "Final" },
+      });
+      await prisma.escrowHold.update({
+        where: { id: hold.id },
+        data: { status: "PartialRelease", releasedAt: now },
+      });
+      await safeRecordAudit({
+        action: "deposit_claim.finalized",
+        entityType: "EscrowHold",
+        entityId: hold.id,
+        actor: { actorType: "Cron", actorId: "cron:escrow_lifecycle" },
+      });
+    }
+
+    console.log(
+      `[CRON] Escrow lifecycle: ${expiredHolds.length} → PendingRelease, ${releasable.length} eligible release, ${finalizable.length} finalized`
+    );
+  } catch (err: any) {
+    console.error("[CRON] Escrow lifecycle error:", err.message);
+  }
+}
+
+/**
+ * Phase 7: daily reconciliation + anomaly detection.
+ *  - Paid payments without a revenue ledger entry (silent revenue loss)
+ *  - Completed refunds without an AdjustmentRefund row
+ *  - Refund spike vs 30-day baseline
+ *  - Failed-payout burst
+ *  - Escrow holds past claim window without auto-release
+ * Runs daily at 05:30 (after most other end-of-day jobs have settled).
+ */
+async function dailyReconciliationCron() {
+  console.log("[CRON] Running daily reconciliation + anomaly detection...");
+  try {
+    const result = await runDailyReconciliation();
+    if (result.findingsCount === 0) {
+      console.log("[CRON] Reconciliation clean — 0 findings.");
+    } else {
+      console.warn(`[CRON] Reconciliation found ${result.findingsCount} issues.`);
+    }
+  } catch (err: any) {
+    console.error("[CRON] Reconciliation error:", err.message);
+  }
+}
+
+/**
  * Walks the entire AuditLog chain and verifies hash integrity. Any tampering
  * (retroactive edit, deletion of a row) breaks the chain and shows up here.
  * Runs daily at 03:30. On failure, writes a SystemAlert audit row that future
@@ -472,6 +611,15 @@ export function startCronJobs() {
 
   // Daily at 03:30 — verify audit log chain integrity
   cron.schedule("30 3 * * *", checkAuditChainIntegrity);
+
+  // Every 15 minutes — auto-unblock payouts where recipient added an account
+  cron.schedule("*/15 * * * *", unblockPayoutsCron);
+
+  // Daily at 04:30 — caution-deposit escrow lifecycle transitions
+  cron.schedule("30 4 * * *", escrowLifecycleCron);
+
+  // Daily at 05:30 — reconciliation + anomaly detection
+  cron.schedule("30 5 * * *", dailyReconciliationCron);
 
   console.log("[CRON] Scheduled automation jobs.");
 }
