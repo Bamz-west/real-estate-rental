@@ -12,6 +12,7 @@ import {
   ListUsersCommand,
   AdminListGroupsForUserCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
+import { randomUUID } from "crypto";
 
 // ─── COGNITO ADMIN CLIENT ───────────────────────────────────
 // Used by:
@@ -52,10 +53,15 @@ export async function createAdminUser(params: CreateAdminParams): Promise<{ cogn
   const client = getClient();
   const poolId = requireUserPoolId();
 
+  // Pools that have email configured as an *alias* attribute reject
+  // email-format usernames. Use a UUID as the canonical username; the email
+  // lives in attributes and resolves via alias for subsequent Admin* calls.
+  const username = randomUUID();
+
   const result = await client.send(
     new AdminCreateUserCommand({
       UserPoolId: poolId,
-      Username: params.email,
+      Username: username,
       UserAttributes: [
         { Name: "email", Value: params.email },
         { Name: "email_verified", Value: "true" },
@@ -75,7 +81,7 @@ export async function createAdminUser(params: CreateAdminParams): Promise<{ cogn
   await client.send(
     new AdminAddUserToGroupCommand({
       UserPoolId: poolId,
-      Username: params.email,
+      Username: username,
       GroupName: params.role,
     })
   );
