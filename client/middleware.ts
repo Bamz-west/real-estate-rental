@@ -28,7 +28,13 @@ function isShared(pathname: string): boolean {
 }
 
 function isAdminPath(pathname: string): boolean {
-  return pathname === "/admin" || pathname.startsWith("/admin/") || pathname.startsWith("/admin-invite/");
+  return (
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
+    pathname.startsWith("/admin-invite/") ||
+    pathname === "/admin-login" ||
+    pathname.startsWith("/admin-login/")
+  );
 }
 
 export function middleware(req: NextRequest) {

@@ -1422,3 +1422,21 @@ model AccountDeletion {
   @@index([status])
   @@index([scheduledFor])
 }
+
+// ─── ADMIN SESSION HARDENING (§11 / §13 phase 2) ────────────
+// Tracks the SHA-256 hash of each admin's Cognito ID token so we can enforce
+// 15-min idle / 8h absolute / 1-concurrent session limits independent of
+// Cognito's built-in token expiry. On every admin login the prior Active
+// session for that admin is marked Superseded.
+model AdminSession {
+  id             Int       @id @default(autoincrement())
+  adminCognitoId String
+  tokenHash      String    @unique
+  status         String    @default("Active") // "Active" | "Superseded" | "IdleExpired" | "AbsoluteExpired" | "LoggedOut"
+  createdAt      DateTime  @default(now())
+  lastActivityAt DateTime  @default(now())
+  endedAt        DateTime?
+  endReason      String?
+
+  @@index([adminCognitoId, status])
+}

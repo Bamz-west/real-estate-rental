@@ -91,6 +91,11 @@ import {
   rejectApproval,
 } from "../controllers/fourEyesControllers";
 import { requireFreshMfa } from "../middleware/mfaMiddleware";
+import { requireActiveAdminSession } from "../middleware/adminSessionMiddleware";
+import {
+  startSessionController,
+  endSessionController,
+} from "../controllers/adminSessionControllers";
 import {
   getPayoutConfig,
   updatePayoutConfig,
@@ -112,6 +117,15 @@ router.use(adminOriginMiddleware);
 
 // All admin routes require admin role
 router.use(authMiddleware(["admin"]));
+
+// §11/§13 phase 2 — enforce 15-min idle / 8h absolute / 1 concurrent session
+// for admin endpoints. Exempts /me/:id (used pre-session during login),
+// /session/start, /session/end. No-op under DEV_AUTH_BYPASS.
+router.use(requireActiveAdminSession);
+
+// Session lifecycle (called by the admin login page after Cognito + TOTP).
+router.post("/session/start", startSessionController);
+router.post("/session/end", endSessionController);
 
 // Admin profile
 router.get("/me/:cognitoId", getAdmin);

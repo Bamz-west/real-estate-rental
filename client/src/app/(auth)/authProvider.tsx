@@ -21,8 +21,11 @@ const Auth = ({ children }: { children: React.ReactNode }) => {
     const router = useRouter();
     const pathname = usePathname();
 
-    const isAuthPage = pathname.match(/^\/(signin|signup)$/);
-    const isDashboardPage = pathname.startsWith('/manager') || pathname.startsWith('/tenant') || pathname.startsWith('/landlord') || pathname.startsWith('/admin') || pathname.startsWith('/messages');
+    const isAuthPage = pathname.match(/^\/(signin|signup|admin-login)$/);
+    const isAdminLogin = pathname === '/admin-login';
+    // /admin-login is an auth page, not a dashboard page — exclude it explicitly
+    // so this provider doesn't wrap it in Amplify's Authenticator.
+    const isDashboardPage = !isAdminLogin && (pathname.startsWith('/manager') || pathname.startsWith('/tenant') || pathname.startsWith('/landlord') || pathname.startsWith('/admin') || pathname.startsWith('/messages'));
     const isDevLogin = pathname === '/dev-login';
 
     // Dev bypass mode: handle redirects using localStorage dev_user

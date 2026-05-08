@@ -6,6 +6,7 @@ import { initiateRefund } from "../lib/paystack";
 import { recordRefundAdjustment } from "../lib/revenueLedger";
 import { recordAudit } from "../lib/audit";
 import { requiresFourEyes, proposeFourEyes } from "../lib/fourEyes";
+import { checkAdminRefundBurst } from "../lib/adminAnomaly";
 
 // ─── Cancellation refund percentage ──────────────────────────
 function getRefundPercentage(
@@ -365,6 +366,10 @@ export const processRefund = async (
         processedBy: callerId,
       },
     });
+
+    // Per-admin burst detection — fires only when the caller has crossed the
+    // hourly threshold. Best-effort; never blocks the refund response.
+    checkAdminRefundBurst(callerId).catch(() => undefined);
 
     res.json(updated);
   } catch (error: any) {

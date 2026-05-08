@@ -15,7 +15,7 @@ function getDevUser(): { id: string; role: string } | null {
 }
 
 // Retry failed requests with exponential backoff (handles poor network)
-const baseQueryWithRetry = retry(
+const rawBaseQuery = retry(
   fetchBaseQuery({
     baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
     prepareHeaders: async (headers) => {
@@ -40,6 +40,47 @@ const baseQueryWithRetry = retry(
   }),
   { maxRetries: 3 }
 );
+
+// Admin session enforcement: if the server returns 401 with a session-related
+// code (idle_timeout, absolute_timeout, superseded, no_session, logged_out),
+// bounce the admin user back to /admin-login. Toast first so they understand
+// why. Pass-through for non-admin contexts (regular auth errors handled
+// elsewhere).
+const ADMIN_SESSION_EXPIRY_CODES = new Set([
+  "idle_timeout",
+  "absolute_timeout",
+  "superseded",
+  "no_session",
+  "logged_out",
+]);
+
+const baseQueryWithRetry: typeof rawBaseQuery = async (args, api, extraOptions) => {
+  const result = await rawBaseQuery(args, api, extraOptions);
+  if (result.error?.status === 401 && typeof window !== "undefined") {
+    const data = result.error.data as { code?: string; message?: string } | undefined;
+    const code = data?.code;
+    if (code && ADMIN_SESSION_EXPIRY_CODES.has(code)) {
+      const onAdminPage = window.location.pathname.startsWith("/admin");
+      if (onAdminPage && window.location.pathname !== "/admin-login") {
+        const message =
+          code === "superseded"
+            ? "Your session was superseded by a sign-in elsewhere."
+            : code === "absolute_timeout"
+              ? "Your 8-hour session ended. Sign in again."
+              : code === "idle_timeout"
+                ? "You were signed out for inactivity."
+                : "Sign in to the admin portal.";
+        try {
+          toast.warning(message);
+        } catch {
+          // toast import shouldn't fail; ignore if it does
+        }
+        window.location.replace("/admin-login");
+      }
+    }
+  }
+  return result;
+};
 
 export const api = createApi({
   baseQuery: baseQueryWithRetry,
