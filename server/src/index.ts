@@ -42,6 +42,7 @@ import landlordSubscriptionRoutes from "./routes/landlordSubscriptionRoutes";
 import accountRoutes from "./routes/accountRoutes";
 import mfaRoutes from "./routes/mfaRoutes";
 import depositClaimRoutes from "./routes/depositClaimRoutes";
+import { enforceTotpDeadline } from "./middleware/totpDeadlineMiddleware";
 
 // CONFIGURATIONS
 dotenv.config();
@@ -160,7 +161,7 @@ app.use("/tenants", authMiddleware(["tenant"]), tenantRoutes);
 import { searchManagers } from "./controllers/managerControllers";
 app.get("/managers/search", authMiddleware(["manager", "landlord", "admin"]), searchManagers);
 
-app.use("/managers", authMiddleware(["manager"]), managerRoutes);
+app.use("/managers", authMiddleware(["manager"]), enforceTotpDeadline, managerRoutes);
 
 // Public admin-invite acceptance — unauthenticated by design (the invite
 // token is the secret). Mounted before /admin so the auth middleware on
@@ -197,7 +198,7 @@ app.use("/verification", verificationRoutes);
 app.use("/appeals", appealRoutes);
 app.use("/bookings", bookingRoutes);
 app.use("/refunds", refundRoutes);
-app.use("/landlords", authMiddleware(["landlord"]), landlordRoutes);
+app.use("/landlords", authMiddleware(["landlord"]), enforceTotpDeadline, landlordRoutes);
 app.use("/payouts", payoutRoutes);
 app.use("/support", supportRoutes);
 app.use("/account", accountRoutes);
