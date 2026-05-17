@@ -114,21 +114,57 @@ export async function verifyMfa(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    let ok = await verifyTotpCode({
-      userCognitoId: req.user.id,
-      code,
-      context,
-      ipAddress: req.ip,
+    // Distinguish "no MFA enrolled" from "wrong code" so the admin login UI can
+    // route a brand-new admin into the enrollment flow instead of looping on
+    // a verify input that can never succeed.
+    const mfaRow = await prisma.userMfa.findUnique({
+      where: { userCognitoId: req.user.id },
+      select: { enabled: true },
     });
+    if (!mfaRow || !mfaRow.enabled) {
+      res.status(404).json({
+        code: "mfa_not_enrolled",
+        message: "MFA is not enrolled for this account.",
+      });
+      return;
+    }
+
+    let ok = false;
     let usedBackupCode = false;
-    if (!ok) {
-      // Try backup code path — single-use
-      ok = await verifyBackupCode({
+    try {
+      ok = await verifyTotpCode({
         userCognitoId: req.user.id,
         code,
+        context,
         ipAddress: req.ip,
       });
-      usedBackupCode = ok;
+      if (!ok) {
+        ok = await verifyBackupCode({
+          userCognitoId: req.user.id,
+          code,
+          ipAddress: req.ip,
+        });
+        usedBackupCode = ok;
+      }
+    } catch (cryptoErr) {
+      // Most common cause: MFA_ENCRYPTION_KEY differs between the process
+      // that enrolled the user (e.g. bootstrap script) and the running API
+      // (e.g. PM2 env). Without the original key we can't decrypt the secret;
+      // return a clear signal so ops knows to fix env, not the user code.
+      console.error("[mfa] verifyMfa decryption/crypto failure:", cryptoErr);
+      await safeRecordAudit({
+        action: "user.mfa.verify_failed",
+        entityType: "UserMfa",
+        entityId: req.user.id,
+        metadata: { context, ip: req.ip, reason: "crypto_failure" },
+      });
+      res.status(500).json({
+        code: "mfa_crypto_failure",
+        message:
+          "Unable to decrypt the stored MFA secret. The server's MFA_ENCRYPTION_KEY " +
+          "may have changed since this account enrolled. Contact a SuperAdmin to re-enroll.",
+      });
+      return;
     }
 
     if (!ok) {
@@ -142,7 +178,10 @@ export async function verifyMfa(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    await recordAudit({
+    // Use safeRecordAudit on the success path so a transient audit-chain
+    // failure doesn't 500 a successful verify (the user already burned a
+    // backup code; we don't want them locked out by an audit hiccup).
+    await safeRecordAudit({
       action: "user.mfa.verify_success",
       entityType: "UserMfa",
       entityId: req.user.id,

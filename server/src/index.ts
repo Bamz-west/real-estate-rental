@@ -78,9 +78,39 @@ app.use(express.json({ limit: "1mb" }));
 app.use(bodyParser.urlencoded({ extended: false, limit: "1mb" }));
 
 // CORS — restrict to known origins.
-const allowedOrigins = process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(",").map(origin => origin.trim())
-  : ["http://localhost:3000"];
+//
+// ALLOWED_ORIGINS accepts both exact origins and `*.foo.com` suffix wildcards.
+// Examples:
+//   ALLOWED_ORIGINS=https://havyn.homes,https://*.havyn.homes,http://localhost:3000
+// Wildcards match any single label in front of the suffix
+// (https://admin.havyn.homes and https://admin-dev.havyn.homes both match
+// `https://*.havyn.homes`). The scheme must match exactly.
+const allowedOriginPatterns = (
+  process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean)
+    : ["http://localhost:3000"]
+);
+
+function originAllowed(origin: string): boolean {
+  for (const pattern of allowedOriginPatterns) {
+    if (pattern === origin) return true;
+    // Wildcard: "https://*.example.com" matches "https://anything.example.com"
+    // but not "https://example.com" (apex) or nested "https://a.b.example.com".
+    const m = pattern.match(/^(https?:\/\/)\*\.(.+)$/);
+    if (m) {
+      const [, scheme, suffix] = m;
+      if (origin.startsWith(scheme)) {
+        const host = origin.slice(scheme.length);
+        const dotSuffix = "." + suffix;
+        if (host.endsWith(dotSuffix)) {
+          const label = host.slice(0, host.length - dotSuffix.length);
+          if (label && !label.includes(".")) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
 
 // Only advertise dev-bypass headers to the browser when the bypass is
 // actually enabled in this environment.
@@ -101,7 +131,7 @@ app.use(
         if (process.env.NODE_ENV !== "production") return callback(null, true);
         return callback(new Error("Not allowed by CORS"));
       }
-      if (allowedOrigins.includes(origin)) {
+      if (originAllowed(origin)) {
         return callback(null, true);
       }
       return callback(new Error("Not allowed by CORS"));
