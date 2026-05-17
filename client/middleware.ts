@@ -1,23 +1,52 @@
 import { NextRequest, NextResponse } from "next/server";
 
 // ─── HOSTNAME-BASED ADMIN SUBDOMAIN SPLIT ───────────────────
-// Production has two custom domains in Amplify pointing at the SAME build:
-//   * app.havyn.ng  — tenants/managers/landlords (everything except /admin)
-//   * admin.havyn.ng — admins only (/admin/* and the invite-accept page)
+// Production has multiple custom domains in Amplify pointing at the SAME build:
+//   * havyn.homes / dev.havyn.homes        — tenants/managers/landlords
+//   * admin.havyn.homes / admin-dev.havyn.homes — admins only
 //
-// This middleware reads the request Host header and:
-//   - On the admin host → block any non-admin route. Send /, /signin, etc.
-//     into /admin/dashboard (or /sign-in if the user isn't authed yet).
-//   - On the app host → block /admin/* and /dev-login. 302 to admin host.
-//   - On localhost or 127.0.0.1 → no-op. Single host for local dev.
+// Detection order:
+//   1. Explicit envs NEXT_PUBLIC_ADMIN_HOST / NEXT_PUBLIC_APP_HOST (CSV-allowed)
+//   2. Convention: any host whose first label is "admin" or starts with "admin-"
+//      is treated as an admin host; everything else as an app host.
 //
-// The split is defense-in-depth on top of:
-//   * server adminOriginMiddleware which rejects /admin requests whose Origin
-//     header is not in ADMIN_ALLOWED_ORIGINS
-//   * AdminTier guards on each admin page client-side
+// On the admin host → block any non-admin route (redirect to /admin/dashboard).
+// On the app host  → block /admin/*, /admin-login, /admin-invite/*, /dev-login
+//                    (redirect to the admin host if known, otherwise 404).
+// On localhost     → no-op. Single host for local dev.
 
-const ADMIN_HOST = process.env.NEXT_PUBLIC_ADMIN_HOST; // e.g. "admin.havyn.ng"
-const APP_HOST = process.env.NEXT_PUBLIC_APP_HOST; // e.g. "app.havyn.ng"
+function parseHosts(raw: string | undefined): string[] {
+  if (!raw) return [];
+  return raw
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+const ADMIN_HOSTS = parseHosts(process.env.NEXT_PUBLIC_ADMIN_HOST);
+const APP_HOSTS = parseHosts(process.env.NEXT_PUBLIC_APP_HOST);
+
+// Convention fallback: "admin.foo.com" or "admin-dev.foo.com" → admin host.
+function isAdminHostByConvention(host: string): boolean {
+  const first = host.split(".")[0];
+  return first === "admin" || first.startsWith("admin-");
+}
+
+// Given an app host, derive the matching admin host by convention.
+//   "havyn.homes"      → "admin.havyn.homes"
+//   "dev.havyn.homes"  → "admin-dev.havyn.homes"
+//   "www.havyn.homes"  → "admin.havyn.homes"
+function synthesizeAdminHost(host: string): string | null {
+  const parts = host.split(".");
+  if (parts.length < 2) return null;
+  if (parts.length === 2) {
+    // Bare apex (havyn.homes).
+    return `admin.${host}`;
+  }
+  const first = parts[0];
+  parts[0] = first === "www" ? "admin" : `admin-${first}`;
+  return parts.join(".");
+}
 
 // Routes that should be reachable on EITHER host. These don't leak admin
 // surface area and are needed during sign-in / Cognito callbacks.
@@ -42,11 +71,14 @@ export function middleware(req: NextRequest) {
   const hostHeader = req.headers.get("host") || "";
   const host = hostHeader.split(":")[0].toLowerCase();
 
-  // Localhost / no-config → no-op. Lets `npm run dev` work without env vars.
-  if (host === "localhost" || host === "127.0.0.1" || host.endsWith(".local")) {
-    return NextResponse.next();
-  }
-  if (!ADMIN_HOST && !APP_HOST) {
+  // Localhost / dev → no-op. Lets `npm run dev` work without env vars.
+  if (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host.endsWith(".local") ||
+    host.endsWith(".vercel.app") ||
+    host.endsWith(".amplifyapp.com")
+  ) {
     return NextResponse.next();
   }
 
@@ -54,13 +86,15 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  const onAdminHost = ADMIN_HOST && host === ADMIN_HOST.toLowerCase();
-  const onAppHost = APP_HOST && host === APP_HOST.toLowerCase();
+  // Explicit env lookup, then convention fallback.
+  const onAdminHost =
+    ADMIN_HOSTS.includes(host) ||
+    (ADMIN_HOSTS.length === 0 && isAdminHostByConvention(host));
+  const onAppHost =
+    APP_HOSTS.includes(host) ||
+    (APP_HOSTS.length === 0 && !isAdminHostByConvention(host));
 
   if (onAdminHost) {
-    // Admin host: only admin routes allowed. Bare host or any non-admin path
-    // gets sent to the admin dashboard (auth guard inside the dashboard layout
-    // will redirect to /sign-in if not authed).
     if (!isAdminPath(url.pathname)) {
       const dest = url.clone();
       dest.pathname = "/admin/dashboard";
@@ -71,14 +105,15 @@ export function middleware(req: NextRequest) {
   }
 
   if (onAppHost) {
-    // App host: admin routes are off-limits. Bounce to admin host so the user
-    // doesn't get a confusing "section restricted" page.
     if (isAdminPath(url.pathname) || url.pathname.startsWith("/dev-login")) {
-      if (ADMIN_HOST) {
-        const adminUrl = new URL(`https://${ADMIN_HOST}${url.pathname}${url.search}`);
+      // Prefer an explicit admin host; otherwise infer one by swapping the
+      // first label to "admin" (havyn.homes → admin.havyn.homes,
+      // dev.havyn.homes → admin-dev.havyn.homes).
+      const targetHost = ADMIN_HOSTS[0] || synthesizeAdminHost(host);
+      if (targetHost) {
+        const adminUrl = new URL(`https://${targetHost}${url.pathname}${url.search}`);
         return NextResponse.redirect(adminUrl);
       }
-      // No admin host configured — return 404-equivalent.
       return new NextResponse("Not found", { status: 404 });
     }
     return NextResponse.next();
