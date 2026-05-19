@@ -103,6 +103,10 @@ export async function enrollMfa(req: Request, res: Response): Promise<void> {
 // Body: { code: string, for?: string }
 // Used both to confirm initial enrollment and for step-up MFA in active sessions.
 export async function verifyMfa(req: Request, res: Response): Promise<void> {
+  // Each labelled step is wrapped individually so the outer catch can report
+  // *which* step blew up (db_lookup, totp_check, backup_check, audit_write).
+  // Without this the generic 500 hides which subsystem actually failed.
+  let stage: "db_lookup" | "totp_check" | "backup_check" | "audit_write" | "response" = "db_lookup";
   try {
     if (!req.user) {
       res.status(401).json({ message: "Unauthorized" });
@@ -117,6 +121,7 @@ export async function verifyMfa(req: Request, res: Response): Promise<void> {
     // Distinguish "no MFA enrolled" from "wrong code" so the admin login UI can
     // route a brand-new admin into the enrollment flow instead of looping on
     // a verify input that can never succeed.
+    stage = "db_lookup";
     const mfaRow = await prisma.userMfa.findUnique({
       where: { userCognitoId: req.user.id },
       select: { enabled: true },
@@ -132,6 +137,7 @@ export async function verifyMfa(req: Request, res: Response): Promise<void> {
     let ok = false;
     let usedBackupCode = false;
     try {
+      stage = "totp_check";
       ok = await verifyTotpCode({
         userCognitoId: req.user.id,
         code,
@@ -139,6 +145,7 @@ export async function verifyMfa(req: Request, res: Response): Promise<void> {
         ipAddress: req.ip,
       });
       if (!ok) {
+        stage = "backup_check";
         ok = await verifyBackupCode({
           userCognitoId: req.user.id,
           code,
@@ -146,28 +153,48 @@ export async function verifyMfa(req: Request, res: Response): Promise<void> {
         });
         usedBackupCode = ok;
       }
-    } catch (cryptoErr) {
-      // Most common cause: MFA_ENCRYPTION_KEY differs between the process
-      // that enrolled the user (e.g. bootstrap script) and the running API
-      // (e.g. PM2 env). Without the original key we can't decrypt the secret;
-      // return a clear signal so ops knows to fix env, not the user code.
-      console.error("[mfa] verifyMfa decryption/crypto failure:", cryptoErr);
+    } catch (innerErr) {
+      // Two distinct failure modes land here:
+      //   1. Crypto: MFA_ENCRYPTION_KEY mismatch → decryptSecret throws.
+      //   2. DB:     prisma write to UserMfa/MfaVerification fails (missing
+      //              column, missing table, broken connection).
+      // Distinguish by error name so the client gets a useful code.
+      const err = innerErr as Error;
+      const isPrisma =
+        err?.constructor?.name?.startsWith("Prisma") ||
+        /prisma|relation .* does not exist|column .* does not exist/i.test(err?.message ?? "");
+      console.error(
+        `[mfa] verifyMfa inner failure (stage=${stage}, prisma=${isPrisma}):`,
+        err
+      );
       await safeRecordAudit({
         action: "user.mfa.verify_failed",
         entityType: "UserMfa",
         entityId: req.user.id,
-        metadata: { context, ip: req.ip, reason: "crypto_failure" },
+        metadata: { context, ip: req.ip, reason: isPrisma ? "db_failure" : "crypto_failure", stage },
       });
-      res.status(500).json({
-        code: "mfa_crypto_failure",
-        message:
-          "Unable to decrypt the stored MFA secret. The server's MFA_ENCRYPTION_KEY " +
-          "may have changed since this account enrolled. Contact a SuperAdmin to re-enroll.",
-      });
+      if (isPrisma) {
+        res.status(500).json({
+          code: "mfa_db_failure",
+          message:
+            "MFA verification could not write to the database. Check that the " +
+            "latest Prisma migrations are applied on this environment.",
+          ...(process.env.NODE_ENV !== "production" && { debug: err.message }),
+        });
+      } else {
+        res.status(500).json({
+          code: "mfa_crypto_failure",
+          message:
+            "Unable to decrypt the stored MFA secret. The server's MFA_ENCRYPTION_KEY " +
+            "may have changed since this account enrolled. Contact a SuperAdmin to re-enroll.",
+          ...(process.env.NODE_ENV !== "production" && { debug: err.message }),
+        });
+      }
       return;
     }
 
     if (!ok) {
+      stage = "audit_write";
       await safeRecordAudit({
         action: "user.mfa.verify_failed",
         entityType: "UserMfa",
@@ -181,6 +208,7 @@ export async function verifyMfa(req: Request, res: Response): Promise<void> {
     // Use safeRecordAudit on the success path so a transient audit-chain
     // failure doesn't 500 a successful verify (the user already burned a
     // backup code; we don't want them locked out by an audit hiccup).
+    stage = "audit_write";
     await safeRecordAudit({
       action: "user.mfa.verify_success",
       entityType: "UserMfa",
@@ -188,10 +216,16 @@ export async function verifyMfa(req: Request, res: Response): Promise<void> {
       metadata: { context, usedBackupCode },
     });
 
+    stage = "response";
     res.json({ ok: true, usedBackupCode });
   } catch (err) {
-    console.error("[mfa] verifyMfa error:", err);
-    res.status(500).json({ message: "Failed to verify MFA" });
+    const e = err as Error;
+    console.error(`[mfa] verifyMfa error (stage=${stage}):`, e);
+    res.status(500).json({
+      code: `mfa_verify_failed_${stage}`,
+      message: `Failed to verify MFA at step "${stage}".`,
+      ...(process.env.NODE_ENV !== "production" && { debug: e?.message }),
+    });
   }
 }
 
