@@ -23,6 +23,12 @@ const Auth = ({ children }: { children: React.ReactNode }) => {
 
     const isAuthPage = pathname.match(/^\/(signin|signup|admin-login)$/);
     const isAdminLogin = pathname === '/admin-login';
+    // /admin-login runs a multi-step flow (Cognito signIn → admin/me check →
+    // MFA enroll/verify → /admin/dashboard) and *must* keep rendering after
+    // Cognito returns a `user`. So it's an auth page for layout purposes
+    // (don't wrap in <Authenticator>) but not for redirect purposes
+    // (don't bounce a mid-flow signed-in user away).
+    const isPostSignInRedirectPage = isAuthPage && !isAdminLogin;
     // /admin-login is an auth page, not a dashboard page — exclude it explicitly
     // so this provider doesn't wrap it in Amplify's Authenticator.
     const isDashboardPage = !isAdminLogin && (pathname.startsWith('/manager') || pathname.startsWith('/tenant') || pathname.startsWith('/landlord') || pathname.startsWith('/admin') || pathname.startsWith('/messages'));
@@ -35,25 +41,28 @@ const Auth = ({ children }: { children: React.ReactNode }) => {
         // eslint-disable-next-line react-hooks/rules-of-hooks
         useEffect(() => {
             // Logged-in dev user visiting auth pages → redirect to home
-            if (hasDevUser && isAuthPage) {
+            // (skip /admin-login — it owns its own post-signin flow)
+            if (hasDevUser && isPostSignInRedirectPage) {
                 router.replace("/");
             }
             // Auth pages or protected pages without dev user → redirect to dev-login
-            if (!hasDevUser && (isDashboardPage || isAuthPage)) {
+            if (!hasDevUser && (isDashboardPage || isPostSignInRedirectPage)) {
                 router.replace("/dev-login");
             }
-        }, [hasDevUser, isAuthPage, isDashboardPage, router]);
+        }, [hasDevUser, isPostSignInRedirectPage, isDashboardPage, router]);
 
         return <>{children}</>;
     }
 
-    // Cognito mode: redirect authenticated users away from auth pages
+    // Cognito mode: redirect authenticated users away from auth pages.
+    // /admin-login is excluded — a signed-in user there is mid-flow (about to
+    // verify TOTP), not stranded on a stale form.
     // eslint-disable-next-line react-hooks/rules-of-hooks
     useEffect(() => {
-        if (user && isAuthPage) {
+        if (user && isPostSignInRedirectPage) {
             router.replace("/");
         }
-    }, [user, isAuthPage, router]);
+    }, [user, isPostSignInRedirectPage, router]);
 
     // Allow dev-login page, auth pages, and public pages without wrapping
     // Auth pages render their own Authenticator inside (auth)/layout.tsx
