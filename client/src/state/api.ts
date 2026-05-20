@@ -128,11 +128,19 @@ export const api = createApi({
             ? `/managers/${user.userId}`
             : userRole === "landlord"
             ? `/landlords/${user.userId}`
+            : userRole === "admin"
+            ? `/admin/me/${user.userId}`
             : `/tenants/${user.userId}`;
 
           let userDetailsResponse = await fetchWithBQ(endpoint);
 
           if (userDetailsResponse.error && userDetailsResponse.error.status === 404) {
+            // Admins are invite-only — never auto-create. Surface the 404 so
+            // RequireAdminTier can render "Section restricted" rather than
+            // silently bootstrapping a tenant row for the admin's cognitoId.
+            if (userRole === "admin") {
+              return { error: "Admin profile not found for this account." };
+            }
             userDetailsResponse = await createNewUserInDatabase(
               user,
               idToken,

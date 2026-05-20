@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Button } from "./ui/button";
 import { useGetAuthUserQuery } from "@/state/api";
 import { usePathname, useRouter } from "next/navigation";
-import { signOut } from "aws-amplify/auth";
+import { signOut, fetchAuthSession } from "aws-amplify/auth";
 import { MessageCircle, Plus, Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
@@ -35,12 +35,43 @@ const Navbar = () => {
     }, []);
 
     const handleSignOut = async () => {
-        if (isDevBypass) {
-            localStorage.removeItem("dev_user");
-        } else {
-            await signOut();
+        // Decide destination *before* doing async work so the finally block
+        // always has something to redirect to, even if signOut throws.
+        const onAdminContext =
+            typeof window !== "undefined" &&
+            (window.location.hostname.startsWith("admin.") ||
+                window.location.hostname.startsWith("admin-") ||
+                window.location.pathname.startsWith("/admin"));
+        const dest = onAdminContext ? "/admin-login" : "/";
+
+        try {
+            if (isDevBypass) {
+                localStorage.removeItem("dev_user");
+            } else {
+                // Best-effort: end the hardened admin session so the next
+                // login isn't blocked by 1-concurrent-session enforcement.
+                if (onAdminContext) {
+                    try {
+                        const session = await fetchAuthSession();
+                        const idToken = session.tokens?.idToken?.toString();
+                        const apiBase = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
+                        if (idToken && apiBase) {
+                            await fetch(`${apiBase}/admin/session/end`, {
+                                method: "POST",
+                                headers: { Authorization: `Bearer ${idToken}` },
+                            });
+                        }
+                    } catch {
+                        // ignore — Cognito signout still has to happen
+                    }
+                }
+                await signOut();
+            }
+        } catch {
+            // signOut throws when no session exists. Swallow and still navigate.
+        } finally {
+            window.location.href = dest;
         }
-        window.location.href = '/';
     };
 
     const isLandingPage = pathname === "/";
