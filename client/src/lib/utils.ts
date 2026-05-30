@@ -115,13 +115,21 @@ export const createNewUserInDatabase = async (
   const createEndpoint =
     role === "manager" ? "/managers" : role === "landlord" ? "/landlords" : "/tenants";
 
+  const emailClaim = (idToken?.payload?.email as string | undefined) || "";
+  const nameClaim = (idToken?.payload?.name as string | undefined)?.trim();
+  // Prefer the verified 'name' attribute from the ID token. Fall back to the
+  // local-part of the email (better than dumping the full email into the name
+  // column for legacy accounts that never collected a name).
+  const displayName =
+    nameClaim || emailClaim.split("@")[0] || user.username;
+
   const createUserResponse = await fetchWithBQ({
     url: createEndpoint,
     method: "POST",
     body: {
       cognitoId: user.userId,
-      name: user.username,
-      email: idToken?.payload?.email || "",
+      name: displayName,
+      email: emailClaim,
       phoneNumber: "",
     },
   });
