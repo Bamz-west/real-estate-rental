@@ -1,5 +1,9 @@
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
+import { periodRentForFrequency } from "../lib/rentPeriod";
+import { legalFeeForProperty, havynAgencyFee, agencyFeeFromPct } from "../lib/fees";
+import { isHavynAgent } from "../lib/havynAgent";
+import { getLandlordAgencyDiscount } from "../lib/landlordPerks";
 import {
   createSubaccount,
   createTransferRecipient,
@@ -360,9 +364,12 @@ export const generateMoveInInvoice = async (
     }
 
     const p = lease.property;
-    const rentAmount = lease.rent;
-    const agencyFee = p.agencyFee || null;
-    const legalFee = p.legalFee || null;
+    // Bill the full first billing period (matches the move-in invoice path).
+    const rentAmount = periodRentForFrequency(p, lease.unitsLeased);
+    const agencyFee = isHavynAgent(p.managerCognitoId)
+      ? havynAgencyFee(p, await getLandlordAgencyDiscount(p.landlordCognitoId), lease.unitsLeased)
+      : agencyFeeFromPct(p, p.agencyFeePct, lease.unitsLeased);
+    const legalFee = legalFeeForProperty(p, lease.unitsLeased);
     const serviceFee = p.serviceFee || null;
     const securityDeposit = lease.deposit;
 

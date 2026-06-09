@@ -168,6 +168,24 @@ async function main() {
     await sleep(500);
   }
 
+  // Ensure the Havyn managing-agent Manager exists (it manages all landlord
+  // properties). Mirrors lib/havynAgent.ts HAVYN_AGENT_PROFILE.
+  console.log("\n🏢 Ensuring Havyn managing-agent record...");
+  await prisma.manager.upsert({
+    where: { cognitoId: process.env.HAVYN_AGENT_COGNITO_ID || "HAVYN_AGENT" },
+    update: {},
+    create: {
+      cognitoId: process.env.HAVYN_AGENT_COGNITO_ID || "HAVYN_AGENT",
+      name: "Havyn Property Management",
+      email: process.env.HAVYN_AGENT_EMAIL || "agency@havyn.ng",
+      phoneNumber: process.env.HAVYN_AGENT_PHONE || "+2340000000000",
+      agencyName: "Havyn",
+      isVerified: true,
+      verifiedAt: new Date(),
+      verificationStatus: "approved",
+    },
+  });
+
   // Seed Free subscriptions for all managers
   console.log("\n📋 Seeding Free subscriptions for managers...");
   const managers = await prisma.manager.findMany({ select: { cognitoId: true } });

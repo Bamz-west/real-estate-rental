@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "./ui/sidebar";
-import { Building, FileText, Heart, Home, Menu, Settings, X, LayoutDashboard, Users, AlertTriangle, MessageSquare, Wrench, Search, CreditCard, RefreshCw, Bell, ShieldAlert, CalendarDays, Shield, UserCheck, Wallet, DollarSign, Receipt, Plus, RotateCcw, Headset, LifeBuoy, ScrollText, ScanEye, ShieldCheck, UserCog } from "lucide-react";
+import { Building, FileText, Heart, Home, Menu, Settings, X, LayoutDashboard, Users, AlertTriangle, MessageSquare, Wrench, Search, CreditCard, RefreshCw, Bell, ShieldAlert, CalendarDays, Shield, UserCheck, Wallet, DollarSign, Receipt, Plus, RotateCcw, Headset, LifeBuoy, ScrollText, ScanEye, ShieldCheck, UserCog, TrendingUp } from "lucide-react";
 import { NAVBAR_HEIGHT } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { AdminTier, canAccessAdminRoute, tierLabel } from "@/lib/adminTiers";
@@ -14,6 +14,7 @@ const AppSidebar = ({ userType, adminTier }: AppSidebarProps) => {
 
     const adminLinksAll = [
         { icon: LayoutDashboard, label: "Dashboard", href: "/admin/dashboard" },
+        { icon: Wrench, label: "Ops Console", href: "/admin/ops" },
         { icon: Building, label: "Listings", href: "/admin/listings" },
         { icon: Users, label: "Users", href: "/admin/users" },
         { icon: CreditCard, label: "Subscriptions", href: "/admin/subscriptions" },
@@ -28,15 +29,29 @@ const AppSidebar = ({ userType, adminTier }: AppSidebarProps) => {
         { icon: Settings, label: "Platform Settings", href: "/admin/settings" },
     ];
 
+    // PropertyOps is a dedicated ops console: ops-only navigation, walled off
+    // from the platform admin surface.
+    const opsLinks = [
+        { icon: LayoutDashboard, label: "Overview", href: "/admin/ops" },
+        { icon: UserCheck, label: "Landlords", href: "/admin/ops/landlords" },
+        { icon: Building, label: "Properties", href: "/admin/ops/properties" },
+        { icon: FileText, label: "Applications", href: "/admin/ops/applications" },
+        { icon: ScrollText, label: "Leases", href: "/admin/ops/leases" },
+        { icon: Wrench, label: "Maintenance", href: "/admin/ops/maintenance" },
+        { icon: CalendarDays, label: "Bookings", href: "/admin/ops/bookings" },
+    ];
+
     const navLinks =
         userType === "admin"
-        ? adminLinksAll.filter((link) => canAccessAdminRoute(adminTier, link.href))
+        ? adminTier === "PropertyOps"
+            ? opsLinks
+            : adminLinksAll.filter((link) => canAccessAdminRoute(adminTier, link.href))
         : userType === "landlord"
         ? [
             { icon: Building, label: "Properties", href: "/landlords/properties" },
             { icon: Plus, label: "Add Property", href: "/landlords/newproperty" },
             { icon: Shield, label: "Ownership", href: "/landlords/ownership" },
-            { icon: UserCheck, label: "Agents", href: "/landlords/agents" },
+            { icon: ShieldCheck, label: "Management", href: "/landlords/agents" },
             { icon: DollarSign, label: "Analytics & Earnings", href: "/landlords/earnings" },
             { icon: Wallet, label: "Bank Account", href: "/landlords/bank-account" },
             { icon: CreditCard, label: "Subscription", href: "/landlords/subscription" },
@@ -52,6 +67,7 @@ const AppSidebar = ({ userType, adminTier }: AppSidebarProps) => {
             { icon: CalendarDays, label: "Bookings", href: "/managers/bookings" },
             { icon: Wrench, label: "Maintenance", href: "/managers/maintenance" },
             { icon: RefreshCw, label: "Renewals", href: "/managers/renewals" },
+            { icon: TrendingUp, label: "Analytics", href: "/managers/analytics" },
             { icon: DollarSign, label: "Earnings", href: "/managers/earnings" },
             { icon: Wallet, label: "Bank Account", href: "/managers/bank-account" },
             { icon: CreditCard, label: "Subscription", href: "/managers/subscription" },

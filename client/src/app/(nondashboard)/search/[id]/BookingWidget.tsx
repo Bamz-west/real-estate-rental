@@ -6,8 +6,10 @@ import {
   useGetAuthUserQuery,
   useGetPropertyQuery,
   useCreateBookingMutation,
+  useInitiateBookingPaymentMutation,
   useCheckAvailabilityQuery,
 } from "@/state/api";
+import { toast } from "sonner";
 import {
   Building2,
   CalendarDays,
@@ -35,6 +37,7 @@ const BookingWidget = () => {
   const { id } = useParams();
   const { data: property } = useGetPropertyQuery(Number(id));
   const [createBooking, { isLoading: booking }] = useCreateBookingMutation();
+  const [initiateBookingPayment, { isLoading: paying }] = useInitiateBookingPaymentMutation();
   const [sendMessage] = useSendMessageMutation();
   const router = useRouter();
 
@@ -84,14 +87,24 @@ const BookingWidget = () => {
     }
     if (!isTenant || !canBook) return;
 
-    await createBooking({
-      propertyId: Number(id),
-      checkIn: checkInStr,
-      checkOut: checkOutStr,
-      guests,
-    });
+    try {
+      // Create the (unpaid) booking, then send the guest straight to Paystack.
+      const created = await createBooking({
+        propertyId: Number(id),
+        checkIn: checkInStr,
+        checkOut: checkOutStr,
+        guests,
+      }).unwrap();
 
-    router.push("/tenants/bookings");
+      const pay = await initiateBookingPayment(created.id).unwrap();
+      if (pay.authorization_url) {
+        window.location.href = pay.authorization_url;
+      } else {
+        router.push("/tenants/bookings");
+      }
+    } catch (err: any) {
+      toast.error(err?.data?.message || "Could not start booking payment");
+    }
   };
 
   const handleMessageClick = () => {
@@ -238,15 +251,15 @@ const BookingWidget = () => {
         <Button
           className="w-full bg-primary-700 text-white hover:bg-primary-600 rounded-xl h-11"
           onClick={handleBook}
-          disabled={booking || (!!checkIn && !!checkOut && !canBook)}
+          disabled={booking || paying || (!!checkIn && !!checkOut && !canBook)}
         >
           {!authUser
             ? "Sign In to Book"
-            : booking
-            ? "Booking..."
+            : booking || paying
+            ? "Redirecting to payment…"
             : property?.instantBook
-            ? "Book Now"
-            : "Request to Book"}
+            ? "Book & Pay"
+            : "Request & Pay"}
         </Button>
       ) : (
         <p className="text-xs text-muted-foreground text-center py-2">

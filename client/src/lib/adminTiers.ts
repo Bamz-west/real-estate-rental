@@ -7,6 +7,7 @@ export type AdminTier =
   | "Admin"
   | "FinanceAdmin"
   | "SupportAdmin"
+  | "PropertyOps"
   // Deprecated DB values still surface from existing rows; treat them as the
   // current equivalents for UI gating only.
   | "ContentModerator"
@@ -17,16 +18,18 @@ export const ADMIN_TIERS: readonly AdminTier[] = [
   "Admin",
   "FinanceAdmin",
   "SupportAdmin",
+  "PropertyOps",
   "ContentModerator",
   "SupportAgent",
 ] as const;
 
-const ALL: AdminTier[] = ["SuperAdmin", "Admin", "FinanceAdmin", "SupportAdmin", "ContentModerator", "SupportAgent"];
+const ALL: AdminTier[] = ["SuperAdmin", "Admin", "FinanceAdmin", "SupportAdmin", "PropertyOps", "ContentModerator", "SupportAgent"];
 
 // Route → tiers permitted to see/visit. Used by the sidebar filter and
 // RequireAdminTier page guard. Keep in sync with backend route gating.
 export const ADMIN_ROUTE_TIERS: { href: string; allowed: AdminTier[] }[] = [
   { href: "/admin/dashboard", allowed: ALL },
+  { href: "/admin/ops", allowed: ["SuperAdmin", "Admin", "PropertyOps"] },
   { href: "/admin/listings", allowed: ["SuperAdmin", "Admin", "ContentModerator"] },
   { href: "/admin/users", allowed: ["SuperAdmin", "Admin", "ContentModerator"] },
   { href: "/admin/subscriptions", allowed: ["SuperAdmin", "Admin"] },

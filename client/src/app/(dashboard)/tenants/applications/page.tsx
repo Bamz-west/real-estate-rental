@@ -93,12 +93,20 @@ const ApplicationsContent = () => {
                                         <span className="text-foreground font-medium sm:col-span-2 sm:text-right">{formatNaira(application.property.pricePerMonth || 0)}</span>
                                         <span className="text-muted-foreground">Security Deposit</span>
                                         <span className="text-foreground font-medium sm:col-span-2 sm:text-right">{formatNaira(application.property.securityDeposit || 0)}</span>
-                                        {application.property.agencyFee ? (
-                                            <>
-                                                <span className="text-muted-foreground">Agency Fee</span>
-                                                <span className="text-foreground font-medium sm:col-span-2 sm:text-right">{formatNaira(application.property.agencyFee)}</span>
-                                            </>
-                                        ) : null}
+                                        {(() => {
+                                            // Landlord listings store no naira agency fee — derive it
+                                            // from the percentage of annual rent for the breakdown.
+                                            const p = application.property;
+                                            const annualRent = p.pricePerAnnum ?? p.pricePerMonth * 12;
+                                            const pct = (p as any).agencyFeePct as number | null | undefined;
+                                            const agencyNaira = p.agencyFee ?? (pct ? Math.round(annualRent * (pct / 100)) : 0);
+                                            return agencyNaira ? (
+                                                <>
+                                                    <span className="text-muted-foreground">Agency Fee{pct ? ` (${pct}%)` : ""}</span>
+                                                    <span className="text-foreground font-medium sm:col-span-2 sm:text-right">{formatNaira(agencyNaira)}</span>
+                                                </>
+                                            ) : null;
+                                        })()}
                                         {application.property.legalFee ? (
                                             <>
                                                 <span className="text-muted-foreground">Legal Fee</span>

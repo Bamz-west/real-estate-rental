@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { LandlordPlan } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { LANDLORD_SUBSCRIPTION_TIERS } from "../lib/landlordSubscriptionTiers";
+import { recordSubscriptionRevenue } from "../lib/revenueLedger";
 import {
   initializeTransaction,
   verifyTransaction,
@@ -206,6 +207,14 @@ export const verifyLandlordSubscription = async (req: Request, res: Response): P
         status: "Active",
         ...(subCode && { paystackSubCode: subCode }),
       },
+    });
+
+    await recordSubscriptionRevenue({
+      amountNaira: LANDLORD_SUBSCRIPTION_TIERS[pendingSub.plan]?.priceNaira ?? 0,
+      counterpartyType: "landlord",
+      counterpartyId: cognitoId,
+      plan: pendingSub.plan,
+      paystackReference: reference,
     });
 
     res.json({ message: "Subscription activated", subscription: updated });

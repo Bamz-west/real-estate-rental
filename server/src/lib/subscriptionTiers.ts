@@ -69,7 +69,7 @@ export const SUBSCRIPTION_TIERS: Record<SubscriptionPlan, TierConfig> = {
     hasApiAccess: true,
     hasDedicatedSupport: true,
     hasPrioritySupport: true,
-    priceNaira: 100000,
+    priceNaira: 75000,
     paystackPlanCode: process.env.PAYSTACK_PLAN_ENTERPRISE || null,
   },
 };

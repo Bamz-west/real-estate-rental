@@ -4,6 +4,7 @@ import {
   useGetTenantLeasesQuery,
   useInitiatePaymentMutation,
   useGetAuthUserQuery,
+  useGetFinancialActivityQuery,
 } from "@/state/api";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -15,9 +16,21 @@ import {
   Receipt,
   Calendar,
   Home,
+  Download,
+  FileText,
 } from "lucide-react";
 import Header from "@/components/Header";
 import { motion } from "framer-motion";
+import { downloadWithAuth } from "@/lib/utils";
+
+const categoryLabel: Record<string, string> = {
+  application_fee: "Application Fee",
+  move_in: "Move-In Payment",
+  rent: "Rent",
+  booking: "Shortlet Booking",
+  refund: "Refund",
+  payout: "Payout",
+};
 
 const statusConfig: Record<string, { bg: string; text: string; icon: typeof CheckCircle }> = {
   Paid: { bg: "bg-emerald-50", text: "text-emerald-700", icon: CheckCircle },
@@ -29,8 +42,15 @@ const statusConfig: Record<string, { bg: string; text: string; icon: typeof Chec
 const BillingPage = () => {
   const { data: authUser } = useGetAuthUserQuery();
   const { data: leases = [], isLoading } = useGetTenantLeasesQuery();
+  const { data: activity = [] } = useGetFinancialActivityQuery();
   const [initiatePayment] = useInitiatePaymentMutation();
   const [payingId, setPayingId] = useState<number | null>(null);
+
+  const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
+  // History = every processed money event (app fee, move-in, paid rent, refund).
+  const history = activity.filter(
+    (e) => e.status !== "Pending" && e.status !== "Overdue"
+  );
 
   const handlePay = async (paymentId: number) => {
     setPayingId(paymentId);
@@ -169,37 +189,63 @@ const BillingPage = () => {
         </div>
       )}
 
-      {/* Payment History */}
+      {/* Payment History \u2014 unified across fees, move-in, rent and refunds */}
       <div className="space-y-3">
         <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Payment History</h3>
-        {paidPayments.length === 0 ? (
+        {history.length === 0 ? (
           <div className="bg-card rounded-2xl border border-border/50 p-16 text-center">
             <Receipt className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
             <p className="text-muted-foreground text-sm">No payment history yet</p>
           </div>
         ) : (
-          paidPayments.map((payment: any, i: number) => (
-            <motion.div
-              key={payment.id}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.04 }}
-              className="bg-card rounded-2xl border border-border/50 shadow-sm p-5"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-foreground truncate">{payment.propertyName}</p>
-                  <div className="flex items-center gap-3 text-sm text-muted-foreground mt-1">
-                    <span>{new Date(payment.paymentDate).toLocaleDateString()}</span>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700">
-                      <CheckCircle className="w-3 h-3" /> Paid
-                    </span>
+          history.map((entry, i) => {
+            const isRefund = entry.category === "refund";
+            return (
+              <motion.div
+                key={entry.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.04 }}
+                className="bg-card rounded-2xl border border-border/50 shadow-sm p-5"
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-medium bg-primary-50 text-primary-700 dark:bg-primary-950/40 dark:text-primary-300">
+                        <FileText className="w-3 h-3" />
+                        {categoryLabel[entry.category] || entry.title}
+                      </span>
+                      {entry.propertyName && (
+                        <p className="font-medium text-foreground truncate">{entry.propertyName}</p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 text-sm text-muted-foreground mt-1">
+                      <span>{new Date(entry.date).toLocaleDateString()}</span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700">
+                        <CheckCircle className="w-3 h-3" /> {entry.status}
+                      </span>
+                      {entry.receipt && apiBase && (
+                        <button
+                          onClick={() =>
+                            downloadWithAuth(
+                              `${apiBase}/payments/receipt/${entry.receipt!.type}/${entry.receipt!.refId}`,
+                              `${entry.receipt!.type}-${entry.receipt!.refId}.pdf`
+                            )
+                          }
+                          className="inline-flex items-center gap-1 text-xs font-medium text-primary-700 hover:underline"
+                        >
+                          <Download className="w-3 h-3" /> Receipt
+                        </button>
+                      )}
+                    </div>
                   </div>
+                  <p className={`font-semibold ${isRefund ? "text-emerald-600" : "text-foreground"}`}>
+                    {isRefund ? "+" : ""}{"\u20A6"}{entry.amount.toLocaleString()}
+                  </p>
                 </div>
-                <p className="font-semibold text-foreground">{"\u20A6"}{payment.amountPaid.toLocaleString()}</p>
-              </div>
-            </motion.div>
-          ))
+              </motion.div>
+            );
+          })
         )}
       </div>
     </div>

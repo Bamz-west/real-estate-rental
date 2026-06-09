@@ -12,6 +12,7 @@ import {
   ListUsersCommand,
   AdminListGroupsForUserCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
+import { AdminRole } from "@prisma/client";
 import { randomUUID } from "crypto";
 
 // ─── COGNITO ADMIN CLIENT ───────────────────────────────────
@@ -45,7 +46,7 @@ function requireUserPoolId(): string {
 export interface CreateAdminParams {
   email: string;
   name: string;
-  role: "SuperAdmin" | "Admin" | "FinanceAdmin" | "SupportAdmin";
+  role: AdminRole;
   temporaryPassword?: string;
 }
 

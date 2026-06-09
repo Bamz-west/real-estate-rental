@@ -122,26 +122,31 @@ async function checkSubscriptionExpiry() {
   const now = new Date();
 
   try {
-    const result = await prisma.subscription.updateMany({
-      where: {
-        status: "Active",
-        plan: { not: "Free" },
-        endDate: { lt: now },
-      },
+    // Manager (agent) subscriptions
+    const mgr = await prisma.subscription.updateMany({
+      where: { status: "Active", plan: { not: "Free" }, endDate: { lt: now } },
       data: { status: "Expired" },
     });
-
-    if (result.count > 0) {
-      console.log(`[CRON] Expired ${result.count} subscriptions.`);
+    // Landlord subscriptions (Basic is the free tier)
+    const ll = await prisma.landlordSubscription.updateMany({
+      where: { status: "Active", plan: { not: "Basic" }, endDate: { lt: now } },
+      data: { status: "Expired" },
+    });
+    if (mgr.count + ll.count > 0) {
+      console.log(`[CRON] Expired ${mgr.count} manager + ${ll.count} landlord subscriptions.`);
     }
 
-    // Reset monthly featured listings on 1st of month
+    // Reset monthly featured-listing usage on the 1st (both subscription types)
     if (now.getDate() === 1) {
       await prisma.subscription.updateMany({
         where: { status: "Active" },
         data: { featuredListingsUsed: 0 },
       });
-      console.log("[CRON] Reset featured listings usage for all active subscriptions.");
+      await prisma.landlordSubscription.updateMany({
+        where: { status: "Active" },
+        data: { featuredListingsUsed: 0 },
+      });
+      console.log("[CRON] Reset featured-listing usage for all active subscriptions.");
     }
   } catch (error: any) {
     console.error("[CRON] Subscription expiry check error:", error.message);
@@ -323,8 +328,13 @@ async function processAutomaticPayouts() {
   console.log("[CRON] Processing automatic payouts...");
 
   try {
+    // Respect the settlement hold: only release payouts with no hold or whose
+    // hold window has elapsed. (Admin manual settle bypasses this entirely.)
     const pendingPayouts = await prisma.payout.findMany({
-      where: { status: "Pending" },
+      where: {
+        status: "Pending",
+        OR: [{ holdUntil: null }, { holdUntil: { lte: new Date() } }],
+      },
       select: { id: true, recipientType: true, recipientCognitoId: true },
     });
 
@@ -438,28 +448,47 @@ async function escrowLifecycleCron() {
   const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
 
   try {
-    // (a) Held + lease ended → PendingRelease.
+    // (a0) Auto-complete shortlet bookings whose stay has ended.
+    const completed = await prisma.booking.updateMany({
+      where: {
+        status: { in: ["Confirmed", "CheckedIn"] },
+        checkOut: { lte: now },
+        paidAt: { not: null },
+      },
+      data: { status: "Completed" },
+    });
+    if (completed.count > 0) {
+      console.log(`[CRON] Auto-completed ${completed.count} bookings past checkout.`);
+    }
+
+    // (a) Held + lease ended OR booking checked out → PendingRelease.
+    // Shortlets use a shorter 2-day claim window than long-let security deposits.
+    const twoDaysMs = 2 * 24 * 60 * 60 * 1000;
     const expiredHolds = await prisma.escrowHold.findMany({
       where: {
         status: "Held",
-        lease: { endDate: { lte: now } },
+        OR: [
+          { lease: { endDate: { lte: now } } },
+          { booking: { checkOut: { lte: now } } },
+        ],
       },
-      include: { lease: true },
+      include: { lease: true, booking: true },
       take: 200,
     });
     for (const hold of expiredHolds) {
+      const isBooking = !!hold.bookingId;
       await prisma.escrowHold.update({
         where: { id: hold.id },
         data: {
           status: "PendingRelease",
-          claimWindowEndsAt: new Date(now.getTime() + sevenDaysMs),
+          claimWindowEndsAt: new Date(now.getTime() + (isBooking ? twoDaysMs : sevenDaysMs)),
         },
       });
       await safeRecordAudit({
         action: "escrow.pending_release",
         entityType: "EscrowHold",
         entityId: hold.id,
-        metadata: { leaseId: hold.leaseId, claimWindowDays: 7 },
+        metadata: { leaseId: hold.leaseId, bookingId: hold.bookingId, claimWindowDays: isBooking ? 2 : 7 },
         actor: { actorType: "Cron", actorId: "cron:escrow_lifecycle" },
       });
     }

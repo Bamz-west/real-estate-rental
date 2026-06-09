@@ -1,11 +1,14 @@
 import { z } from "zod";
 
 // ─── Tenant Schemas ───
+// phoneNumber is intentionally lax on create: account bootstrap fires before
+// the user has filled in their profile. The profile-completion flow (see
+// server/src/lib/profileCompleteness.ts) gates features until it's set.
 export const createTenantSchema = z.object({
   cognitoId: z.string().min(1),
   name: z.string().min(1).max(100),
   email: z.string().email(),
-  phoneNumber: z.string().min(6).max(20),
+  phoneNumber: z.string().max(20).optional().default(""),
 });
 
 export const updateTenantSchema = z.object({
@@ -21,7 +24,7 @@ export const createManagerSchema = z.object({
   cognitoId: z.string().min(1),
   name: z.string().min(1).max(100),
   email: z.string().email(),
-  phoneNumber: z.string().min(6).max(20),
+  phoneNumber: z.string().max(20).optional().default(""),
 });
 
 export const updateManagerSchema = z.object({
@@ -38,7 +41,7 @@ export const createLandlordSchema = z.object({
   cognitoId: z.string().min(1),
   name: z.string().min(1).max(100),
   email: z.string().email(),
-  phoneNumber: z.string().min(6).max(20),
+  phoneNumber: z.string().max(20).optional().default(""),
 });
 
 export const updateLandlordSchema = z.object({

@@ -1,6 +1,8 @@
 import PDFDocument from "pdfkit";
 import { Lease, Property, Tenant, Manager, Location } from "@prisma/client";
 import { prisma } from "./prisma";
+import { resolveLeaseClauses, ResolvedClauses } from "./leaseClauses";
+import { agencyFeeFromPct } from "./fees";
 
 type LeaseWithRelations = Lease & {
   property: Property & { location: Location };
@@ -32,31 +34,80 @@ const formatDate = (date: Date) =>
 
 const MARGIN = 60;
 const PAGE_WIDTH = 595.28; // A4
+const PAGE_HEIGHT = 841.89; // A4
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
+// Content must stop above the footer band (page number ~810, accent bar 836).
+const CONTENT_BOTTOM = PAGE_HEIGHT - 95;
 const BRAND_COLOR = "#1a365d";
 const ACCENT_COLOR = "#2d6a4f";
 const MUTED_COLOR = "#6b7280";
 const BORDER_COLOR = "#d1d5db";
 const LIGHT_BG = "#f8fafc";
 
+// Break to a new page only when the *upcoming* block won't fit — replaces the
+// scattered `if (doc.y > N) doc.addPage()` guesses that stranded headers at the
+// bottom of a page and produced near-empty / blank trailing pages.
+function ensureSpace(doc: PDFKit.PDFDocument, needed: number) {
+  if (doc.y + needed > CONTENT_BOTTOM) doc.addPage();
+}
+
 function drawHorizontalRule(doc: PDFKit.PDFDocument, color = BORDER_COLOR) {
   doc.moveTo(MARGIN, doc.y).lineTo(PAGE_WIDTH - MARGIN, doc.y).strokeColor(color).lineWidth(0.5).stroke();
   doc.moveDown(0.5);
 }
 
+// Brand mark drawn as native vectors (mirrors client/public/havyn-icon.svg) so
+// the logo renders without an external image file or SVG rasterizer.
+function drawLogoMark(doc: PDFKit.PDFDocument, centerX: number, topY: number, size = 40) {
+  const s = size / 160;
+  const ox = centerX - size / 2;
+  const X = (v: number) => ox + v * s;
+  const Y = (v: number) => topY + v * s;
+  const S = (v: number) => v * s;
+  doc.save();
+  doc.roundedRect(X(52), Y(42), S(76), S(76), S(18)).fill("#2563eb"); // blue square
+  doc.roundedRect(X(32), Y(76), S(44), S(44), S(11)).fill("#1a365d"); // navy square
+  doc.rect(X(50), Y(76), S(4), S(44)).fill("#ffffff"); // door bar
+  doc.circle(X(106), Y(64), S(5)).fill("#ffffff"); // window dot
+  doc.restore();
+}
+
 function drawSectionHeader(doc: PDFKit.PDFDocument, number: number, title: string) {
+  // Never strand a header at the very bottom: reserve room for the header plus
+  // at least one following line.
+  ensureSpace(doc, 50);
+  doc.x = MARGIN;
   doc.moveDown(0.5);
-  doc.fontSize(12).font("Helvetica-Bold").fillColor(BRAND_COLOR).text(`${number}. ${title.toUpperCase()}`);
+  doc.fontSize(12).font("Helvetica-Bold").fillColor(BRAND_COLOR)
+    .text(`${number}. ${title.toUpperCase()}`, MARGIN, doc.y, { width: CONTENT_WIDTH });
   doc.moveDown(0.3);
   doc.moveTo(MARGIN, doc.y).lineTo(MARGIN + 120, doc.y).strokeColor(BRAND_COLOR).lineWidth(1.5).stroke();
   doc.moveDown(0.6);
   doc.fillColor("#000000").lineWidth(0.5);
+  doc.x = MARGIN;
 }
 
 function drawInfoRow(doc: PDFKit.PDFDocument, label: string, value: string, x = MARGIN) {
+  doc.x = x;
   doc.fontSize(9).font("Helvetica-Bold").fillColor(MUTED_COLOR).text(label, x, doc.y, { continued: true });
   doc.font("Helvetica").fillColor("#1f2937").text(`  ${value}`);
   doc.moveDown(0.15);
+  doc.x = MARGIN;
+}
+
+// A numbered clause: label in the gutter, body wrapped beside it, kept together
+// on one page.
+function drawClause(doc: PDFKit.PDFDocument, label: string, text: string) {
+  const indent = 30;
+  const width = CONTENT_WIDTH - indent;
+  doc.fontSize(9).font("Helvetica").fillColor("#374151");
+  const blockHeight = doc.heightOfString(text, { width, lineGap: 2 });
+  ensureSpace(doc, blockHeight + 8);
+  const startY = doc.y;
+  doc.font("Helvetica-Bold").fillColor(BRAND_COLOR).text(label, MARGIN, startY, { width: indent });
+  doc.font("Helvetica").fillColor("#374151").text(text, MARGIN + indent, startY, { width, lineGap: 2 });
+  doc.x = MARGIN;
+  doc.moveDown(0.4);
 }
 
 function drawTableRow(doc: PDFKit.PDFDocument, cols: string[], widths: number[], y: number, opts?: { bold?: boolean; bg?: string }) {
@@ -115,6 +166,15 @@ export async function generateLeasePdf(
     const location = property.location;
     const frequency = property.paymentFrequency || "Monthly";
 
+    // Prefer the frozen snapshot (captured at lease creation); fall back to the
+    // property's current resolved clause set for older leases without one.
+    const snapshot = (lease as Lease & { clausesSnapshot?: unknown }).clausesSnapshot as
+      | ResolvedClauses
+      | null
+      | undefined;
+    const clauses: ResolvedClauses =
+      snapshot && Array.isArray(snapshot.tenant) ? snapshot : resolveLeaseClauses(property);
+
     // ═══════════════════════════════════════════════════════════════
     // COVER / TITLE SECTION
     // ═══════════════════════════════════════════════════════════════
@@ -124,8 +184,12 @@ export async function generateLeasePdf(
 
     doc.moveDown(2);
 
-    // Title block
-    doc.fontSize(28).font("Helvetica-Bold").fillColor(BRAND_COLOR).text("HAVYN", { align: "center" });
+    // Brand logo mark
+    drawLogoMark(doc, PAGE_WIDTH / 2, doc.y, 44);
+    doc.y += 52;
+
+    // Title block (wordmark)
+    doc.fontSize(28).font("Helvetica-Bold").fillColor(BRAND_COLOR).text("HAVYN", MARGIN, doc.y, { width: CONTENT_WIDTH, align: "center" });
     doc.moveDown(0.2);
     doc.fontSize(9).font("Helvetica").fillColor(MUTED_COLOR).text("Nigeria's Trusted Rental Platform", { align: "center" });
     doc.moveDown(1.2);
@@ -202,9 +266,11 @@ export async function generateLeasePdf(
     // 4. RENT AND FINANCIAL OBLIGATIONS
     // ═══════════════════════════════════════════════════════════════
 
+    // Keep the section-4 header together with its financial table (~7 rows)
+    // so the heading never strands alone at the bottom of a page.
+    ensureSpace(doc, 240);
     drawSectionHeader(doc, 4, "Rent and Financial Obligations");
 
-    // Financial table
     const colWidths = [CONTENT_WIDTH * 0.55, CONTENT_WIDTH * 0.25, CONTENT_WIDTH * 0.20];
     let tableY = doc.y;
 
@@ -219,15 +285,18 @@ export async function generateLeasePdf(
     if (property.serviceFee) {
       tableY = drawTableRow(doc, ["Service Charge", formatCurrency(property.serviceFee), "Per annum"], colWidths, tableY);
     }
-    if (property.agencyFee) {
-      tableY = drawTableRow(doc, ["Agency Fee", formatCurrency(property.agencyFee), "One-time"], colWidths, tableY, { bg: LIGHT_BG });
+    // Landlord (Havyn-managed) listings carry no stored naira agency fee — derive
+    // it from the percentage so the agreement reflects the real move-in cost.
+    const agencyFee = property.agencyFee ?? agencyFeeFromPct(property, property.agencyFeePct) ?? 0;
+    if (agencyFee) {
+      tableY = drawTableRow(doc, ["Agency Fee", formatCurrency(agencyFee), "One-time"], colWidths, tableY, { bg: LIGHT_BG });
     }
     if (property.legalFee) {
       tableY = drawTableRow(doc, ["Legal Fee", formatCurrency(property.legalFee), "One-time"], colWidths, tableY);
     }
 
     // Total row
-    const total = lease.rent + lease.deposit + (property.serviceFee || 0) + (property.agencyFee || 0) + (property.legalFee || 0);
+    const total = lease.rent + lease.deposit + (property.serviceFee || 0) + agencyFee + (property.legalFee || 0);
     tableY = drawTableRow(doc, ["TOTAL (Move-in Cost)", formatCurrency(total), ""], colWidths, tableY, { bold: true, bg: "#e2e8f0" });
 
     doc.y = tableY + 10;
@@ -239,82 +308,44 @@ export async function generateLeasePdf(
     drawSectionHeader(doc, 5, "Covenants by the Tenant");
     doc.fontSize(9).font("Helvetica").fillColor("#374151");
 
-    const tenantClauses = [
-      "The Tenant shall pay rent on or before the due date as specified in this agreement. Late payments may attract penalties as mutually agreed upon by both parties.",
-      "The Tenant shall use the property solely as a residential dwelling and shall not use it for any commercial, illegal, or immoral purposes.",
-      "The Tenant shall not sublet, assign, or transfer this tenancy or any part thereof without the prior written consent of the Landlord.",
-      "The Tenant shall maintain the property in good and tenantable condition and shall be responsible for minor repairs arising from normal wear and tear.",
-      "The Tenant shall promptly report any maintenance issues, structural defects, or damage to the property through the Havyn platform.",
-      `Pets are ${property.isPetsAllowed ? "permitted subject to the Landlord's guidelines" : "strictly not permitted"} on the premises.`,
-      "The Tenant shall not make any structural alterations or additions to the property without the prior written consent of the Landlord.",
-      "The Tenant shall allow the Landlord or their agent access to the property for inspection upon 24 hours written notice.",
-    ];
+    const tenantClauses = clauses.tenant;
 
     tenantClauses.forEach((clause, i) => {
-      if (doc.y > 740) doc.addPage();
-      const label = `5.${i + 1}`;
-      const indent = 30;
-      doc.text(label, MARGIN, doc.y);
-      doc.text(clause, MARGIN + indent, doc.y - doc.currentLineHeight(), { width: CONTENT_WIDTH - indent, lineGap: 2 });
-      doc.moveDown(0.4);
+      drawClause(doc, `5.${i + 1}`, clause);
     });
 
     // ═══════════════════════════════════════════════════════════════
     // 6. COVENANTS BY THE LANDLORD
     // ═══════════════════════════════════════════════════════════════
 
-    if (doc.y > 720) doc.addPage();
     drawSectionHeader(doc, 6, "Covenants by the Landlord");
     doc.fontSize(9).font("Helvetica").fillColor("#374151");
 
-    const landlordClauses = [
-      "The Landlord shall ensure the property is in a habitable condition at the commencement of this tenancy.",
-      "The Landlord shall be responsible for major structural repairs including the roof, walls, plumbing, and electrical systems.",
-      "The Landlord shall not interfere with the Tenant's quiet enjoyment of the property during the term of this agreement.",
-      "The Landlord shall refund the security deposit within 30 days of the termination of this tenancy, less any deductions for damages beyond normal wear and tear, duly documented with evidence.",
-      "The Landlord shall provide at least 30 days written notice before any intended increase in rent upon renewal.",
-    ];
+    const landlordClauses = clauses.landlord;
 
     landlordClauses.forEach((clause, i) => {
-      if (doc.y > 740) doc.addPage();
-      const label = `6.${i + 1}`;
-      const indent = 30;
-      doc.text(label, MARGIN, doc.y);
-      doc.text(clause, MARGIN + indent, doc.y - doc.currentLineHeight(), { width: CONTENT_WIDTH - indent, lineGap: 2 });
-      doc.moveDown(0.4);
+      drawClause(doc, `6.${i + 1}`, clause);
     });
 
     // ═══════════════════════════════════════════════════════════════
     // 7. GENERAL PROVISIONS
     // ═══════════════════════════════════════════════════════════════
 
-    if (doc.y > 720) doc.addPage();
     drawSectionHeader(doc, 7, "General Provisions");
     doc.fontSize(9).font("Helvetica").fillColor("#374151");
 
-    const generalClauses = [
-      "Either party may terminate this agreement by providing a minimum of 30 days written notice before the lease expiration date.",
-      "In the event of early termination by the Tenant without sufficient notice, the Tenant shall forfeit the security deposit unless otherwise agreed.",
-      "Any disputes arising from or in connection with this agreement shall first be resolved through mediation. If mediation fails, the dispute shall be referred to arbitration in accordance with the Arbitration and Conciliation Act (Cap A18, Laws of the Federation of Nigeria, 2004).",
-      "This agreement shall be governed by and construed in accordance with the laws of the Federal Republic of Nigeria, and the applicable state tenancy laws.",
-      "All notices under this agreement shall be in writing and delivered to the addresses stated herein or through the Havyn platform messaging system.",
-      "This agreement constitutes the entire understanding between the parties and supersedes all prior negotiations, representations, or agreements relating to this property.",
-    ];
+    const generalClauses = clauses.general;
 
     generalClauses.forEach((clause, i) => {
-      if (doc.y > 740) doc.addPage();
-      const label = `7.${i + 1}`;
-      const indent = 30;
-      doc.text(label, MARGIN, doc.y);
-      doc.text(clause, MARGIN + indent, doc.y - doc.currentLineHeight(), { width: CONTENT_WIDTH - indent, lineGap: 2 });
-      doc.moveDown(0.4);
+      drawClause(doc, `7.${i + 1}`, clause);
     });
 
     // ═══════════════════════════════════════════════════════════════
     // 8. EXECUTION
     // ═══════════════════════════════════════════════════════════════
 
-    if (doc.y > 620) doc.addPage();
+    // Keep the whole execution block (intro + both signature boxes) together.
+    ensureSpace(doc, 200);
     drawSectionHeader(doc, 8, "Execution");
 
     doc.fontSize(9).font("Helvetica").fillColor("#374151")
@@ -399,7 +430,8 @@ export async function generateLeasePdf(
     // ═══════════════════════════════════════════════════════════════
 
     if (stampBuffer) {
-      if (doc.y > 620) doc.addPage();
+      // Keep the endorsement (rule + heading + 140pt stamp + caption) together.
+      ensureSpace(doc, 210);
       doc.moveDown(0.5);
       drawHorizontalRule(doc);
       doc.moveDown(0.3);
@@ -424,25 +456,35 @@ export async function generateLeasePdf(
     // FOOTER (on every page)
     // ═══════════════════════════════════════════════════════════════
 
-    const totalPages = doc.bufferedPageRange().count;
-    for (let i = 0; i < totalPages; i++) {
+    const range = doc.bufferedPageRange();
+    const totalPages = range.count;
+    for (let i = range.start; i < range.start + totalPages; i++) {
       doc.switchToPage(i);
+
+      // The footer sits inside the bottom margin. Writing text there makes
+      // pdfkit think content overflowed and append a blank page — so drop the
+      // bottom margin to 0 for the duration of the footer write. This is the
+      // root cause of the previous "extra blank pages".
+      const savedBottom = doc.page.margins.bottom;
+      doc.page.margins.bottom = 0;
 
       // Bottom accent bar
       doc.rect(0, 836, PAGE_WIDTH, 6).fill(BRAND_COLOR);
 
-      // Page number
       doc.fontSize(7).font("Helvetica").fillColor(MUTED_COLOR)
-        .text(
-          `Page ${i + 1} of ${totalPages}`,
-          MARGIN,
-          810,
-          { width: CONTENT_WIDTH, align: "center" }
-        );
-
-      // Footer text
+        .text(`Page ${i - range.start + 1} of ${totalPages}`, MARGIN, 810, {
+          width: CONTENT_WIDTH,
+          align: "center",
+          lineBreak: false,
+        });
       doc.fontSize(7).fillColor(MUTED_COLOR)
-        .text("Generated by Havyn  |  Confidential", MARGIN, 822, { width: CONTENT_WIDTH, align: "center" });
+        .text("Generated by Havyn  |  Confidential", MARGIN, 822, {
+          width: CONTENT_WIDTH,
+          align: "center",
+          lineBreak: false,
+        });
+
+      doc.page.margins.bottom = savedBottom;
     }
 
     doc.end();

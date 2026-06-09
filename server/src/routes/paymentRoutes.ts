@@ -8,6 +8,8 @@ import {
   initiatePaystackPayment,
   verifyPaystackPayment,
   downloadPaymentReceipt,
+  getFinancialActivity,
+  downloadFinancialReceipt,
 } from "../controllers/paymentControllers";
 
 const router = express.Router();
@@ -46,6 +48,20 @@ router.get(
   "/:id/receipt/pdf",
   authMiddleware(["tenant", "manager", "landlord"]),
   downloadPaymentReceipt
+);
+
+// Unified money timeline for the calling user
+router.get(
+  "/activity",
+  authMiddleware(["tenant", "manager", "landlord", "admin"]),
+  getFinancialActivity
+);
+
+// Receipt for an application fee or move-in invoice
+router.get(
+  "/receipt/:type/:refId",
+  authMiddleware(["tenant", "manager", "landlord", "admin"]),
+  downloadFinancialReceipt
 );
 
 // Get all tenant payments for manager's properties

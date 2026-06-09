@@ -8,6 +8,8 @@ import {
 import { emitToUser } from "../lib/socket";
 import { initializeTransaction, verifyTransaction } from "../lib/paystack";
 import { handleAppFeeSuccess } from "../lib/paymentHandlers";
+import { VERIFICATION_FEE_NAIRA } from "../lib/fees";
+import { approveApplicationCore, autoApproveIfEligible } from "../lib/applicationApproval";
 import { tripleNotify } from "../lib/notifications";
 
 export const listApplications = async (req: Request, res: Response): Promise<void> => {
@@ -58,6 +60,38 @@ export const listApplications = async (req: Request, res: Response): Promise<voi
             return nextPaymentDate;
         }
 
+        // Tenants are allowed to rent multiple properties concurrently (no hard
+        // cap). Instead of blocking, we surface concurrency + affordability
+        // signals to the approving manager/landlord so they can make an informed
+        // call and flag unusual cases for review.
+        const isOwnerView = callerRole !== "tenant";
+        async function tenantConcurrency(tenantCognitoId: string, thisRent: number, incomeBracket: string | null) {
+            const activeLeases = await prisma.lease.findMany({
+                where: {
+                    tenantCognitoId,
+                    endDate: { gte: new Date() },
+                    leaseStatus: { in: ["Pending", "TenantSigned", "Signed", "Active"] },
+                },
+                select: { rent: true },
+            });
+            const activeLeaseCount = activeLeases.length;
+            const existingMonthly = activeLeases.reduce((s, l) => s + (l.rent || 0), 0);
+            // Income brackets are stored monthly, e.g. "200000-500000". Use the
+            // lower bound as a conservative estimate.
+            const incomeLow = incomeBracket ? parseInt(incomeBracket.split("-")[0], 10) || 0 : 0;
+            const totalMonthly = existingMonthly + thisRent;
+            const rentBurden = incomeLow > 0 ? totalMonthly / incomeLow : null;
+            return {
+                activeLeaseCount,
+                existingMonthlyCommitment: Math.round(existingMonthly),
+                totalMonthlyCommitment: Math.round(totalMonthly),
+                rentBurdenPct: rentBurden !== null ? Math.round(rentBurden * 100) : null,
+                // Heuristics, not blocks: rent over ~45% of income, or 3+ concurrent leases.
+                affordabilityFlag: rentBurden !== null && rentBurden > 0.45,
+                concurrencyFlag: activeLeaseCount >= 3,
+            };
+        }
+
         const formattedApplications = await Promise.all(
             applications.map(async (app) => {
                 const lease = await prisma.lease.findFirst({
@@ -79,7 +113,14 @@ export const listApplications = async (req: Request, res: Response): Promise<voi
                         address: app.property.location.address
                     },
                     manager: app.property.manager,
-                    lease: lease ? {...lease, nextPaymentDate: calculateNextPaymentDate(lease.startDate)} : null
+                    lease: lease ? {...lease, nextPaymentDate: calculateNextPaymentDate(lease.startDate)} : null,
+                    tenantConcurrency: isOwnerView
+                        ? await tenantConcurrency(
+                              app.tenantCognitoId,
+                              app.property.pricePerMonth * (app.unitsRequested || 1),
+                              app.monthlyIncome
+                          )
+                        : undefined,
                 }
             })
         );
@@ -309,6 +350,12 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
                 : undefined,
         });
 
+        // Auto-approve clearly-qualified applicants on Havyn-managed properties
+        // so they skip the ops queue (fire-and-forget; failures leave Pending).
+        autoApproveIfEligible(newApplication.id).catch((err) =>
+            console.error("[APPLICATION] auto-approve error:", err.message)
+        );
+
         res.status(201).json(newApplication);
     } catch (error: any) {
         res.status(500).json({ message: `Error creating application: ${error.message}` });
@@ -530,117 +577,12 @@ export const updateApplicationStatus = async (req: Request, res: Response): Prom
         }
 
         if (status === "Approved") {
-            const unitsNeeded = application.unitsRequested || 1;
-            const propertyId = application.propertyId;
-            const totalUnits = application.property.totalUnits;
-
-            // Transactional approval: lock-equivalent recheck, then auto-reject conflicts.
-            let autoRejectedIds: number[] = [];
+            // Shared approval core (transactional recheck + auto-reject + notify).
             try {
-                await prisma.$transaction(async (tx) => {
-                    // Re-fetch authoritative occupancy inside the transaction
-                    const [leaseAgg, approvedAppAgg] = await Promise.all([
-                        tx.lease.aggregate({
-                            where: {
-                                propertyId,
-                                endDate: { gte: new Date() },
-                                leaseStatus: { in: ["Pending", "TenantSigned", "Signed", "Active"] },
-                            },
-                            _sum: { unitsLeased: true },
-                        }),
-                        tx.application.aggregate({
-                            where: {
-                                propertyId,
-                                status: "Approved",
-                                leaseId: null,
-                                id: { not: Number(id) },
-                            },
-                            _sum: { unitsRequested: true },
-                        }),
-                    ]);
-                    const occupiedUnits =
-                        (leaseAgg._sum.unitsLeased || 0) +
-                        (approvedAppAgg._sum.unitsRequested || 0);
-                    const availableUnits = totalUnits - occupiedUnits;
-
-                    if (unitsNeeded > availableUnits) {
-                        throw new Error(
-                            `Only ${availableUnits} unit(s) available. This application requires ${unitsNeeded}.`
-                        );
-                    }
-
-                    // Assign unit numbers for multi-unit properties
-                    let unitNumber: string | null = null;
-                    if (totalUnits > 1) {
-                        const startUnit = occupiedUnits + 1;
-                        const unitNumbers = Array.from(
-                            { length: unitsNeeded },
-                            (_, i) => `Unit ${startUnit + i}`
-                        );
-                        unitNumber = req.body.unitNumber || unitNumbers.join(",");
-                    }
-
-                    // Approve this application
-                    await tx.application.update({
-                        where: { id: Number(id) },
-                        data: { status: "Approved", unitNumber },
-                    });
-
-                    // If this approval consumes the last available unit(s),
-                    // auto-reject all OTHER pending applications for this property.
-                    const remaining = availableUnits - unitsNeeded;
-                    if (remaining <= 0) {
-                        const conflicting = await tx.application.findMany({
-                            where: {
-                                propertyId,
-                                status: "Pending",
-                                id: { not: Number(id) },
-                            },
-                            select: { id: true, tenantCognitoId: true },
-                        });
-                        if (conflicting.length > 0) {
-                            await tx.application.updateMany({
-                                where: { id: { in: conflicting.map((c) => c.id) } },
-                                data: {
-                                    status: "Denied",
-                                    rejectionReason:
-                                        "This property is no longer available — another applicant was approved.",
-                                },
-                            });
-                            autoRejectedIds = conflicting.map((c) => c.id);
-                        }
-                    }
-                });
+                await approveApplicationCore(Number(id), req.body.unitNumber);
             } catch (txErr: any) {
                 res.status(409).json({ message: txErr.message || "Failed to approve application" });
                 return;
-            }
-
-            // Notify auto-rejected tenants outside the transaction
-            if (autoRejectedIds.length > 0) {
-                const rejectedApps = await prisma.application.findMany({
-                    where: { id: { in: autoRejectedIds } },
-                    include: { property: true, tenant: true },
-                });
-                for (const ra of rejectedApps) {
-                    await tripleNotify({
-                        userCognitoId: ra.tenantCognitoId,
-                        userType: "tenant",
-                        type: "ApplicationUpdate",
-                        title: "Application Denied",
-                        message: `Your application for "${ra.property.name}" was not approved — the property is no longer available.`,
-                        metadata: { applicationId: ra.id, propertyName: ra.property.name, status: "Denied" },
-                        socketEvent: "application_status",
-                        socketData: { applicationId: ra.id, propertyName: ra.property.name, status: "Denied" },
-                        emailFn: () =>
-                            sendApplicationStatusUpdate({
-                                tenantEmail: ra.tenant.email,
-                                tenantName: ra.tenant.name,
-                                propertyName: ra.property.name,
-                                status: "Denied",
-                            }),
-                    });
-                }
             }
         } else if (status === "Denied") {
             // Deny with reason
@@ -657,7 +599,9 @@ export const updateApplicationStatus = async (req: Request, res: Response): Prom
         }
 
         // Triple-notify tenant of status change
-        if (status === "Approved" || status === "Denied") {
+        // Approved is notified inside approveApplicationCore; here we only need
+        // to notify on Denied.
+        if (status === "Denied") {
             await tripleNotify({
                 userCognitoId: application.tenantCognitoId,
                 userType: "tenant",
@@ -723,10 +667,10 @@ export const payApplicationFee = async (req: Request, res: Response): Promise<vo
 
         const paystackResponse = await initializeTransaction({
             email: application.tenant.email,
-            amount: application.property.applicationFee,
+            amount: VERIFICATION_FEE_NAIRA,
             reference,
             callback_url: callbackUrl,
-            metadata: { applicationId: application.id, type: "application_fee" },
+            metadata: { applicationId: application.id, type: "verification_fee" },
         });
 
         // Store reference on application

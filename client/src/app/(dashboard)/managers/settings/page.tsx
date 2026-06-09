@@ -2,6 +2,7 @@
 
 import SettingsForm from "@/components/SettingsForm";
 import DangerZoneDeleteAccount from "@/components/DangerZoneDeleteAccount";
+import AgencyBrandingCard from "@/components/AgencyBrandingCard";
 import { useGetAuthUserQuery, useUpdateManagerSettingsMutation } from "@/state/api";
 
 const ManagerSettings = () => {
@@ -44,6 +45,7 @@ const ManagerSettings = () => {
                 profileImageUrl={authUser?.userInfo.profileImageUrl}
                 verificationTier={(authUser?.userInfo as any)?.verificationTier}
             />
+            <AgencyBrandingCard manager={authUser?.userInfo} cognitoId={authUser?.cognitoInfo.userId} />
             <DangerZoneDeleteAccount />
         </div>
     );

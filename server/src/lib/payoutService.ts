@@ -3,6 +3,17 @@ import { prisma } from "./prisma";
 import { initiateTransfer } from "./paystack";
 import { safeRecordAudit } from "./audit";
 import { resolvePayoutConfig } from "./propertyPayoutConfig";
+import {
+  recordRentCommission,
+  recordLegalFee,
+  recordServiceFee,
+  recordLatePenalty,
+  recordBookingCommission,
+  recordAgencyFee,
+} from "./revenueLedger";
+import { BOOKING_COMMISSION_PCT } from "./fees";
+import { isHavynAgent } from "./havynAgent";
+import { getLandlordSettlementHoldUntil } from "./landlordPerks";
 
 const HAVYN_PLATFORM_ID = "HAVYN_PLATFORM";
 const MAX_RETRY_COUNT = 3;
@@ -43,16 +54,20 @@ export async function createPayoutsForRentPayment(paymentId: number): Promise<vo
     recipientType: string;
     amount: number;
     feeType: string;
+    holdUntil?: Date | null;
   }> = [];
 
-  // Havyn — 5% off the top.
-  payouts.push({
-    paymentId,
-    recipientCognitoId: HAVYN_PLATFORM_ID,
-    recipientType: "havyn",
-    amount: round2(amount * (cfg.havynRentSharePct / 100)),
-    feeType: "rent",
-  });
+  // Havyn rent commission — 0% by default now (platform fee scrapped); only
+  // created if an admin configured a per-property rent share.
+  if (cfg.havynRentSharePct > 0) {
+    payouts.push({
+      paymentId,
+      recipientCognitoId: HAVYN_PLATFORM_ID,
+      recipientType: "havyn",
+      amount: round2(amount * (cfg.havynRentSharePct / 100)),
+      feeType: "rent",
+    });
+  }
 
   // Manager rent share (Variant 2). 0 by default — only fires if admin set it.
   if (cfg.managerRentSharePct > 0) {
@@ -69,12 +84,15 @@ export async function createPayoutsForRentPayment(paymentId: number): Promise<vo
   // receives the full landlord share — they're acting in both capacities.
   const landlordAmount = round2(amount * (cfg.landlordRentSharePct / 100));
   if (!isSelfManaging) {
+    // Settlement hold: premium landlords settle faster (shorter / no hold).
+    const holdUntil = await getLandlordSettlementHoldUntil(property.landlordCognitoId);
     payouts.push({
       paymentId,
       recipientCognitoId: property.landlordCognitoId!,
       recipientType: "landlord",
       amount: landlordAmount,
       feeType: "rent",
+      holdUntil,
     });
   } else {
     // Roll landlord share into the manager's payout — create one if it
@@ -97,6 +115,18 @@ export async function createPayoutsForRentPayment(paymentId: number): Promise<vo
   console.log(
     `[PAYOUT] Created ${payouts.length} rent payouts for payment #${paymentId} (split source: ${cfg.source})`
   );
+
+  // Crystallize Havyn's rent commission to the P&L ledger (only when non-zero).
+  if (cfg.havynRentSharePct > 0) {
+    await recordRentCommission({
+      rentNaira: amount,
+      commissionPct: cfg.havynRentSharePct,
+      paymentId,
+      leaseId: payment.leaseId,
+      propertyId: property.id,
+      paystackReference: payment.reference ?? undefined,
+    });
+  }
 }
 
 export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<void> {
@@ -128,18 +158,21 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
     recipientType: string;
     amount: number;
     feeType: string;
+    holdUntil?: Date | null;
   }> = [];
 
   // Rent portion — uses the property's configured rent split (5/95/0 default).
   if (invoice.rentAmount > 0) {
     const rent = invoice.rentAmount;
-    payouts.push({
-      moveInInvoiceId: invoiceId,
-      recipientCognitoId: HAVYN_PLATFORM_ID,
-      recipientType: "havyn",
-      amount: round2(rent * (cfg.havynRentSharePct / 100)),
-      feeType: "rent",
-    });
+    if (cfg.havynRentSharePct > 0) {
+      payouts.push({
+        moveInInvoiceId: invoiceId,
+        recipientCognitoId: HAVYN_PLATFORM_ID,
+        recipientType: "havyn",
+        amount: round2(rent * (cfg.havynRentSharePct / 100)),
+        feeType: "rent",
+      });
+    }
     if (cfg.managerRentSharePct > 0) {
       payouts.push({
         moveInInvoiceId: invoiceId,
@@ -151,12 +184,15 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
     }
     const landlordRent = round2(rent * (cfg.landlordRentSharePct / 100));
     if (!isSelfManaging) {
+      // Settlement hold: premium landlords settle faster (shorter / no hold).
+      const holdUntil = await getLandlordSettlementHoldUntil(landlordCognitoId);
       payouts.push({
         moveInInvoiceId: invoiceId,
         recipientCognitoId: landlordCognitoId!,
         recipientType: "landlord",
         amount: landlordRent,
         feeType: "rent",
+        holdUntil,
       });
     } else {
       const existingMgr = payouts.find((p) => p.recipientType === "agent" && p.feeType === "rent");
@@ -174,19 +210,31 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
     }
   }
 
-  // Agency (agent) fee — per locked plan §2.1: 100% to the manager (agent).
-  // Havyn takes nothing on this line item; rent is where Havyn earns.
+  // Agency (agent) fee — goes to whoever is the agent. When Havyn is the
+  // managing agent (all landlord properties), it's Havyn revenue (auto-settled,
+  // crystallized to the ledger). For independent-agent listings it's a real
+  // payout to that agent.
   if (invoice.agencyFee && invoice.agencyFee > 0) {
     const agentRecipient = cfg.agentFeeRecipientCognitoId ?? managerCognitoId;
-    const agentRecipientType =
-      cfg.agentFeeRecipientType === "landlord" ? "landlord" : "agent";
-    payouts.push({
-      moveInInvoiceId: invoiceId,
-      recipientCognitoId: agentRecipient,
-      recipientType: agentRecipientType,
-      amount: round2(invoice.agencyFee),
-      feeType: "agency",
-    });
+    if (isHavynAgent(agentRecipient)) {
+      payouts.push({
+        moveInInvoiceId: invoiceId,
+        recipientCognitoId: HAVYN_PLATFORM_ID,
+        recipientType: "havyn",
+        amount: round2(invoice.agencyFee),
+        feeType: "agency",
+      });
+    } else {
+      const agentRecipientType =
+        cfg.agentFeeRecipientType === "landlord" ? "landlord" : "agent";
+      payouts.push({
+        moveInInvoiceId: invoiceId,
+        recipientCognitoId: agentRecipient,
+        recipientType: agentRecipientType,
+        amount: round2(invoice.agencyFee),
+        feeType: "agency",
+      });
+    }
   }
 
   // Legal/agreement fee — per locked plan §2.1: 100% to Havyn.
@@ -220,6 +268,46 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
     console.log(
       `[PAYOUT] Created ${payouts.length} payouts for move-in invoice #${invoiceId} (split source: ${cfg.source})`
     );
+  }
+
+  // Crystallize Havyn's revenue from the move-in to the P&L ledger:
+  // rent commission + the legal & service fees Havyn keeps in full.
+  if (invoice.rentAmount > 0 && cfg.havynRentSharePct > 0) {
+    await recordRentCommission({
+      rentNaira: invoice.rentAmount,
+      commissionPct: cfg.havynRentSharePct,
+      leaseId: invoice.leaseId ?? undefined,
+      propertyId: property.id,
+      paystackReference: invoice.paystackReference ?? undefined,
+    });
+  }
+  if (invoice.legalFee && invoice.legalFee > 0) {
+    await recordLegalFee({
+      feeNaira: invoice.legalFee,
+      leaseId: invoice.leaseId ?? undefined,
+      propertyId: property.id,
+      paystackReference: invoice.paystackReference ?? undefined,
+    });
+  }
+  if (invoice.serviceFee && invoice.serviceFee > 0) {
+    await recordServiceFee({
+      feeNaira: invoice.serviceFee,
+      leaseId: invoice.leaseId ?? undefined,
+      propertyId: property.id,
+      paystackReference: invoice.paystackReference ?? undefined,
+    });
+  }
+  // Agency fee is Havyn revenue only when Havyn is the managing agent.
+  if (invoice.agencyFee && invoice.agencyFee > 0) {
+    const agentRecipient = cfg.agentFeeRecipientCognitoId ?? managerCognitoId;
+    if (isHavynAgent(agentRecipient)) {
+      await recordAgencyFee({
+        feeNaira: invoice.agencyFee,
+        leaseId: invoice.leaseId ?? undefined,
+        propertyId: property.id,
+        paystackReference: invoice.paystackReference ?? undefined,
+      });
+    }
   }
 }
 
@@ -272,6 +360,77 @@ export async function createPayoutsForLatePenalty(args: {
     },
   ];
   await prisma.payout.createMany({ data: payouts });
+
+  // Crystallize Havyn's share of the late penalty to the P&L ledger.
+  await recordLatePenalty({
+    totalPenaltyNaira: args.penaltyAmount,
+    havynShareNaira: havynShare,
+    paymentId: args.paymentId,
+    propertyId: property.id,
+    paystackReference: payment.reference ?? undefined,
+  });
+}
+
+// Shortlet booking payout. The host (landlord, or the manager when
+// self-managing) receives the accommodation subtotal + cleaning fee, less
+// Havyn's commission on the accommodation. The caution deposit is NOT paid out
+// — it stays in escrow and is released after checkout. Idempotent.
+export async function createPayoutsForBooking(bookingId: number): Promise<void> {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    include: {
+      property: { select: { id: true, managerCognitoId: true, landlordCognitoId: true } },
+    },
+  });
+  if (!booking) return;
+
+  const existing = await prisma.payout.findFirst({ where: { bookingId } });
+  if (existing) return;
+
+  const property = booking.property;
+  const cfg = await resolvePayoutConfig(property.id);
+  const isSelfManaging =
+    !property.landlordCognitoId || property.landlordCognitoId === property.managerCognitoId;
+
+  const accommodation = round2(booking.nightlyRate * booking.nights * booking.unitsBooked);
+  const cleaning = round2(booking.cleaningFee);
+  // Havyn's commission is taken on the accommodation subtotal (not the cleaning
+  // fee, which reimburses the host, nor the refundable deposit). Shortlets use a
+  // dedicated booking commission, independent of the scrapped rent commission.
+  const havynCommission = round2(accommodation * (BOOKING_COMMISSION_PCT / 100));
+  const hostAmount = round2(accommodation + cleaning - havynCommission);
+
+  const hostCognitoId = isSelfManaging ? property.managerCognitoId : property.landlordCognitoId!;
+  const hostType = isSelfManaging ? "agent" : "landlord";
+
+  const payouts = [
+    {
+      bookingId,
+      recipientCognitoId: HAVYN_PLATFORM_ID,
+      recipientType: "havyn",
+      amount: havynCommission,
+      feeType: "rent",
+    },
+    {
+      bookingId,
+      recipientCognitoId: hostCognitoId,
+      recipientType: hostType,
+      amount: hostAmount,
+      feeType: "rent",
+    },
+  ];
+
+  await prisma.payout.createMany({ data: payouts });
+  console.log(`[PAYOUT] Created ${payouts.length} booking payouts for booking #${bookingId}`);
+
+  // Crystallize Havyn's commission to the P&L ledger.
+  await recordBookingCommission({
+    accommodationNaira: accommodation,
+    commissionPct: BOOKING_COMMISSION_PCT,
+    bookingId,
+    propertyId: property.id,
+    paystackReference: booking.paymentReference ?? undefined,
+  });
 }
 
 export async function triggerPayoutTransfer(payoutId: number): Promise<{

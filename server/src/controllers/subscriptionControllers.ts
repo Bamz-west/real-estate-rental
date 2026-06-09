@@ -2,6 +2,8 @@ import { Request, Response } from "express";
 import { SubscriptionPlan } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { SUBSCRIPTION_TIERS } from "../lib/subscriptionTiers";
+import { LANDLORD_SUBSCRIPTION_TIERS } from "../lib/landlordSubscriptionTiers";
+import { recordSubscriptionRevenue } from "../lib/revenueLedger";
 import {
   initializeTransaction,
   verifyTransaction,
@@ -221,6 +223,14 @@ export const verifySubscription = async (req: Request, res: Response): Promise<v
       },
     });
 
+    await recordSubscriptionRevenue({
+      amountNaira: SUBSCRIPTION_TIERS[pendingSub.plan]?.priceNaira ?? 0,
+      counterpartyType: "manager",
+      counterpartyId: cognitoId,
+      plan: pendingSub.plan,
+      paystackReference: reference,
+    });
+
     res.json({ message: "Subscription activated", subscription: updated });
   } catch (error: any) {
     res.status(500).json({ message: `Error verifying subscription: ${error.message}` });
@@ -311,6 +321,13 @@ export const subscriptionWebhook = async (req: Request, res: Response): Promise<
               }),
             },
           });
+          await recordSubscriptionRevenue({
+            amountNaira: SUBSCRIPTION_TIERS[pendingSub.plan]?.priceNaira ?? 0,
+            counterpartyType: "manager",
+            counterpartyId: managerCognitoId,
+            plan: pendingSub.plan,
+            paystackReference: event.data.reference,
+          });
         } else {
           const subscription = await prisma.subscription.findFirst({
             where: { managerCognitoId, status: "Active", plan: { not: "Free" } },
@@ -330,6 +347,13 @@ export const subscriptionWebhook = async (req: Request, res: Response): Promise<
                   paystackSubCode: event.data.subscription_code,
                 }),
               },
+            });
+            await recordSubscriptionRevenue({
+              amountNaira: SUBSCRIPTION_TIERS[subscription.plan]?.priceNaira ?? 0,
+              counterpartyType: "manager",
+              counterpartyId: managerCognitoId,
+              plan: subscription.plan,
+              paystackReference: event.data.reference,
             });
           }
         }
@@ -369,6 +393,13 @@ export const subscriptionWebhook = async (req: Request, res: Response): Promise<
               }),
             },
           });
+          await recordSubscriptionRevenue({
+            amountNaira: LANDLORD_SUBSCRIPTION_TIERS[pendingSub.plan]?.priceNaira ?? 0,
+            counterpartyType: "landlord",
+            counterpartyId: landlordCognitoId,
+            plan: pendingSub.plan,
+            paystackReference: event.data.reference,
+          });
         } else {
           const subscription = await prisma.landlordSubscription.findFirst({
             where: { landlordCognitoId, status: "Active", plan: { not: "Basic" } },
@@ -388,6 +419,13 @@ export const subscriptionWebhook = async (req: Request, res: Response): Promise<
                   paystackSubCode: event.data.subscription_code,
                 }),
               },
+            });
+            await recordSubscriptionRevenue({
+              amountNaira: LANDLORD_SUBSCRIPTION_TIERS[subscription.plan]?.priceNaira ?? 0,
+              counterpartyType: "landlord",
+              counterpartyId: landlordCognitoId,
+              plan: subscription.plan,
+              paystackReference: event.data.reference,
             });
           }
         }

@@ -23,6 +23,7 @@ const DEV_USERS = [
   { id: "adm-cog-003", name: "Shade Olusanya", role: "admin", tier: "Admin", email: "shade@havyn.ng" },
   { id: "adm-cog-004", name: "Tayo Okeowo", role: "admin", tier: "FinanceAdmin", email: "tayo@havyn.ng" },
   { id: "adm-cog-005", name: "Bisi Adekunle", role: "admin", tier: "SupportAdmin", email: "bisi@havyn.ng" },
+  { id: "adm-cog-006", name: "Ifeoma Nwosu", role: "admin", tier: "PropertyOps", email: "ops@havyn.ng" },
 ];
 
 const DevLoginPage = () => {
@@ -37,7 +38,9 @@ const DevLoginPage = () => {
     const user = DEV_USERS.find((u) => u.id === selected);
     if (!user) return;
     localStorage.setItem("dev_user", JSON.stringify({ id: user.id, role: user.role }));
-    window.location.href = user.role === "admin" ? "/admin/dashboard" : user.role === "manager" ? "/managers/properties" : user.role === "landlord" ? "/landlords/properties" : "/tenants/favorites";
+    // PropertyOps admins land in the Ops Console (no platform dashboard access).
+    const adminHome = user.tier === "PropertyOps" ? "/admin/ops" : "/admin/dashboard";
+    window.location.href = user.role === "admin" ? adminHome : user.role === "manager" ? "/managers/properties" : user.role === "landlord" ? "/landlords/properties" : "/tenants/favorites";
   };
 
   const handleLogout = () => {

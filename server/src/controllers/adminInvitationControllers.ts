@@ -20,7 +20,7 @@ import { sendAdminInvitation } from "../lib/email";
 // origin by the parent router. Tier checks (SuperAdmin) happen via middleware
 // applied per-route in adminRoutes.ts.
 
-const VALID_ROLES: AdminRole[] = ["SuperAdmin", "Admin", "FinanceAdmin", "SupportAdmin"];
+const VALID_ROLES: AdminRole[] = ["SuperAdmin", "Admin", "FinanceAdmin", "SupportAdmin", "PropertyOps"];
 const INVITE_TTL_HOURS = 24;
 const APP_URL = process.env.APP_URL || "https://havyn.ng";
 
@@ -450,7 +450,7 @@ export async function acceptInvitation(req: Request, res: Response): Promise<voi
       const created = await createAdminUser({
         email: invite.email,
         name,
-        role: invite.role as "SuperAdmin" | "Admin" | "FinanceAdmin" | "SupportAdmin",
+        role: invite.role,
         temporaryPassword: password,
       });
       cognitoSub = created.cognitoSub;

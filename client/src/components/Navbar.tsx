@@ -7,8 +7,8 @@ import { Button } from "./ui/button";
 import { useGetAuthUserQuery } from "@/state/api";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut, fetchAuthSession } from "aws-amplify/auth";
-import { MessageCircle, Plus, Menu, X } from "lucide-react";
-import { useState, useEffect } from "react";
+import { MessageCircle, Plus, Menu, X, LayoutDashboard, Settings, LogOut, ChevronDown } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { SidebarTrigger } from "./ui/sidebar";
@@ -25,14 +25,32 @@ const Navbar = () => {
     const isDashboardPage = pathname.includes('/manager') || pathname.includes('/tenant') || pathname.includes('/admin') || pathname.includes('/messages');
 
     const [scrolled, setScrolled] = useState(false);
+    const [hidden, setHidden] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const lastScrollY = useRef(0);
 
     useEffect(() => {
-        const handleScroll = () => setScrolled(window.scrollY > 20);
+        const handleScroll = () => {
+            const y = window.scrollY;
+            setScrolled(y > 20);
+            // Hide when scrolling down past the bar, reveal when scrolling up.
+            // Small delta avoids jitter; never hide near the very top.
+            if (y > lastScrollY.current && y > NAVBAR_HEIGHT) {
+                setHidden(true);
+            } else if (y < lastScrollY.current - 4) {
+                setHidden(false);
+            }
+            lastScrollY.current = y;
+        };
         window.addEventListener("scroll", handleScroll, { passive: true });
         handleScroll();
         return () => window.removeEventListener("scroll", handleScroll);
     }, []);
+
+    // Never keep the bar hidden while the mobile menu is open.
+    useEffect(() => {
+        if (mobileMenuOpen) setHidden(false);
+    }, [mobileMenuOpen]);
 
     const handleSignOut = async () => {
         // Decide destination *before* doing async work so the finally block
@@ -79,7 +97,9 @@ const Navbar = () => {
 
     return (
         <div
-            className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
+            className={`fixed top-0 left-0 w-full z-50 transition-[transform,background-color,box-shadow,border-color] duration-300 ease-out will-change-transform ${
+                hidden && isLandingPage ? "-translate-y-full" : "translate-y-0"
+            } ${
                 isTransparent
                     ? "bg-transparent"
                     : "bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-gray-200 dark:border-gray-800 shadow-sm"
@@ -204,20 +224,41 @@ const Navbar = () => {
 
                             <DropdownMenu modal={false}>
                                 <DropdownMenuTrigger
-                                    className={`flex items-center gap-2.5 focus:outline-none rounded-xl px-2 py-1.5 transition-colors ${isTransparent ? "hover:bg-white/10" : "hover:bg-accent"}`}
+                                    className={`group flex items-center gap-2.5 focus:outline-none rounded-xl px-2 py-1.5 transition-colors ${isTransparent ? "hover:bg-white/10" : "hover:bg-accent"}`}
                                 >
-                                    <Avatar className="h-8 w-8">
+                                    <Avatar className="h-8 w-8 ring-2 ring-transparent group-data-[state=open]:ring-primary-300 transition-all">
                                         <AvatarImage src={authUser.userInfo?.profileImageUrl || ""} />
                                         <AvatarFallback className={`text-sm font-semibold ${isTransparent ? "bg-white/20 text-white" : "bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-300"}`}>
                                             {authUser.userRole?.[0].toUpperCase()}
                                         </AvatarFallback>
                                     </Avatar>
                                     <p className={`text-sm font-medium hidden md:block ${isTransparent ? "text-white" : "text-foreground"}`}>{authUser.userInfo?.name}</p>
+                                    <ChevronDown className={`w-4 h-4 hidden md:block transition-transform duration-200 group-data-[state=open]:rotate-180 ${isTransparent ? "text-white/70" : "text-muted-foreground"}`} />
                                 </DropdownMenuTrigger>
 
-                                <DropdownMenuContent className="bg-popover rounded-xl border shadow-lg p-1 min-w-[180px]">
+                                <DropdownMenuContent
+                                    align="end"
+                                    sideOffset={10}
+                                    className="bg-popover rounded-2xl border shadow-xl p-1.5 min-w-[230px] duration-200"
+                                >
+                                    {/* Account header */}
+                                    <div className="flex items-center gap-3 px-2.5 py-2.5 mb-1">
+                                        <Avatar className="h-10 w-10">
+                                            <AvatarImage src={authUser.userInfo?.profileImageUrl || ""} />
+                                            <AvatarFallback className="text-sm font-semibold bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-300">
+                                                {authUser.userRole?.[0].toUpperCase()}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-semibold text-foreground truncate">{authUser.userInfo?.name}</p>
+                                            <p className="text-xs text-muted-foreground truncate capitalize">{authUser.userRole?.toLowerCase()}</p>
+                                        </div>
+                                    </div>
+
+                                    <DropdownMenuSeparator className="my-1" />
+
                                     <DropdownMenuItem
-                                        className="cursor-pointer rounded-lg text-sm font-medium hover:!bg-primary-50 hover:!text-primary-700 dark:hover:!bg-primary-950 dark:hover:!text-primary-300 px-3 py-2"
+                                        className="cursor-pointer rounded-lg text-sm font-medium gap-2.5 transition-colors hover:!bg-primary-50 hover:!text-primary-700 dark:hover:!bg-primary-950 dark:hover:!text-primary-300 px-3 py-2"
                                         onClick={() => {
                                             router.push(
                                                 authUser.userRole?.toLowerCase() === 'manager'
@@ -229,12 +270,12 @@ const Navbar = () => {
                                             );
                                         }}
                                     >
-                                        Dashboard
+                                        <LayoutDashboard className="w-4 h-4" /> Dashboard
                                     </DropdownMenuItem>
 
                                     {authUser.userRole?.toLowerCase() !== "admin" && (
                                         <DropdownMenuItem
-                                            className="cursor-pointer rounded-lg text-sm hover:!bg-accent px-3 py-2"
+                                            className="cursor-pointer rounded-lg text-sm gap-2.5 transition-colors hover:!bg-accent px-3 py-2"
                                             onClick={() => {
                                                 router.push(
                                                     `/${authUser.userRole?.toLowerCase()}s/settings`,
@@ -242,17 +283,17 @@ const Navbar = () => {
                                                 );
                                             }}
                                         >
-                                            Settings
+                                            <Settings className="w-4 h-4" /> Settings
                                         </DropdownMenuItem>
                                     )}
 
                                     <DropdownMenuSeparator className="my-1" />
 
                                     <DropdownMenuItem
-                                        className="cursor-pointer rounded-lg text-sm text-red-600 dark:text-red-400 hover:!bg-red-50 dark:hover:!bg-red-950 px-3 py-2"
+                                        className="cursor-pointer rounded-lg text-sm gap-2.5 transition-colors text-red-600 dark:text-red-400 hover:!bg-red-50 dark:hover:!bg-red-950 px-3 py-2"
                                         onClick={handleSignOut}
                                     >
-                                        Sign out
+                                        <LogOut className="w-4 h-4" /> Sign out
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>

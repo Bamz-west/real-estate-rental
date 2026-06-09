@@ -25,6 +25,23 @@ type Role = "tenant" | "manager" | "landlord";
 
 const PASSWORD_MIN = 8;
 
+// Accepts MTN/Glo/Airtel/9mobile mobile prefixes in local (0xx) or E.164 (+234)
+// form. Same pattern used by lib/schemas.ts so applications/settings/signup all
+// agree on what a valid Nigerian number looks like.
+const NIGERIAN_PHONE_REGEX = /^(\+234|0)[789]\d{9}$/;
+
+function stripPhoneFormatting(input: string): string {
+  return input.replace(/[\s-]/g, "");
+}
+
+// Cognito's phone_number attribute requires E.164 — convert 080... → +23480...
+function toE164Nigeria(input: string): string {
+  const cleaned = stripPhoneFormatting(input);
+  if (cleaned.startsWith("+234")) return cleaned;
+  if (cleaned.startsWith("0")) return "+234" + cleaned.slice(1);
+  return cleaned;
+}
+
 const ROLES: { value: Role; label: string; description: string }[] = [
   {
     value: "tenant",
@@ -50,6 +67,7 @@ export default function SignUpPage() {
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [role, setRole] = useState<Role>("tenant");
@@ -81,6 +99,13 @@ export default function SignUpPage() {
       setError("Please enter your full name.");
       return;
     }
+    const cleanedPhone = stripPhoneFormatting(phoneNumber);
+    if (!NIGERIAN_PHONE_REGEX.test(cleanedPhone)) {
+      setError(
+        "Enter a valid Nigerian phone number (e.g. 08012345678 or +2348012345678)."
+      );
+      return;
+    }
     if (password.length < PASSWORD_MIN) {
       setError(`Password must be at least ${PASSWORD_MIN} characters.`);
       return;
@@ -93,6 +118,7 @@ export default function SignUpPage() {
     setSubmitting(true);
     try {
       const normalizedEmail = email.trim().toLowerCase();
+      const e164Phone = toE164Nigeria(cleanedPhone);
       const result = await signUp({
         username: normalizedEmail,
         password,
@@ -100,6 +126,7 @@ export default function SignUpPage() {
           userAttributes: {
             email: normalizedEmail,
             name: trimmedName,
+            phone_number: e164Phone,
             "custom:role": role,
           },
         },
@@ -295,6 +322,20 @@ export default function SignUpPage() {
           />
         </Field>
 
+        <Field label="Phone number" htmlFor="signup-phone">
+          <input
+            id="signup-phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            required
+            value={phoneNumber}
+            onChange={(e) => setPhoneNumber(e.target.value)}
+            placeholder="08012345678"
+            className={inputClass}
+          />
+        </Field>
+
         <Field label="Password" htmlFor="signup-password">
           <PasswordInput
             id="signup-password"
@@ -366,6 +407,7 @@ export default function SignUpPage() {
             submitting ||
             fullName.trim().length < 2 ||
             !email ||
+            !NIGERIAN_PHONE_REGEX.test(stripPhoneFormatting(phoneNumber)) ||
             password.length < PASSWORD_MIN ||
             confirmPassword.length < PASSWORD_MIN
           }

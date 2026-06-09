@@ -6,6 +6,8 @@ import {
     sendLeaseActivatedNotification,
     sendLeaseActivatedManagerConfirmation,
 } from "../lib/email";
+import { isHavynAgent } from "../lib/havynAgent";
+import { autoCountersignHavynLease } from "../lib/havynLeaseSigning";
 
 export const getLeases = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -156,6 +158,16 @@ export const acceptLease = async (req: Request, res: Response): Promise<void> =>
             socketEvent: "lease_tenant_signed",
             socketData: { leaseId: lease.id, propertyName: lease.property.name },
         });
+
+        // Havyn-managed: auto-countersign immediately on Havyn's behalf — the
+        // lease activates the moment the tenant signs (no human bottleneck).
+        if (isHavynAgent(lease.property.managerCognitoId)) {
+            await autoCountersignHavynLease(lease.id).catch((err) =>
+                console.error("[LEASE] Havyn auto-countersign error:", err.message)
+            );
+            res.json(updated);
+            return;
+        }
 
         // Triple-notify the property signer (manager record, or self-managing landlord)
         let recipientCognitoId: string | null = null;

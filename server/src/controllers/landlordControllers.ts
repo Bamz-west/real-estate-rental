@@ -258,128 +258,33 @@ export const getLandlordProperties = async (
   }
 };
 
-// ─── Assign Agent to Property ────────────────────────────────
+// ─── Assign Agent to Property (RETIRED) ──────────────────────
+// Havyn is now the managing agent for every landlord property. Landlords no
+// longer select or change the agent. Endpoint kept to return a clear message
+// for any stale clients.
 export const assignAgent = async (
-  req: Request,
+  _req: Request,
   res: Response
 ): Promise<void> => {
-  try {
-    const landlordCognitoId = req.user!.id;
-    const { propertyId, managerCognitoId, agentCommission } = req.body;
-
-    // Verify property belongs to this landlord
-    const property = await prisma.property.findFirst({
-      where: { id: Number(propertyId), landlordCognitoId },
-    });
-
-    if (!property) {
-      res
-        .status(404)
-        .json({ message: "Property not found or not owned by you" });
-      return;
-    }
-
-    // Verify manager exists
-    const manager = await prisma.manager.findUnique({
-      where: { cognitoId: managerCognitoId },
-    });
-
-    if (!manager) {
-      res.status(404).json({ message: "Agent/Manager not found" });
-      return;
-    }
-
-    const updated = await prisma.property.update({
-      where: { id: Number(propertyId) },
-      data: {
-        managerCognitoId,
-        agentCommission: agentCommission ? Number(agentCommission) : null,
-      },
-    });
-
-    res.json(updated);
-  } catch (error: any) {
-    res
-      .status(500)
-      .json({ message: `Error assigning agent: ${error.message}` });
-  }
+  res.status(409).json({
+    message:
+      "Havyn manages all landlord properties. Agent selection is no longer available.",
+    code: "MANAGED_BY_HAVYN",
+  });
 };
 
 // ─── Remove Agent from Property ─────────────────────────────
 export const removeAgent = async (
-  req: Request,
+  _req: Request,
   res: Response
 ): Promise<void> => {
-  try {
-    const landlordCognitoId = req.user!.id;
-    const { propertyId } = req.body;
-
-    const property = await prisma.property.findFirst({
-      where: { id: Number(propertyId), landlordCognitoId },
-    });
-
-    if (!property) {
-      res.status(404).json({ message: "Property not found or not owned by you" });
-      return;
-    }
-
-    // Check if agent is already the landlord (self-managed)
-    if (property.managerCognitoId === landlordCognitoId) {
-      res.status(400).json({ message: "This property is already self-managed" });
-      return;
-    }
-
-    // Check landlord subscription — Basic cannot self-manage
-    const landlordSub = await prisma.landlordSubscription.findFirst({
-      where: { landlordCognitoId, status: "Active" },
-      orderBy: { startDate: "desc" },
-    });
-
-    const plan = landlordSub?.plan || "Basic";
-    const tierConfig = LANDLORD_SUBSCRIPTION_TIERS[plan];
-
-    if (!tierConfig.canSelfManage) {
-      res.status(403).json({
-        message: "Your Basic plan requires an agent for all properties. You can reassign to a different agent, or upgrade to Professional to self-manage.",
-        code: "SELF_MANAGE_REQUIRED_UPGRADE",
-        currentPlan: plan,
-      });
-      return;
-    }
-
-    // Ensure shadow manager record exists for landlord
-    const shadowManager = await prisma.manager.findUnique({
-      where: { cognitoId: landlordCognitoId },
-    });
-
-    if (!shadowManager) {
-      const landlord = await prisma.landlord.findUnique({
-        where: { cognitoId: landlordCognitoId },
-      });
-      await prisma.manager.create({
-        data: {
-          cognitoId: landlordCognitoId,
-          name: landlord!.name,
-          email: landlord!.email,
-          phoneNumber: landlord!.phoneNumber,
-        },
-      });
-    }
-
-    // Transfer management to landlord (self-manage) and clear commission
-    const updated = await prisma.property.update({
-      where: { id: Number(propertyId) },
-      data: {
-        managerCognitoId: landlordCognitoId,
-        agentCommission: null,
-      },
-      include: { location: true, manager: { select: { name: true, email: true } } },
-    });
-
-    res.json(updated);
-  } catch (error: any) {
-    res.status(500).json({ message: `Error removing agent: ${error.message}` });
-  }
+  // Self-management has been retired — Havyn is the managing agent for every
+  // landlord property and cannot be removed.
+  res.status(409).json({
+    message:
+      "Havyn manages all landlord properties. Self-management is no longer available.",
+    code: "MANAGED_BY_HAVYN",
+  });
 };
 
 // ─── Submit Ownership Verification ──────────────────────────
@@ -620,7 +525,7 @@ export const getLandlordAnalytics = async (
     // Get all landlord's properties
     const properties = await prisma.property.findMany({
       where: { landlordCognitoId, status: { notIn: ["Removed"] } },
-      select: { id: true, name: true, totalUnits: true, pricePerMonth: true, status: true },
+      select: { id: true, name: true, totalUnits: true, pricePerMonth: true, status: true, propertyType: true },
     });
 
     const propertyIds = properties.map((p) => p.id);
@@ -724,6 +629,67 @@ export const getLandlordAnalytics = async (
     // Active lease count and expected monthly revenue
     const expectedMonthlyRevenue = activeLeases.reduce((sum, l) => sum + l.rent, 0);
 
+    // ── Advanced analytics (Portfolio tier only) ──────────────
+    // Market benchmarking, lease-expiry forecast and a forward revenue
+    // projection — the things that differentiate Portfolio from Professional.
+    let advanced: any = null;
+    if (tierConfig.hasAdvancedAnalytics) {
+      const propNameById = new Map(properties.map((p) => [p.id, p.name]));
+
+      // 1. Lease-expiry forecast — active leases ending within 90 days.
+      const now = new Date();
+      const horizon = new Date();
+      horizon.setDate(horizon.getDate() + 90);
+      const leaseExpiries = activeLeases
+        .filter((l) => l.endDate >= now && l.endDate <= horizon)
+        .map((l) => ({
+          propertyName: propNameById.get(l.propertyId) || "Property",
+          endDate: l.endDate,
+          rent: Math.round(l.rent),
+          daysUntil: Math.max(0, Math.ceil((l.endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))),
+        }))
+        .sort((a, b) => a.daysUntil - b.daysUntil);
+
+      // 2. Revenue forecast — expected rent for the next 3 months, declining as
+      // leases expire (a lease counts toward a month if it's still active at
+      // that month's end).
+      const revenueForecast: { month: string; expected: number }[] = [];
+      for (let i = 0; i < 3; i++) {
+        const monthEnd = new Date(now.getFullYear(), now.getMonth() + i + 1, 0);
+        const expected = activeLeases
+          .filter((l) => l.endDate >= monthEnd)
+          .reduce((sum, l) => sum + l.rent, 0);
+        revenueForecast.push({
+          month: monthEnd.toLocaleDateString("en-NG", { month: "short" }),
+          expected: Math.round(expected),
+        });
+      }
+
+      // 3. Market benchmark — your avg rent per property type vs the live-market
+      // average for the same type.
+      const marketAvgRows = await prisma.property.groupBy({
+        by: ["propertyType"],
+        where: { status: "Live" },
+        _avg: { pricePerMonth: true },
+      });
+      const marketAvgByType = new Map(marketAvgRows.map((r) => [r.propertyType, r._avg.pricePerMonth || 0]));
+      const yourByType = new Map<string, { sum: number; count: number }>();
+      for (const p of properties) {
+        const cur = yourByType.get(p.propertyType) || { sum: 0, count: 0 };
+        cur.sum += p.pricePerMonth;
+        cur.count += 1;
+        yourByType.set(p.propertyType, cur);
+      }
+      const marketBenchmark = Array.from(yourByType.entries()).map(([type, v]) => {
+        const yourAvg = Math.round(v.sum / v.count);
+        const marketAvg = Math.round(marketAvgByType.get(type as any) || 0);
+        const deltaPct = marketAvg > 0 ? Math.round(((yourAvg - marketAvg) / marketAvg) * 100) : 0;
+        return { type, yourAvg, marketAvg, deltaPct, propertyCount: v.count };
+      });
+
+      advanced = { leaseExpiries, revenueForecast, marketBenchmark };
+    }
+
     res.json({
       summary: {
         totalProperties: properties.length,
@@ -739,6 +705,7 @@ export const getLandlordAnalytics = async (
       },
       earningsChart,
       propertyPerformance,
+      advanced,
     });
   } catch (error: any) {
     res.status(500).json({ message: `Error fetching analytics: ${error.message}` });

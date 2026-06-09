@@ -117,6 +117,8 @@ export const createNewUserInDatabase = async (
 
   const emailClaim = (idToken?.payload?.email as string | undefined) || "";
   const nameClaim = (idToken?.payload?.name as string | undefined)?.trim();
+  const phoneClaim =
+    (idToken?.payload?.phone_number as string | undefined)?.trim() || "";
   // Prefer the verified 'name' attribute from the ID token. Fall back to the
   // local-part of the email (better than dumping the full email into the name
   // column for legacy accounts that never collected a name).
@@ -130,7 +132,7 @@ export const createNewUserInDatabase = async (
       cognitoId: user.userId,
       name: displayName,
       email: emailClaim,
-      phoneNumber: "",
+      phoneNumber: phoneClaim,
     },
   });
 

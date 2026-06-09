@@ -69,7 +69,8 @@ export async function safeRecordRevenue(params: RecordRevenueParams) {
 export async function recordRentCommission(args: {
   rentNaira: number;
   commissionPct: number;   // Havyn's cut, e.g. 5 means 5%
-  paymentId: number;
+  paymentId?: number;      // recurring rent has a Payment; move-in bills via invoice
+  leaseId?: number;
   propertyId: number;
   paystackReference?: string;
 }) {
@@ -78,6 +79,7 @@ export async function recordRentCommission(args: {
     type: "RevenueRentCommission",
     amountKobo: nairaToKobo(commissionNaira),
     paymentId: args.paymentId,
+    leaseId: args.leaseId,
     propertyId: args.propertyId,
     counterpartyType: "havyn",
     paystackReference: args.paystackReference,
@@ -104,6 +106,7 @@ export async function recordApplicationFee(args: {
 export async function recordLegalFee(args: {
   feeNaira: number;
   paymentId?: number;
+  leaseId?: number;
   propertyId?: number;
   paystackReference?: string;
 }) {
@@ -111,6 +114,88 @@ export async function recordLegalFee(args: {
     type: "RevenueLegalFee",
     amountKobo: nairaToKobo(args.feeNaira),
     paymentId: args.paymentId,
+    leaseId: args.leaseId,
+    propertyId: args.propertyId,
+    counterpartyType: "havyn",
+    paystackReference: args.paystackReference,
+  });
+}
+
+export async function recordBookingCommission(args: {
+  accommodationNaira: number;
+  commissionPct: number; // Havyn's cut of the accommodation subtotal
+  bookingId: number;
+  propertyId: number;
+  paystackReference?: string;
+}) {
+  const commissionNaira = (args.accommodationNaira * args.commissionPct) / 100;
+  return safeRecordRevenue({
+    type: "RevenueBookingCommission",
+    amountKobo: nairaToKobo(commissionNaira),
+    bookingId: args.bookingId,
+    propertyId: args.propertyId,
+    counterpartyType: "havyn",
+    paystackReference: args.paystackReference,
+    metadata: { commissionPct: args.commissionPct, accommodationNaira: args.accommodationNaira },
+  });
+}
+
+export async function recordSubscriptionRevenue(args: {
+  amountNaira: number;
+  counterpartyType: "manager" | "landlord";
+  counterpartyId: string;
+  plan: string;
+  paystackReference?: string;
+}) {
+  if (args.amountNaira <= 0) return;
+  // Idempotent: don't double-book if both the redirect-verify and the webhook
+  // process the same charge.
+  if (args.paystackReference) {
+    const existing = await prisma.revenueLedger.findFirst({
+      where: { type: "RevenueSubscription", paystackReference: args.paystackReference },
+    });
+    if (existing) return;
+  }
+  return safeRecordRevenue({
+    type: "RevenueSubscription",
+    amountKobo: nairaToKobo(args.amountNaira),
+    counterpartyType: args.counterpartyType,
+    counterpartyId: args.counterpartyId,
+    paystackReference: args.paystackReference,
+    metadata: { plan: args.plan },
+  });
+}
+
+export async function recordAgencyFee(args: {
+  feeNaira: number;
+  paymentId?: number;
+  leaseId?: number;
+  propertyId?: number;
+  paystackReference?: string;
+}) {
+  return safeRecordRevenue({
+    type: "RevenueAgencyFee",
+    amountKobo: nairaToKobo(args.feeNaira),
+    paymentId: args.paymentId,
+    leaseId: args.leaseId,
+    propertyId: args.propertyId,
+    counterpartyType: "havyn",
+    paystackReference: args.paystackReference,
+  });
+}
+
+export async function recordServiceFee(args: {
+  feeNaira: number;
+  paymentId?: number;
+  leaseId?: number;
+  propertyId?: number;
+  paystackReference?: string;
+}) {
+  return safeRecordRevenue({
+    type: "RevenueServiceFee",
+    amountKobo: nairaToKobo(args.feeNaira),
+    paymentId: args.paymentId,
+    leaseId: args.leaseId,
     propertyId: args.propertyId,
     counterpartyType: "havyn",
     paystackReference: args.paystackReference,

@@ -82,6 +82,54 @@ const baseQueryWithRetry: typeof rawBaseQuery = async (args, api, extraOptions) 
   return result;
 };
 
+export interface FinancialActivityEntry {
+  id: string;
+  category: "application_fee" | "move_in" | "rent" | "booking" | "refund" | "payout";
+  direction: "in" | "out";
+  title: string;
+  propertyName?: string;
+  counterparty?: string;
+  amount: number;
+  status: string;
+  date: string;
+  reference?: string | null;
+  receipt?: { type: "application-fee" | "move-in" | "rent"; refId: number } | null;
+}
+
+export interface LeaseClauseCatalog {
+  defaults: { key: string; category: "tenant" | "landlord" | "general"; text: string; isCore: boolean; excluded: boolean }[];
+  custom: { category: "tenant" | "landlord" | "general"; text: string }[];
+}
+
+export interface OpsPaginated<T = any> {
+  data: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface OpsListArgs {
+  status?: string;
+  q?: string;
+  propertyId?: number;
+  landlordCognitoId?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+// Build an ops list query string from the shared list args.
+const opsQs = (args: OpsListArgs = {}): string => {
+  const p = new URLSearchParams();
+  if (args.status) p.set("status", args.status);
+  if (args.q) p.set("q", args.q);
+  if (args.propertyId) p.set("propertyId", String(args.propertyId));
+  if (args.landlordCognitoId) p.set("landlordCognitoId", args.landlordCognitoId);
+  if (args.page) p.set("page", String(args.page));
+  if (args.pageSize) p.set("pageSize", String(args.pageSize));
+  const s = p.toString();
+  return s ? `?${s}` : "";
+};
+
 export const api = createApi({
   baseQuery: baseQueryWithRetry,
   reducerPath: "api",
@@ -332,6 +380,21 @@ export const api = createApi({
       }
     }),
 
+    uploadAgencyLogo: build.mutation<Manager, { cognitoId: string; formData: FormData }>({
+      query: ({ cognitoId, formData }) => ({
+        url: `/managers/${cognitoId}/agency-logo`,
+        method: "POST",
+        body: formData,
+      }),
+      invalidatesTags: (result) => [{ type: "Managers", id: result?.id }],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Agency logo updated!",
+          error: "Failed to upload agency logo.",
+        });
+      },
+    }),
+
     createProperty: build.mutation<Property, FormData>({
       query: (newProperty) => ({
         url: `properties`,
@@ -517,6 +580,91 @@ export const api = createApi({
           error: "Failed to update property."
         });
       }
+    }),
+
+    getLeaseClauses: build.query<LeaseClauseCatalog, number>({
+      query: (id) => `properties/${id}/lease-clauses`,
+      providesTags: (_r, _e, id) => [{ type: "PropertyDetails", id }],
+    }),
+
+    updateLeaseClauses: build.mutation<
+      LeaseClauseCatalog,
+      { id: number; customLeaseClauses: { category: string; text: string }[]; excludedClauseKeys: string[] }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `properties/${id}/lease-clauses`,
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: (_r, _e, { id }) => [{ type: "PropertyDetails", id }],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Tenancy agreement clauses updated!",
+          error: "Failed to update clauses.",
+        });
+      },
+    }),
+
+    // ─── OPS CONSOLE (PropertyOps) ───
+    getOpsSummary: build.query<any, void>({
+      query: () => "ops/summary",
+      providesTags: ["Applications"],
+    }),
+    getOpsLandlords: build.query<OpsPaginated, OpsListArgs | void>({
+      query: (args) => `ops/landlords${opsQs(args || {})}`,
+      providesTags: ["Landlords"],
+    }),
+    getOpsLandlord: build.query<any, string>({
+      query: (cognitoId) => `ops/landlords/${cognitoId}`,
+      providesTags: ["Landlords"],
+    }),
+    getOpsProperties: build.query<OpsPaginated, OpsListArgs | void>({
+      query: (args) => `ops/properties${opsQs(args || {})}`,
+      providesTags: ["Properties"],
+    }),
+    getOpsProperty: build.query<any, number>({
+      query: (id) => `ops/properties/${id}`,
+      providesTags: (_r, _e, id) => [{ type: "PropertyDetails", id }],
+    }),
+    getOpsApplications: build.query<OpsPaginated, OpsListArgs | void>({
+      query: (args) => `ops/applications${opsQs(args || {})}`,
+      providesTags: ["Applications"],
+    }),
+    getOpsLeases: build.query<OpsPaginated, OpsListArgs | void>({
+      query: (args) => `ops/leases${opsQs(args || {})}`,
+      providesTags: ["Leases"],
+    }),
+    opsCountersignLease: build.mutation<any, number>({
+      query: (id) => ({ url: `ops/leases/${id}/countersign`, method: "POST" }),
+      invalidatesTags: ["Leases"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Lease countersigned and activated.",
+          error: "Failed to countersign lease.",
+        });
+      },
+    }),
+    getOpsMaintenance: build.query<OpsPaginated, OpsListArgs | void>({
+      query: (args) => `ops/maintenance${opsQs(args || {})}`,
+      providesTags: ["Maintenance"],
+    }),
+    opsUpdateMaintenance: build.mutation<any, { id: number; status?: string; estimatedCost?: number }>({
+      query: ({ id, ...body }) => ({ url: `ops/maintenance/${id}`, method: "PUT", body }),
+      invalidatesTags: ["Maintenance"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, { success: "Maintenance updated.", error: "Failed to update." });
+      },
+    }),
+    getOpsBookings: build.query<OpsPaginated, OpsListArgs | void>({
+      query: (args) => `ops/bookings${opsQs(args || {})}`,
+      providesTags: ["Bookings"],
+    }),
+    opsConfirmBooking: build.mutation<any, number>({
+      query: (id) => ({ url: `ops/bookings/${id}/confirm`, method: "POST" }),
+      invalidatesTags: ["Bookings"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, { success: "Booking confirmed.", error: "Failed to confirm." });
+      },
     }),
 
     // ─── ADMIN ENDPOINTS ───
@@ -1355,6 +1503,18 @@ export const api = createApi({
       },
     }),
 
+    initiateBookingPayment: build.mutation<{ authorization_url: string; reference: string }, number>({
+      query: (id) => ({
+        url: `bookings/${id}/pay`,
+        method: "POST",
+      }),
+    }),
+
+    verifyBookingPayment: build.query<{ message: string; bookingId: number }, string>({
+      query: (reference) => `bookings/verify?reference=${reference}`,
+      providesTags: ["Bookings"],
+    }),
+
     confirmBooking: build.mutation<any, number>({
       query: (id) => ({
         url: `bookings/${id}/confirm`,
@@ -1523,6 +1683,11 @@ export const api = createApi({
       providesTags: ["Properties", "Landlords"],
     }),
 
+    getManagerAnalytics: build.query<any, void>({
+      query: () => "managers/analytics",
+      providesTags: ["Properties", "Managers"],
+    }),
+
     submitOwnershipVerification: build.mutation<any, FormData>({
       query: (body) => ({
         url: "landlords/ownership-verification",
@@ -1629,6 +1794,11 @@ export const api = createApi({
         return `payments/managed${qs ? `?${qs}` : ""}`;
       },
       providesTags: ["Payments"],
+    }),
+
+    getFinancialActivity: build.query<FinancialActivityEntry[], void>({
+      query: () => "payments/activity",
+      providesTags: ["Payments", "Payouts", "Invoices"],
     }),
 
     configurePropertySplit: build.mutation<any, { propertyId: number; havynPercentage?: number; agentPercentage?: number }>({
@@ -2348,9 +2518,12 @@ export const {
   useGetPropertyLeasesQuery,
   useCreatePropertyMutation,
   useUpdatePropertyMutation,
+  useGetLeaseClausesQuery,
+  useUpdateLeaseClausesMutation,
   useDeletePropertyMutation,
   useUpdateTenantSettingsMutation,
   useUpdateManagerSettingsMutation,
+  useUploadAgencyLogoMutation,
   useAddFavoritePropertyMutation,
   useRemoveFavoritePropertyMutation,
   useGetApplicationsQuery,
@@ -2362,6 +2535,18 @@ export const {
   useUploadProfileImageMutation,
   // Admin
   useGetAdminAnalyticsQuery,
+  useGetOpsSummaryQuery,
+  useGetOpsLandlordsQuery,
+  useGetOpsLandlordQuery,
+  useGetOpsPropertiesQuery,
+  useGetOpsPropertyQuery,
+  useGetOpsApplicationsQuery,
+  useGetOpsLeasesQuery,
+  useOpsCountersignLeaseMutation,
+  useGetOpsMaintenanceQuery,
+  useOpsUpdateMaintenanceMutation,
+  useGetOpsBookingsQuery,
+  useOpsConfirmBookingMutation,
   useGetAdminListingsQuery,
   useGetAdminPendingListingsQuery,
   useGetFlaggedListingsQuery,
@@ -2467,6 +2652,8 @@ export const {
   useGetPropertyBookingsQuery,
   useCheckAvailabilityQuery,
   useCreateBookingMutation,
+  useInitiateBookingPaymentMutation,
+  useVerifyBookingPaymentQuery,
   useConfirmBookingMutation,
   useCancelBookingMutation,
   // Agent Search
@@ -2479,6 +2666,7 @@ export const {
   useAssignAgentMutation,
   useRemoveAgentMutation,
   useGetLandlordAnalyticsQuery,
+  useGetManagerAnalyticsQuery,
   useSubmitOwnershipVerificationMutation,
   useGetMyOwnershipVerificationsQuery,
   useGetAllOwnershipVerificationsQuery,
@@ -2492,6 +2680,7 @@ export const {
   useGetEarningsSummaryQuery,
   useGetMyPayoutsQuery,
   useGetManagedPropertyPaymentsQuery,
+  useGetFinancialActivityQuery,
   useConfigurePropertySplitMutation,
   useGetPropertySplitQuery,
   useGenerateMoveInInvoiceMutation,

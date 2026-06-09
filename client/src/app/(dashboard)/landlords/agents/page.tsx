@@ -1,313 +1,94 @@
 "use client";
 
 import Header from "@/components/Header";
-import {
-  useGetAuthUserQuery,
-  useGetLandlordPropertiesQuery,
-  useAssignAgentMutation,
-  useRemoveAgentMutation,
-  useSearchManagersQuery,
-} from "@/state/api";
-import { UserCheck, Building, Search, CheckCircle, X, ArrowLeftRight } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useGetAuthUserQuery, useGetLandlordPropertiesQuery } from "@/state/api";
+import { ShieldCheck, Building, CheckCircle2, Headset, FileText, Wrench } from "lucide-react";
 
-const AgentsPage = () => {
+const LandlordManagementPage = () => {
   const { data: authUser } = useGetAuthUserQuery();
   const cognitoId = authUser?.cognitoInfo?.userId;
-  const { data: properties, isLoading } = useGetLandlordPropertiesQuery(
-    cognitoId!,
-    { skip: !cognitoId }
-  );
-  const [assignAgent] = useAssignAgentMutation();
-  const [removeAgentMutation, { isLoading: isRemoving }] = useRemoveAgentMutation();
-
-  const [selectedProperty, setSelectedProperty] = useState("");
-  const [selectedAgent, setSelectedAgent] = useState<any>(null);
-  const [commission, setCommission] = useState("");
-
-  // Agent search state
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [showDropdown, setShowDropdown] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  // Debounce search input
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedQuery(searchQuery), 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
-  // Close dropdown on outside click
-  useEffect(() => {
-    const handleClick = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setShowDropdown(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
-
-  const { data: searchResults } = useSearchManagersQuery(debouncedQuery, {
-    skip: debouncedQuery.length < 2,
+  const { data: properties, isLoading } = useGetLandlordPropertiesQuery(cognitoId!, {
+    skip: !cognitoId,
   });
 
-  const handleSelectAgent = (agent: any) => {
-    setSelectedAgent(agent);
-    setSearchQuery("");
-    setShowDropdown(false);
-  };
-
-  const handleClearAgent = () => {
-    setSelectedAgent(null);
-    setSearchQuery("");
-  };
-
-  const handleRemoveAgent = async (propertyId: number) => {
-    if (!confirm("Remove this agent? The property will become self-managed.")) return;
-    await removeAgentMutation({ propertyId });
-  };
-
-  const handleReassign = (propertyId: number) => {
-    setSelectedProperty(String(propertyId));
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleAssign = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedProperty || !selectedAgent) return;
-
-    await assignAgent({
-      propertyId: Number(selectedProperty),
-      managerCognitoId: selectedAgent.cognitoId,
-      agentCommission: commission ? Number(commission) : undefined,
-    });
-
-    setSelectedProperty("");
-    setSelectedAgent(null);
-    setCommission("");
-  };
-
   return (
-    <div className="p-8">
-      <Header
-        title="Agent Management"
-        subTitle="Assign and manage agents for your properties"
-      />
+    <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
+      <Header title="Property Management" subTitle="Your properties are professionally managed by Havyn" />
 
-      {/* Assign Agent Form */}
-      <form
-        onSubmit={handleAssign}
-        className="mt-6 p-6 bg-card border border-border rounded-xl space-y-4"
-      >
-        <h3 className="font-semibold text-foreground">
-          Assign Agent to Property
-        </h3>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label className="text-sm font-medium text-muted-foreground">
-              Property
-            </label>
-            <select
-              value={selectedProperty}
-              onChange={(e) => setSelectedProperty(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-              required
-            >
-              <option value="">Select property...</option>
-              {properties?.map((p: any) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+      {/* Havyn manages everything */}
+      <div className="bg-card rounded-2xl border border-border/50 shadow-sm p-6">
+        <div className="flex items-start gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-950/40 flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-6 h-6 text-primary-700 dark:text-primary-300" />
           </div>
-
-          <div ref={dropdownRef} className="relative">
-            <label className="text-sm font-medium text-muted-foreground">
-              Agent
-            </label>
-
-            {selectedAgent ? (
-              <div className="mt-1 flex items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <CheckCircle className="h-4 w-4 text-primary flex-shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">
-                      {selectedAgent.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {selectedAgent.email}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleClearAgent}
-                  className="text-xs text-muted-foreground hover:text-foreground flex-shrink-0"
-                >
-                  Change
-                </button>
-              </div>
-            ) : (
-              <div className="relative mt-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setShowDropdown(true);
-                  }}
-                  onFocus={() => searchQuery.length >= 2 && setShowDropdown(true)}
-                  placeholder="Search by name or email..."
-                  className="w-full rounded-lg border border-input bg-background pl-9 pr-3 py-2 text-sm"
-                />
-
-                {showDropdown && debouncedQuery.length >= 2 && (
-                  <div className="absolute z-50 mt-1 w-full max-h-60 overflow-y-auto rounded-lg border border-border bg-card shadow-lg">
-                    {!searchResults || searchResults.length === 0 ? (
-                      <div className="p-3 text-sm text-muted-foreground text-center">
-                        No agents found
-                      </div>
-                    ) : (
-                      searchResults.map((agent: any) => (
-                        <button
-                          key={agent.cognitoId}
-                          type="button"
-                          onClick={() => handleSelectAgent(agent)}
-                          className="w-full text-left px-3 py-2.5 hover:bg-accent transition-colors border-b border-border/50 last:border-0"
-                        >
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <p className="text-sm font-medium text-foreground">
-                                {agent.name}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                {agent.email}
-                                {agent.agencyName && ` - ${agent.agencyName}`}
-                              </p>
-                            </div>
-                            {agent.isVerified && (
-                              <CheckCircle className="h-3.5 w-3.5 text-green-500 flex-shrink-0" />
-                            )}
-                          </div>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
           <div>
-            <label className="text-sm font-medium text-muted-foreground">
-              Commission (%)
-            </label>
-            <input
-              type="number"
-              value={commission}
-              onChange={(e) => setCommission(e.target.value)}
-              placeholder="e.g. 10"
-              min="0"
-              max="100"
-              step="0.5"
-              className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-            />
+            <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
+              Havyn Property Management
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Verified agent
+              </span>
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              Every property you list is managed end-to-end by Havyn as your agent — you don&apos;t
+              need to assign or manage agents yourself. We handle tenant screening, lease signing,
+              rent collection and maintenance, and pay your rent directly to you.
+            </p>
           </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={!selectedProperty || !selectedAgent}
-          className="px-6 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium disabled:opacity-50 hover:bg-primary/90 transition-colors"
-        >
-          Assign Agent
-        </button>
-      </form>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
+          {[
+            { icon: FileText, title: "Applications & leases", body: "We vet tenants and handle signing." },
+            { icon: Wrench, title: "Maintenance", body: "Requests are triaged and resolved for you." },
+            { icon: Headset, title: "Support", body: "A dedicated team for you and your tenants." },
+          ].map((f) => (
+            <div key={f.title} className="rounded-xl border border-border/60 bg-muted/30 p-4">
+              <f.icon className="w-5 h-5 text-primary-700 dark:text-primary-300 mb-2" />
+              <p className="text-sm font-medium text-foreground">{f.title}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{f.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
 
-      {/* Current Assignments */}
-      <div className="mt-8">
-        <h3 className="font-semibold text-foreground mb-4">
-          Current Assignments
+      {/* Their properties */}
+      <div className="space-y-3">
+        <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+          Your Managed Properties
         </h3>
-
         {isLoading ? (
-          <div className="animate-pulse space-y-3">
-            {[1, 2].map((i) => (
-              <div key={i} className="h-16 bg-muted rounded-xl" />
-            ))}
+          <div className="flex items-center justify-center py-12">
+            <div className="w-6 h-6 border-2 border-primary-700 border-t-transparent rounded-full animate-spin" />
           </div>
         ) : !properties || properties.length === 0 ? (
-          <div className="text-center py-12 bg-muted/50 rounded-xl">
-            <Building className="h-10 w-10 text-muted-foreground mx-auto mb-2" />
-            <p className="text-muted-foreground">No properties to show.</p>
+          <div className="bg-card rounded-2xl border border-border/50 p-12 text-center">
+            <Building className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+            <p className="text-muted-foreground text-sm">You haven&apos;t listed any properties yet.</p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {properties.map((property: any) => {
-              const isSelfManaged = property.managerCognitoId === cognitoId;
-              return (
-                <div
-                  key={property.id}
-                  className="flex items-center justify-between p-4 bg-card border border-border rounded-xl"
-                >
-                  <div>
-                    <p className="font-medium text-foreground">{property.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {property.location?.address}, {property.location?.city}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2">
-                      <UserCheck className="h-4 w-4 text-primary" />
-                      <div className="text-right">
-                        <p className="text-sm font-medium text-foreground">
-                          {isSelfManaged ? "Self-managed" : property.manager?.name || "Self-managed"}
-                        </p>
-                        {!isSelfManaged && (
-                          <p className="text-xs text-muted-foreground">
-                            {property.manager?.email}
-                          </p>
-                        )}
-                        {property.agentCommission && !isSelfManaged && (
-                          <p className="text-xs text-muted-foreground">
-                            {property.agentCommission}% commission
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    {!isSelfManaged && (
-                      <div className="flex gap-1 ml-2">
-                        <button
-                          onClick={() => handleReassign(property.id)}
-                          className="p-1.5 rounded-lg text-muted-foreground hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors"
-                          title="Reassign agent"
-                        >
-                          <ArrowLeftRight className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => handleRemoveAgent(property.id)}
-                          disabled={isRemoving}
-                          className="p-1.5 rounded-lg text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors disabled:opacity-50"
-                          title="Remove agent (self-manage)"
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
+          properties.map((p: any) => (
+            <div
+              key={p.id}
+              className="bg-card rounded-2xl border border-border/50 shadow-sm p-5 flex items-center justify-between gap-4"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Building className="w-5 h-5 text-muted-foreground shrink-0" />
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground truncate">{p.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {p.location?.address || p.location?.city || ""}
+                  </p>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-primary-50 text-primary-700 dark:bg-primary-950/40 dark:text-primary-300 shrink-0">
+                <ShieldCheck className="w-3.5 h-3.5" /> Managed by Havyn
+              </span>
+            </div>
+          ))
         )}
       </div>
     </div>
   );
 };
 
-export default AgentsPage;
+export default LandlordManagementPage;
