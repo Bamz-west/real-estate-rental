@@ -26,9 +26,12 @@ export interface ResolvedPayoutConfig {
   source: "config" | "default";
 }
 
+// The separate platform commission on rent has been scrapped — Havyn now earns
+// on the agency + legal + verification fees (acting as agent), not a cut of
+// rent. Landlords receive 100% of rent by default.
 const DEFAULTS = {
-  havynRentSharePct: 5.0,
-  landlordRentSharePct: 95.0,
+  havynRentSharePct: 0.0,
+  landlordRentSharePct: 100.0,
   managerRentSharePct: 0.0,
   latePenaltyHavynPct: 40.0,
   latePenaltyLandlordPct: 60.0,
@@ -96,12 +99,9 @@ export async function upsertPayoutConfig(input: UpsertPayoutConfigInput) {
   if (havyn < 0 || landlord < 0 || manager < 0) {
     throw new Error("Split percentages must be non-negative");
   }
-  if (havyn !== 5) {
-    // Locked rule from FINANCIAL_AND_ADMIN_BUILD_PLAN.md §1: Havyn always
-    // takes 5% off the top. Do not allow overrides — admins can change
-    // landlord/manager allocation, not Havyn's cut.
-    throw new Error("havynRentSharePct must be 5.0 — Havyn's commission is locked.");
-  }
+  // The platform rent commission has been scrapped (Havyn earns via agency/legal
+  // /verification fees as agent). havyn defaults to 0; admins may still configure
+  // a rent share per property if a commercial arrangement requires it.
 
   const lateHavyn = input.latePenaltyHavynPct ?? DEFAULTS.latePenaltyHavynPct;
   const lateLandlord = input.latePenaltyLandlordPct ?? DEFAULTS.latePenaltyLandlordPct;

@@ -46,3 +46,6 @@ export const requireSupportAdmin = () =>
   requireAdminRole(["SuperAdmin", "Admin", "SupportAdmin", "SupportAgent"]);
 export const requireOpsAdmin = () =>
   requireAdminRole(["SuperAdmin", "Admin", "ContentModerator"]);
+// Havyn Ops Console — property operations only (no finance/governance).
+export const requirePropertyOps = () =>
+  requireAdminRole(["SuperAdmin", "Admin", "PropertyOps"]);

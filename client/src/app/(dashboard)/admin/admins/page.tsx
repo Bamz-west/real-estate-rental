@@ -15,7 +15,15 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { UserPlus, ShieldCheck, ShieldOff, RefreshCw, Trash2, CheckCircle2 } from "lucide-react";
 
-const ROLES = ["SuperAdmin", "Admin", "FinanceAdmin", "SupportAdmin"] as const;
+const ROLES = ["SuperAdmin", "Admin", "FinanceAdmin", "SupportAdmin", "PropertyOps"] as const;
+
+const ROLE_LABELS: Record<(typeof ROLES)[number], string> = {
+  SuperAdmin: "Super Admin",
+  Admin: "Admin",
+  FinanceAdmin: "Finance Admin",
+  SupportAdmin: "Support Admin",
+  PropertyOps: "Property Ops",
+};
 
 const statusBadge = (status: string) => {
   const map: Record<string, string> = {
@@ -86,7 +94,7 @@ const AdminAdminsPage = () => {
               className="w-full px-3 py-2 text-sm rounded-lg border border-border/50 bg-background"
             >
               {ROLES.map((r) => (
-                <option key={r} value={r}>{r}</option>
+                <option key={r} value={r}>{ROLE_LABELS[r]}</option>
               ))}
             </select>
             <Button onClick={onInvite} disabled={creating || !email.trim()} className="bg-primary-700 text-white rounded-lg">
@@ -131,7 +139,7 @@ const AdminAdminsPage = () => {
                         className="text-xs px-2 py-1 rounded-lg border border-border/50 bg-background"
                       >
                         {ROLES.map((r) => (
-                          <option key={r} value={r}>{r}</option>
+                          <option key={r} value={r}>{ROLE_LABELS[r]}</option>
                         ))}
                       </select>
                     </td>

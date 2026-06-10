@@ -9,9 +9,14 @@ import {
 import { sendPaymentReceipt, sendPaymentReceivedManagerNotification } from "../lib/email";
 import { calculateRentScore } from "../lib/rentScore";
 import { handleAppFeeSuccess, handleMoveInPaymentSuccess } from "../lib/paymentHandlers";
+import { handleBookingPaymentSuccess } from "../lib/bookingPayments";
 import { tripleNotify } from "../lib/notifications";
-import { generateReceiptPdf } from "../lib/receiptPdfGenerator";
+import { generateReceiptPdf, generateGenericReceiptPdf } from "../lib/receiptPdfGenerator";
 import { createPayoutsForRentPayment } from "../lib/payoutService";
+import {
+  getTenantFinancialActivity,
+  getOwnerFinancialActivity,
+} from "../lib/financialActivity";
 
 // Generate a unique reference for each transaction
 function generateReference(): string {
@@ -407,6 +412,18 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
           );
         }
       }
+
+      // 4. Check shortlet Booking references
+      if (!payment) {
+        const booking = await prisma.booking.findUnique({
+          where: { paymentReference: reference },
+        });
+        if (booking && !booking.paidAt) {
+          await handleBookingPaymentSuccess(booking.id, reference).catch((err) =>
+            console.error("Webhook booking handler error:", err.message)
+          );
+        }
+      }
     }
 
     // Handle transfer events (payout status updates)
@@ -731,5 +748,120 @@ export const downloadPaymentReceipt = async (req: Request, res: Response): Promi
     res.send(pdfBuffer);
   } catch (error: any) {
     res.status(500).json({ message: `Error generating receipt PDF: ${error.message}` });
+  }
+};
+
+/**
+ * Unified money timeline for the calling user.
+ * GET /payments/activity
+ * Tenant sees their fees/rent/refunds; manager/landlord/admin see collections + payouts.
+ */
+export const getFinancialActivity = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const cognitoId = req.user!.id;
+    const role = req.user!.role;
+    const entries =
+      role === "tenant"
+        ? await getTenantFinancialActivity(cognitoId)
+        : await getOwnerFinancialActivity(
+            cognitoId,
+            role as "manager" | "landlord" | "admin"
+          );
+    res.json(entries);
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching financial activity: ${error.message}` });
+  }
+};
+
+/**
+ * Receipt for an application fee or a move-in invoice (events that aren't a
+ * Payment row). GET /payments/receipt/:type/:refId  (type: application-fee | move-in)
+ */
+export const downloadFinancialReceipt = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { type, refId } = req.params;
+    const cognitoId = req.user!.id;
+    const role = req.user!.role;
+    const id = Number(refId);
+
+    const canAccessProperty = (p: { managerCognitoId: string; landlordCognitoId: string | null }) =>
+      role === "admin" || p.managerCognitoId === cognitoId || p.landlordCognitoId === cognitoId;
+
+    if (type === "application-fee") {
+      const app = await prisma.application.findUnique({
+        where: { id },
+        include: { property: { include: { location: true } }, tenant: true },
+      });
+      if (!app || !app.applicationFeePaid) {
+        res.status(404).json({ message: "Paid application fee not found" });
+        return;
+      }
+      if (role === "tenant" ? app.tenantCognitoId !== cognitoId : !canAccessProperty(app.property)) {
+        res.status(403).json({ message: "Access denied" });
+        return;
+      }
+      const pdf = await generateGenericReceiptPdf({
+        receiptTitle: "APPLICATION FEE RECEIPT",
+        reference: app.applicationFeeRef || `APPFEE-${app.id}`,
+        date: new Date(),
+        status: "Paid",
+        payerName: app.tenant.name,
+        payerEmail: app.tenant.email,
+        propertyName: app.property.name,
+        propertyAddress: `${app.property.location.address}, ${app.property.location.city}`,
+        lineItems: [{ label: "Application Fee", amount: app.property.applicationFee }],
+        total: app.property.applicationFee,
+      });
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="application-fee-${app.id}.pdf"`);
+      res.send(pdf);
+      return;
+    }
+
+    if (type === "move-in") {
+      const inv = await prisma.moveInInvoice.findUnique({
+        where: { id },
+        include: {
+          application: { include: { tenant: true, property: { include: { location: true } } } },
+          lease: { include: { tenant: true, property: { include: { location: true } } } },
+        },
+      });
+      const property = inv?.application?.property ?? inv?.lease?.property;
+      const invTenant = inv?.application?.tenant ?? inv?.lease?.tenant;
+      if (!inv || inv.status !== "Paid" || !property || !invTenant) {
+        res.status(404).json({ message: "Paid move-in invoice not found" });
+        return;
+      }
+      if (role === "tenant" ? inv.tenantCognitoId !== cognitoId : !canAccessProperty(property)) {
+        res.status(403).json({ message: "Access denied" });
+        return;
+      }
+      const pdf = await generateGenericReceiptPdf({
+        receiptTitle: "MOVE-IN PAYMENT RECEIPT",
+        reference: inv.paystackReference || `MOVEIN-${inv.id}`,
+        date: inv.paidAt || inv.createdAt,
+        status: "Paid",
+        payerName: invTenant.name,
+        payerEmail: invTenant.email,
+        propertyName: property.name,
+        propertyAddress: `${property.location.address}, ${property.location.city}`,
+        lineItems: [
+          { label: "First Period Rent", amount: inv.rentAmount },
+          { label: "Agency Fee", amount: inv.agencyFee || 0 },
+          { label: "Legal Fee", amount: inv.legalFee || 0 },
+          { label: "Service Charge", amount: inv.serviceFee || 0 },
+          { label: "Security Deposit", amount: inv.securityDeposit || 0 },
+        ],
+        total: inv.totalAmount,
+      });
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="move-in-${inv.id}.pdf"`);
+      res.send(pdf);
+      return;
+    }
+
+    res.status(400).json({ message: "Unknown receipt type" });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error generating receipt: ${error.message}` });
   }
 };

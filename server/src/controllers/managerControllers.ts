@@ -5,6 +5,7 @@ import { Upload } from "@aws-sdk/lib-storage";
 import { prisma } from "../lib/prisma";
 import { getManagerVerificationTier } from "../lib/profileCompleteness";
 import { compressProfileImage } from "../lib/imageCompression";
+import { SUBSCRIPTION_TIERS } from "../lib/subscriptionTiers";
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
@@ -68,10 +69,26 @@ export const createManager = async (req: Request, res: Response): Promise<void> 
     }
 };
 
+// Agency branding (logo + accent colour) is an Agency+ tier perk.
+async function managerHasAgencyBranding(cognitoId: string): Promise<boolean> {
+    const sub = await prisma.subscription.findFirst({
+        where: { managerCognitoId: cognitoId, status: "Active" },
+        select: { plan: true },
+    });
+    return !!(sub && SUBSCRIPTION_TIERS[sub.plan]?.hasAgencyBranding);
+}
+
 export const updateManager = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { name, email, phoneNumber, agencyName, agencyLicense, profileImageUrl } = req.body;
+        const { name, email, phoneNumber, agencyName, agencyLicense, profileImageUrl, agencyBrandColor } = req.body;
         const { cognitoId } = req.params;
+
+        // The brand colour is part of the Agency+ branding perk — only persist it
+        // for managers whose tier includes branding.
+        const brandingData: { agencyBrandColor?: string } = {};
+        if (agencyBrandColor !== undefined && (await managerHasAgencyBranding(cognitoId))) {
+            brandingData.agencyBrandColor = agencyBrandColor;
+        }
 
         // Update Manager
         const updatedManager = await prisma.manager.update({
@@ -83,12 +100,54 @@ export const updateManager = async (req: Request, res: Response): Promise<void> 
                 agencyName,
                 agencyLicense,
                 profileImageUrl,
+                ...brandingData,
             }
         });
 
         res.json(updatedManager);
     } catch (error: any) {
         res.status(500).json({ message: `Error updating manager: ${error.message}` });
+    }
+};
+
+export const uploadAgencyLogo = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { cognitoId } = req.params;
+        const file = req.file;
+
+        if (!file) {
+            res.status(400).json({ message: "No image file provided" });
+            return;
+        }
+
+        // Tier-gate: agency branding requires Agency or higher.
+        if (!(await managerHasAgencyBranding(cognitoId))) {
+            res.status(403).json({
+                message: "Agency branding requires an Agency or Enterprise subscription",
+                code: "BRANDING_UPGRADE_REQUIRED",
+            });
+            return;
+        }
+
+        const compressed = await compressProfileImage(file.buffer);
+        const uploadParams = {
+            Bucket: process.env.S3_BUCKET_NAME!,
+            Key: `branding/managers/${cognitoId}-${Date.now()}.${compressed.ext}`,
+            Body: compressed.data,
+            ContentType: compressed.contentType,
+        };
+
+        const uploadResult = await new Upload({ client: s3Client, params: uploadParams }).done();
+        const agencyLogoUrl = uploadResult.Location;
+
+        const updatedManager = await prisma.manager.update({
+            where: { cognitoId },
+            data: { agencyLogoUrl },
+        });
+
+        res.json(updatedManager);
+    } catch (error: any) {
+        res.status(500).json({ message: `Error uploading agency logo: ${error.message}` });
     }
 };
 
@@ -296,5 +355,136 @@ export const searchManagers = async (req: Request, res: Response): Promise<void>
         res.json(managers);
     } catch (error: any) {
         res.status(500).json({ message: `Error searching managers: ${error.message}` });
+    }
+}
+
+// ─── Manager analytics dashboard ───────────────────────────────
+// Tier-gated (Pro+). Mirrors the landlord analytics shape but is scoped to the
+// agent's managed portfolio: their earnings are agency/legal/service payouts,
+// and we surface the managed rent-roll (GMV) rather than rent-as-income.
+export const getManagerAnalytics = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const managerCognitoId = req.user!.id;
+
+        // Tier-gate: analytics requires Pro or higher
+        const managerSub = await prisma.subscription.findFirst({
+            where: { managerCognitoId, status: "Active" },
+            select: { plan: true },
+        });
+        const plan = managerSub?.plan || "Free";
+        const tierConfig = SUBSCRIPTION_TIERS[plan];
+        if (!tierConfig.hasAnalytics) {
+            res.status(403).json({
+                message: "Analytics requires a Pro, Agency or Enterprise subscription",
+                code: "ANALYTICS_UPGRADE_REQUIRED",
+            });
+            return;
+        }
+
+        // Managed properties
+        const properties = await prisma.property.findMany({
+            where: { managerCognitoId, status: { notIn: ["Removed"] } },
+            select: { id: true, name: true, totalUnits: true, pricePerMonth: true, status: true },
+        });
+        const propertyIds = properties.map((p) => p.id);
+
+        // Active leases → occupancy + managed rent roll
+        const activeLeases = await prisma.lease.findMany({
+            where: {
+                propertyId: { in: propertyIds },
+                leaseStatus: { in: ["Active", "Signed", "TenantSigned"] },
+                endDate: { gte: new Date() },
+            },
+            select: { propertyId: true, rent: true, unitsLeased: true },
+        });
+
+        const occupancyByProperty = properties.map((p) => {
+            const leases = activeLeases.filter((l) => l.propertyId === p.id);
+            const occupiedUnits = leases.reduce((sum, l) => sum + l.unitsLeased, 0);
+            return {
+                propertyId: p.id,
+                propertyName: p.name,
+                totalUnits: p.totalUnits,
+                occupiedUnits: Math.min(occupiedUnits, p.totalUnits),
+                occupancyRate: p.totalUnits > 0 ? Math.round((Math.min(occupiedUnits, p.totalUnits) / p.totalUnits) * 100) : 0,
+                monthlyRent: p.pricePerMonth,
+            };
+        });
+
+        const totalUnits = properties.reduce((sum, p) => sum + p.totalUnits, 0);
+        const totalOccupied = occupancyByProperty.reduce((sum, o) => sum + o.occupiedUnits, 0);
+        const overallOccupancyRate = totalUnits > 0 ? Math.round((totalOccupied / totalUnits) * 100) : 0;
+        const managedRentRoll = activeLeases.reduce((sum, l) => sum + l.rent, 0);
+
+        // Earnings — agent payouts over the last 6 months
+        const sixMonthsAgo = new Date();
+        sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+
+        const payouts = await prisma.payout.findMany({
+            where: { recipientCognitoId: managerCognitoId, createdAt: { gte: sixMonthsAgo } },
+            select: { amount: true, status: true, createdAt: true, feeType: true },
+        });
+
+        const monthlyEarnings: Record<string, number> = {};
+        for (let i = 5; i >= 0; i--) {
+            const d = new Date();
+            d.setMonth(d.getMonth() - i);
+            monthlyEarnings[`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`] = 0;
+        }
+        for (const p of payouts) {
+            if (p.status === "Completed" || p.status === "Sent") {
+                const key = `${p.createdAt.getFullYear()}-${String(p.createdAt.getMonth() + 1).padStart(2, "0")}`;
+                if (monthlyEarnings[key] !== undefined) monthlyEarnings[key] += p.amount;
+            }
+        }
+        const earningsChart = Object.entries(monthlyEarnings).map(([month, amount]) => ({
+            month,
+            amount: Math.round(amount),
+        }));
+
+        const totalEarnings = payouts
+            .filter((p) => p.status === "Completed" || p.status === "Sent")
+            .reduce((sum, p) => sum + p.amount, 0);
+        const pendingEarnings = payouts
+            .filter((p) => p.status === "Pending")
+            .reduce((sum, p) => sum + p.amount, 0);
+
+        // Property views (last 30 days)
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        const viewCounts = await prisma.propertyView.groupBy({
+            by: ["propertyId"],
+            where: { propertyId: { in: propertyIds }, createdAt: { gte: thirtyDaysAgo } },
+            _count: { id: true },
+        });
+        const viewsByProperty = viewCounts.reduce<Record<number, number>>((acc, v) => {
+            acc[v.propertyId] = v._count.id;
+            return acc;
+        }, {});
+        const totalViews = Object.values(viewsByProperty).reduce((sum, v) => sum + v, 0);
+
+        const propertyPerformance = occupancyByProperty.map((o) => ({
+            ...o,
+            views30d: viewsByProperty[o.propertyId] || 0,
+        }));
+
+        res.json({
+            summary: {
+                totalProperties: properties.length,
+                liveProperties: properties.filter((p) => p.status === "Live").length,
+                totalUnits,
+                totalOccupied,
+                overallOccupancyRate,
+                activeLeaseCount: activeLeases.length,
+                managedRentRoll: Math.round(managedRentRoll),
+                totalEarnings: Math.round(totalEarnings),
+                pendingEarnings: Math.round(pendingEarnings),
+                totalViews30d: totalViews,
+            },
+            earningsChart,
+            propertyPerformance,
+        });
+    } catch (error: any) {
+        res.status(500).json({ message: `Error fetching analytics: ${error.message}` });
     }
 }

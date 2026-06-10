@@ -59,7 +59,7 @@ const NotificationBell = ({ isTransparent }: { isTransparent?: boolean }) => {
   });
   const { data: listData } = useGetNotificationsQuery(
     { page: 1 },
-    { skip: !authUser }
+    { skip: !authUser, pollingInterval: POLL_MS }
   );
   const [markRead] = useMarkNotificationReadMutation();
 

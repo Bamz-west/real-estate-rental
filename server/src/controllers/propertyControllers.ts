@@ -10,6 +10,9 @@ import { compressPropertyImage } from "../lib/imageCompression";
 import { cached, invalidateCache } from "../lib/cache";
 import { SUBSCRIPTION_TIERS } from "../lib/subscriptionTiers";
 import { LANDLORD_SUBSCRIPTION_TIERS } from "../lib/landlordSubscriptionTiers";
+import { clauseCatalog, defaultClauses } from "../lib/leaseClauses";
+import { VERIFICATION_FEE_NAIRA, legalFeeForProperty, clampAgencyPct, agencyFeeFromPct, AGENCY_FEE_CAP_PCT } from "../lib/fees";
+import { HAVYN_AGENT_COGNITO_ID, isHavynAgent } from "../lib/havynAgent";
 import { analyzeListingFraud } from "../lib/fraudDetection";
 
 const s3Client = new S3Client({
@@ -341,6 +344,8 @@ export const getProperty = async (req: Request, res: Response): Promise<void> =>
                             isVerified: true,
                             agencyName: true,
                             agencyLicense: true,
+                            agencyLogoUrl: true,
+                            agencyBrandColor: true,
                         }
                     }
                 }
@@ -396,10 +401,34 @@ export const getProperty = async (req: Request, res: Response): Promise<void> =>
                 }
             }
 
+            // Agent (manager) verified badge AND agency branding both depend on the
+            // agent's subscription tier — resolve the active plan once.
+            // Havyn is always verified but is not an independent agency (no branding).
+            let managerVerifiedBadge = isHavynAgent(property.managerCognitoId);
+            let agencyBranding: { name: string | null; logoUrl: string | null; brandColor: string | null } | null = null;
+            if (!isHavynAgent(property.managerCognitoId) && property.manager) {
+                const mgrSub = await prisma.subscription.findFirst({
+                    where: { managerCognitoId: property.managerCognitoId, status: "Active" },
+                    select: { plan: true },
+                });
+                const tier = mgrSub ? SUBSCRIPTION_TIERS[mgrSub.plan] : null;
+                if (property.manager.isVerified && tier?.hasVerifiedBadge) managerVerifiedBadge = true;
+                if (tier?.hasAgencyBranding && property.manager.agencyName) {
+                    agencyBranding = {
+                        name: property.manager.agencyName,
+                        logoUrl: property.manager.agencyLogoUrl,
+                        brandColor: property.manager.agencyBrandColor,
+                    };
+                }
+            }
+
             return {
                 ...property,
                 availableUnits,
                 landlordBadge,
+                manager: property.manager
+                    ? { ...property.manager, hasVerifiedBadge: managerVerifiedBadge, agencyBranding }
+                    : property.manager,
                 location: {
                     ...property.location,
                     coordinates: { longitude, latitude }
@@ -423,71 +452,22 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
         const userRole = req.user!.role;
         const userCognitoId = req.user!.id;
 
-        // Determine who manages this property
-        // If landlord creates: they are the manager unless they specify one, and they are the owner
+        // Determine who manages this property.
+        // Landlord listings: Havyn is ALWAYS the managing agent (landlords no
+        // longer self-manage or pick an independent agent). Agent listings:
+        // the agent manages their own listing.
         let managerCognitoId = bodyManagerId || userCognitoId;
         let landlordCognitoId: string | null = null;
 
         if (userRole === "landlord") {
             landlordCognitoId = userCognitoId;
-            // Landlord acts as their own manager — we need a Manager record to exist
-            // If no manager record for this landlord, we skip the subscription check
-            const managerExists = await prisma.manager.findUnique({
-                where: { cognitoId: managerCognitoId },
-            });
-            if (!managerExists) {
-                // Auto-create a shadow manager record for the landlord
-                const landlord = (req as any).landlordProfile || await prisma.landlord.findUnique({ where: { cognitoId: userCognitoId } });
-                await prisma.manager.create({
-                    data: {
-                        cognitoId: userCognitoId,
-                        name: landlord!.name,
-                        email: landlord!.email,
-                        phoneNumber: landlord!.phoneNumber,
-                    },
-                });
-            }
+            managerCognitoId = HAVYN_AGENT_COGNITO_ID; // ignore any client-supplied manager
         }
 
-        // ── Listing limit check + self-manage gate ──
-        if (userRole === "landlord") {
-            const landlordSub = await prisma.landlordSubscription.findFirst({
-                where: { landlordCognitoId: userCognitoId, status: "Active" },
-                orderBy: { startDate: "desc" },
-            });
-
-            const landlordPlan = landlordSub?.plan || "Basic";
-            const landlordTier = LANDLORD_SUBSCRIPTION_TIERS[landlordPlan];
-
-            // Self-manage gate: Basic landlords must assign an agent
-            const isSelfManaging = !bodyManagerId || bodyManagerId === userCognitoId;
-            if (!landlordTier.canSelfManage && isSelfManaging) {
-                res.status(403).json({
-                    message: "Your Basic plan requires you to assign a property agent. Please select an agent or upgrade to Professional.",
-                    code: "AGENT_REQUIRED",
-                    currentPlan: landlordPlan,
-                });
-                return;
-            }
-
-            const currentListingCount = await prisma.property.count({
-                where: {
-                    landlordCognitoId: userCognitoId,
-                    status: { notIn: ["Removed"] },
-                },
-            });
-
-            if (currentListingCount >= landlordTier.listingLimit) {
-                res.status(403).json({
-                    message: `Your ${landlordPlan} plan allows a maximum of ${landlordTier.listingLimit} listings. Please upgrade your subscription.`,
-                    code: "LISTING_LIMIT_REACHED",
-                    currentCount: currentListingCount,
-                    limit: landlordTier.listingLimit,
-                    currentPlan: landlordPlan,
-                });
-                return;
-            }
-        } else {
+        // ── Listing limit check ──
+        // Landlords list freely — Havyn manages and earns on every listing, so
+        // there's no limit. Independent agents are still limited by their plan.
+        if (userRole !== "landlord") {
             const activeSubscription = await prisma.subscription.findFirst({
                 where: { managerCognitoId, status: "Active" },
                 orderBy: { startDate: "desc" },
@@ -603,19 +583,33 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
 
         const pricePerMonth = toFloat(propertyData.pricePerMonth);
         const securityDeposit = toFloat(propertyData.securityDeposit);
-        const applicationFee = toFloat(propertyData.applicationFee);
+        const pricePerAnnum = toFloat(propertyData.pricePerAnnum);
         const beds = toInt(propertyData.beds);
         const baths = toFloat(propertyData.baths);
         const squareFeet = toInt(propertyData.squareFeet);
         if (
             pricePerMonth == null || pricePerMonth <= 0 ||
             securityDeposit == null || securityDeposit < 0 ||
-            applicationFee == null || applicationFee < 0 ||
             beds == null || baths == null || squareFeet == null
         ) {
             res.status(400).json({ message: "Missing or invalid required pricing/size fields" });
             return;
         }
+
+        // Platform-controlled, uniform fees — not agent-set (see lib/fees.ts).
+        const applicationFee = VERIFICATION_FEE_NAIRA;
+        const legalFee = legalFeeForProperty({ pricePerMonth, pricePerAnnum });
+        // Agency fee is a PERCENTAGE of annual rent. Landlord (Havyn-managed)
+        // listings are pinned to the full cap; independent agents set their own
+        // rate, clamped to the 10% cap. The naira figure is derived for display.
+        const agencyFeePct =
+            userRole === "landlord"
+                ? AGENCY_FEE_CAP_PCT
+                : clampAgencyPct(toFloat(propertyData.agencyFeePct));
+        const agencyFee =
+            userRole === "landlord"
+                ? null // Havyn-managed: computed live at invoice time (havynAgencyFee)
+                : agencyFeeFromPct({ pricePerMonth, pricePerAnnum }, agencyFeePct);
 
         const newProperty = await prisma.property.create({
             data: {
@@ -639,12 +633,13 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
                 isFurnished: toBool(propertyData.isFurnished),
                 isServiced: toBool(propertyData.isServiced),
                 pricePerMonth,
-                pricePerAnnum: toFloat(propertyData.pricePerAnnum),
+                pricePerAnnum,
                 securityDeposit,
                 applicationFee,
                 serviceFee: toFloat(propertyData.serviceFee),
-                agencyFee: toFloat(propertyData.agencyFee),
-                legalFee: toFloat(propertyData.legalFee),
+                agencyFee,
+                agencyFeePct,
+                legalFee,
                 beds,
                 baths,
                 squareFeet,
@@ -739,7 +734,8 @@ export const updateProperty = async (req: Request, res: Response): Promise<void>
         if (propertyData.description !== undefined) updateData.description = propertyData.description;
         if (propertyData.pricePerMonth !== undefined) updateData.pricePerMonth = parseFloat(propertyData.pricePerMonth);
         if (propertyData.securityDeposit !== undefined) updateData.securityDeposit = parseFloat(propertyData.securityDeposit);
-        if (propertyData.applicationFee !== undefined) updateData.applicationFee = parseFloat(propertyData.applicationFee);
+        // Verification fee is platform-fixed, not agent-set.
+        updateData.applicationFee = VERIFICATION_FEE_NAIRA;
         if (propertyData.beds !== undefined) updateData.beds = parseInt(propertyData.beds);
         if (propertyData.baths !== undefined) updateData.baths = parseFloat(propertyData.baths);
         if (propertyData.squareFeet !== undefined) updateData.squareFeet = parseInt(propertyData.squareFeet);
@@ -757,8 +753,32 @@ export const updateProperty = async (req: Request, res: Response): Promise<void>
         if (propertyData.isServiced !== undefined) updateData.isServiced = propertyData.isServiced === "true" || propertyData.isServiced === true;
         if (propertyData.pricePerAnnum !== undefined) updateData.pricePerAnnum = propertyData.pricePerAnnum ? parseFloat(propertyData.pricePerAnnum) : null;
         if (propertyData.serviceFee !== undefined) updateData.serviceFee = propertyData.serviceFee ? parseFloat(propertyData.serviceFee) : null;
-        if (propertyData.agencyFee !== undefined) updateData.agencyFee = propertyData.agencyFee ? parseFloat(propertyData.agencyFee) : null;
-        if (propertyData.legalFee !== undefined) updateData.legalFee = propertyData.legalFee ? parseFloat(propertyData.legalFee) : null;
+        // Legal fee = 10% of annual rent (recomputed); agency fee = a percentage
+        // of annual rent. Landlord (Havyn-managed) listings are pinned to the full
+        // cap; independent agents may set their own rate (clamped to 10%). The
+        // naira figure is re-derived from the effective price + percentage.
+        {
+            const effMonthly = updateData.pricePerMonth ?? existingProperty.pricePerMonth;
+            const effAnnum =
+                updateData.pricePerAnnum !== undefined ? updateData.pricePerAnnum : existingProperty.pricePerAnnum;
+            const effPrice = { pricePerMonth: effMonthly, pricePerAnnum: effAnnum };
+            updateData.legalFee = legalFeeForProperty(effPrice);
+
+            if (isHavynAgent(existingProperty.managerCognitoId)) {
+                // Havyn-managed: pin to the full cap; naira computed live at invoice.
+                updateData.agencyFeePct = AGENCY_FEE_CAP_PCT;
+                updateData.agencyFee = null;
+            } else {
+                // Independent agent: take the new percentage if supplied, else keep
+                // the existing one, and re-derive the naira amount off the new price.
+                const effPct =
+                    propertyData.agencyFeePct !== undefined
+                        ? clampAgencyPct(parseFloat(propertyData.agencyFeePct))
+                        : existingProperty.agencyFeePct ?? null;
+                updateData.agencyFeePct = effPct;
+                updateData.agencyFee = agencyFeeFromPct(effPrice, effPct);
+            }
+        }
         if (propertyData.videoTourUrl !== undefined) updateData.videoTourUrl = propertyData.videoTourUrl || null;
         if (propertyData.listingMode !== undefined) updateData.listingMode = propertyData.listingMode;
         if (propertyData.nightlyPrice !== undefined) updateData.nightlyPrice = propertyData.nightlyPrice ? parseFloat(propertyData.nightlyPrice) : null;
@@ -1144,3 +1164,93 @@ export const getCityStats = async (_req: Request, res: Response): Promise<void> 
         res.status(500).json({ message: `Error fetching city stats: ${error.message}` });
     }
 }
+
+// ─── LEASE-AGREEMENT CLAUSE CUSTOMIZATION ───────────────────────────────────
+// Managers/landlords tailor the tenancy agreement per property: add their own
+// clauses and remove non-core defaults. Core clauses can never be removed.
+
+const propertyClauseAccess = async (
+  id: number,
+  callerId?: string,
+  callerRole?: string
+): Promise<{ ok: boolean; property?: any; status?: number; message?: string }> => {
+  const property = await prisma.property.findUnique({ where: { id } });
+  if (!property) return { ok: false, status: 404, message: "Property not found" };
+  const isManager = property.managerCognitoId === callerId;
+  const isLandlord = property.landlordCognitoId === callerId;
+  if (callerRole !== "admin" && !isManager && !isLandlord) {
+    return { ok: false, status: 403, message: "You can only edit your own properties" };
+  }
+  return { ok: true, property };
+};
+
+export const getLeaseClauses = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = Number(req.params.id);
+    const access = await propertyClauseAccess(id, req.user?.id, req.user?.role);
+    if (!access.ok) {
+      res.status(access.status!).json({ message: access.message });
+      return;
+    }
+    res.json(clauseCatalog(access.property));
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching lease clauses: ${error.message}` });
+  }
+};
+
+export const updateLeaseClauses = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = Number(req.params.id);
+    const access = await propertyClauseAccess(id, req.user?.id, req.user?.role);
+    if (!access.ok) {
+      res.status(access.status!).json({ message: access.message });
+      return;
+    }
+
+    const { customLeaseClauses, excludedClauseKeys } = req.body as {
+      customLeaseClauses?: Array<{ category: string; text: string }>;
+      excludedClauseKeys?: string[];
+    };
+
+    // Validate custom clauses.
+    const cleanCustom = Array.isArray(customLeaseClauses)
+      ? customLeaseClauses
+          .filter(
+            (c) =>
+              c &&
+              typeof c.text === "string" &&
+              c.text.trim().length > 0 &&
+              ["tenant", "landlord", "general"].includes(c.category)
+          )
+          .map((c) => ({ category: c.category, text: c.text.trim().slice(0, 2000) }))
+      : [];
+
+    // Reject attempts to exclude core clauses.
+    const defaults = defaultClauses(access.property);
+    const coreKeys = new Set(defaults.filter((c) => c.isCore).map((c) => c.key));
+    const validKeys = new Set(defaults.map((c) => c.key));
+    const cleanExcluded = Array.isArray(excludedClauseKeys)
+      ? excludedClauseKeys.filter((k) => validKeys.has(k) && !coreKeys.has(k))
+      : [];
+
+    const requestedCore = (excludedClauseKeys ?? []).filter((k) => coreKeys.has(k));
+    if (requestedCore.length > 0) {
+      res.status(400).json({
+        message: `These clauses are mandatory and cannot be removed: ${requestedCore.join(", ")}`,
+      });
+      return;
+    }
+
+    await prisma.property.update({
+      where: { id },
+      data: {
+        customLeaseClauses: cleanCustom,
+        excludedClauseKeys: cleanExcluded,
+      },
+    });
+
+    res.json(clauseCatalog({ ...access.property, customLeaseClauses: cleanCustom, excludedClauseKeys: cleanExcluded }));
+  } catch (error: any) {
+    res.status(500).json({ message: `Error updating lease clauses: ${error.message}` });
+  }
+};

@@ -3,6 +3,7 @@ import { prisma } from "../lib/prisma";
 import { tripleNotify } from "../lib/notifications";
 import { sendTicketCreatedConfirmation, sendTicketNewReply, sendTicketResolved } from "../lib/email";
 import { LANDLORD_SUBSCRIPTION_TIERS } from "../lib/landlordSubscriptionTiers";
+import { SUBSCRIPTION_TIERS } from "../lib/subscriptionTiers";
 
 // SLA hours by priority
 const SLA_HOURS: Record<string, number> = {
@@ -57,20 +58,30 @@ export const createTicket = async (req: Request, res: Response): Promise<void> =
     const assignedAdminId = await autoAssignAdmin();
     let ticketPriority = priority || "Medium";
 
-    // Priority validation and boost for landlords based on subscription tier
+    // Priority validation and boost based on subscription tier.
+    // Resolve whether the creator's plan includes priority support — landlords
+    // use LandlordSubscription, managers/agents use Subscription.
+    let hasPrioritySupport = false;
     if (role === "landlord") {
       const landlordSub = await prisma.landlordSubscription.findFirst({
         where: { landlordCognitoId: cognitoId, status: "Active" },
         select: { plan: true },
       });
-      const plan = landlordSub?.plan || "Basic";
-      const tierConfig = LANDLORD_SUBSCRIPTION_TIERS[plan];
+      hasPrioritySupport = LANDLORD_SUBSCRIPTION_TIERS[landlordSub?.plan || "Basic"].hasPrioritySupport;
+    } else if (role === "manager") {
+      const managerSub = await prisma.subscription.findFirst({
+        where: { managerCognitoId: cognitoId, status: "Active" },
+        select: { plan: true },
+      });
+      hasPrioritySupport = SUBSCRIPTION_TIERS[managerSub?.plan || "Free"].hasPrioritySupport;
+    }
 
-      if (tierConfig.hasPrioritySupport) {
-        // Premium landlords: auto-boost Medium to High
+    if (role === "landlord" || role === "manager") {
+      if (hasPrioritySupport) {
+        // Premium creators: auto-boost Medium to High
         if (ticketPriority === "Medium") ticketPriority = "High";
       } else {
-        // Non-premium landlords: cap at Medium (cannot request High/Urgent)
+        // Non-premium creators: cap at Medium (cannot request High/Urgent)
         if (ticketPriority === "High" || ticketPriority === "Urgent") {
           ticketPriority = "Medium";
         }

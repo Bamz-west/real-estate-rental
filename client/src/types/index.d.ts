@@ -131,6 +131,7 @@ declare global {
       | "Admin"
       | "FinanceAdmin"
       | "SupportAdmin"
+      | "PropertyOps"
       | "ContentModerator"
       | "SupportAgent";
   }

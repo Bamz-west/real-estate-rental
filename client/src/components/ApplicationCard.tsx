@@ -259,6 +259,38 @@ const ApplicationCard = ({
                                         </div>
                                     </div>
                                 )}
+                                {userType === "manager" && application.tenantConcurrency && (
+                                    <div className="sm:col-span-2 rounded-xl border border-border/60 bg-muted/30 p-3">
+                                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                                            <span className="font-semibold text-foreground">Tenant commitments</span>
+                                            <span className="text-muted-foreground">
+                                                {application.tenantConcurrency.activeLeaseCount} active lease{application.tenantConcurrency.activeLeaseCount === 1 ? "" : "s"}
+                                            </span>
+                                            <span className="text-muted-foreground">
+                                                Existing rent: ₦{application.tenantConcurrency.existingMonthlyCommitment.toLocaleString()}/mo
+                                            </span>
+                                            {application.tenantConcurrency.rentBurdenPct != null && (
+                                                <span className="text-muted-foreground">
+                                                    Est. rent burden: {application.tenantConcurrency.rentBurdenPct}% of income
+                                                </span>
+                                            )}
+                                        </div>
+                                        {(application.tenantConcurrency.affordabilityFlag || application.tenantConcurrency.concurrencyFlag) && (
+                                            <div className="flex flex-wrap gap-2 mt-2">
+                                                {application.tenantConcurrency.concurrencyFlag && (
+                                                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                                                        High concurrency — review
+                                                    </span>
+                                                )}
+                                                {application.tenantConcurrency.affordabilityFlag && (
+                                                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                                                        Rent burden high — verify affordability
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         </div>
                     )}

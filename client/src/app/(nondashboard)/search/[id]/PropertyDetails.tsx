@@ -84,34 +84,68 @@ const PropertyDetails = ({ propertyId }: PropertyDetailsProps) => {
                     </TabsList>
 
                     <TabsContent value="required-fees" className="mt-4">
-                        <div className="bg-muted rounded-xl overflow-hidden max-w-md divide-y divide-border/50">
-                            <div className="flex justify-between items-center p-4">
-                                <span className="text-sm text-muted-foreground">Application Fee</span>
-                                <span className="text-sm font-semibold text-foreground">{formatNaira(property.applicationFee)}</span>
-                            </div>
-                            <div className="flex justify-between items-center p-4">
-                                <span className="text-sm text-muted-foreground">Security Deposit</span>
-                                <span className="text-sm font-semibold text-foreground">{formatNaira(property.securityDeposit)}</span>
-                            </div>
-                            {property.serviceFee != null && property.serviceFee > 0 && (
-                                <div className="flex justify-between items-center p-4">
-                                    <span className="text-sm text-muted-foreground">Service Charge</span>
-                                    <span className="text-sm font-semibold text-foreground">{formatNaira(property.serviceFee)}</span>
-                                </div>
-                            )}
-                            {property.agencyFee != null && property.agencyFee > 0 && (
-                                <div className="flex justify-between items-center p-4">
-                                    <span className="text-sm text-muted-foreground">Agency Fee</span>
-                                    <span className="text-sm font-semibold text-foreground">{formatNaira(property.agencyFee)}</span>
-                                </div>
-                            )}
-                            {property.legalFee != null && property.legalFee > 0 && (
-                                <div className="flex justify-between items-center p-4">
-                                    <span className="text-sm text-muted-foreground">Legal / Agreement Fee</span>
-                                    <span className="text-sm font-semibold text-foreground">{formatNaira(property.legalFee)}</span>
-                                </div>
-                            )}
-                        </div>
+                        {(() => {
+                            // Agency & legal fees are percentages of ANNUAL rent. Surface both
+                            // the percentage basis and the naira amount so tenants can scrutinise
+                            // exactly what they're paying. Landlord listings carry no stored naira
+                            // agency fee (computed at move-in), so derive it from the percentage.
+                            const annualRent = property.pricePerAnnum ?? property.pricePerMonth * 12;
+                            const agencyPct = (property as any).agencyFeePct as number | null | undefined;
+                            const agencyNaira =
+                                property.agencyFee ?? (agencyPct ? Math.round(annualRent * (agencyPct / 100)) : null);
+                            const legalNaira = property.legalFee ?? Math.round(annualRent * 0.1);
+
+                            return (
+                                <>
+                                    <div className="bg-muted rounded-xl overflow-hidden max-w-md divide-y divide-border/50">
+                                        <div className="flex justify-between items-center p-4">
+                                            <div>
+                                                <span className="text-sm text-foreground block">Verification Fee</span>
+                                                <span className="text-xs text-muted-foreground">One-time, non-refundable (identity checks)</span>
+                                            </div>
+                                            <span className="text-sm font-semibold text-foreground">{formatNaira(property.applicationFee)}</span>
+                                        </div>
+                                        <div className="flex justify-between items-center p-4">
+                                            <div>
+                                                <span className="text-sm text-foreground block">Security Deposit</span>
+                                                <span className="text-xs text-muted-foreground">Refundable at end of tenancy</span>
+                                            </div>
+                                            <span className="text-sm font-semibold text-foreground">{formatNaira(property.securityDeposit)}</span>
+                                        </div>
+                                        {agencyNaira != null && agencyNaira > 0 && (
+                                            <div className="flex justify-between items-center p-4">
+                                                <div>
+                                                    <span className="text-sm text-foreground block">Agency Fee</span>
+                                                    <span className="text-xs text-muted-foreground">{agencyPct ?? 10}% of annual rent</span>
+                                                </div>
+                                                <span className="text-sm font-semibold text-foreground">{formatNaira(agencyNaira)}</span>
+                                            </div>
+                                        )}
+                                        <div className="flex justify-between items-center p-4">
+                                            <div>
+                                                <span className="text-sm text-foreground block">Legal / Agreement Fee</span>
+                                                <span className="text-xs text-muted-foreground">10% of annual rent</span>
+                                            </div>
+                                            <span className="text-sm font-semibold text-foreground">{formatNaira(legalNaira)}</span>
+                                        </div>
+                                        {property.serviceFee != null && property.serviceFee > 0 && (
+                                            <div className="flex justify-between items-center p-4">
+                                                <div>
+                                                    <span className="text-sm text-foreground block">Service Charge</span>
+                                                    <span className="text-xs text-muted-foreground">Facility / estate service</span>
+                                                </div>
+                                                <span className="text-sm font-semibold text-foreground">{formatNaira(property.serviceFee)}</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <p className="text-xs text-muted-foreground mt-3 max-w-md">
+                                        Agency and legal fees are one-time charges calculated on the annual rent and
+                                        paid at move-in, in addition to your first rent payment and the refundable
+                                        security deposit.
+                                    </p>
+                                </>
+                            );
+                        })()}
                     </TabsContent>
 
                     <TabsContent value="pets" className="mt-4">

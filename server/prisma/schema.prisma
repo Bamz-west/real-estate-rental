@@ -143,6 +143,7 @@ enum AdminRole {
   SupportAgent // @deprecated — use SupportAdmin going forward
   SupportAdmin // tickets, FAQ, no financial access
   FinanceAdmin // financial dashboards, refunds, escrow adjudication
+  PropertyOps // Havyn-as-agent operations (applications/leases/maintenance/bookings for Havyn-managed properties); no finance/governance
 }
 
 enum ReportCategory {
@@ -271,6 +272,10 @@ model Property {
   applicationFee         Float
   serviceFee             Float?
   agencyFee              Float?
+  // Agency fee as a percentage of annual rent (0–10). Independent agents set
+  // this; landlord (Havyn-managed) listings are pinned to the full 10%. The
+  // naira `agencyFee` above is derived from this for display/back-compat.
+  agencyFeePct           Float?
   legalFee               Float?
   photoUrls              String[]
   amenities              Amenity[]
@@ -316,6 +321,11 @@ model Property {
   landlordCognitoId      String?
   agentCommission        Float?
   managementAgreementUrl String?
+  // Lease-agreement customization. customLeaseClauses holds manager-authored
+  // additions ([{ category, text }]); excludedClauseKeys lists default clause
+  // keys the manager removed (core clauses can never be excluded).
+  customLeaseClauses     Json?
+  excludedClauseKeys     String[]            @default([])
 
   location               Location                @relation(fields: [locationId], references: [id])
   manager                Manager                 @relation(fields: [managerCognitoId], references: [cognitoId])
@@ -355,6 +365,8 @@ model Manager {
   mfaEnrollmentDeadline DateTime?
   agencyName            String?
   agencyLicense         String?
+  agencyLogoUrl         String? // agency branding (Agency+ tier): logo shown on listings
+  agencyBrandColor      String? // agency branding accent colour (hex)
   verificationDocUrl    String?
   verificationStatus    String? // "pending" | "approved" | "rejected" | "expired" | "appeal_pending"
   verificationNote      String?
@@ -514,6 +526,10 @@ model Application {
   tenant         Tenant          @relation(fields: [tenantCognitoId], references: [cognitoId])
   lease          Lease?          @relation(fields: [leaseId], references: [id])
   moveInInvoices MoveInInvoice[]
+
+  @@index([propertyId, status])
+  @@index([status])
+  @@index([tenantCognitoId])
 }
 
 model Lease {
@@ -540,6 +556,9 @@ model Lease {
   tenantSignatureUrl  String?
   managerSignatureUrl String?
   lawyerStampUrl      String? // Override: per-lease lawyer stamp (falls back to platform default)
+  // Frozen, fully-resolved clause set captured at lease creation so historical
+  // leases never change when a property's clause customization is later edited.
+  clausesSnapshot     Json?
 
   property       Property        @relation(fields: [propertyId], references: [id])
   tenant         Tenant          @relation(fields: [tenantCognitoId], references: [cognitoId])
@@ -548,6 +567,10 @@ model Lease {
   refunds        Refund[]
   escrowHolds    EscrowHold[]
   moveInInvoices MoveInInvoice[]
+
+  @@index([propertyId, leaseStatus])
+  @@index([leaseStatus])
+  @@index([tenantCognitoId])
 }
 
 model Payment {
@@ -582,6 +605,7 @@ model Booking {
   cautionDeposit     Float         @default(0)
   totalAmount        Float
   status             BookingStatus @default(Pending)
+  paidAt             DateTime?
   paymentReference   String?       @unique
   cancellationReason String?
   cancelledAt        DateTime?
@@ -976,6 +1000,7 @@ model Payout {
   retryCount          Int          @default(0)
   failureReason       String?
   lastAttemptAt       DateTime?
+  holdUntil           DateTime? // settlement hold; auto-payout cron releases only once passed (null = immediate). Admin manual settle bypasses it.
   createdAt           DateTime     @default(now())
 
   payment       Payment?       @relation(fields: [paymentId], references: [id])
@@ -985,6 +1010,7 @@ model Payout {
   @@index([recipientCognitoId])
   @@index([status])
   @@index([moveInInvoiceId])
+  @@index([status, holdUntil])
 }
 
 model EscrowHold {
@@ -1269,6 +1295,9 @@ enum LedgerEntryType {
   RevenueRentCommission
   RevenueApplicationFee
   RevenueLegalFee
+  RevenueServiceFee
+  RevenueAgencyFee
+  RevenueBookingCommission
   RevenueLatePenalty
   RevenueListingPromotion
   RevenueSubscription

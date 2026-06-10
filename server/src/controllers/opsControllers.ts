@@ -1,0 +1,554 @@
+import { Request, Response } from "express";
+import { prisma } from "../lib/prisma";
+import { HAVYN_AGENT_COGNITO_ID } from "../lib/havynAgent";
+import { autoCountersignHavynLease } from "../lib/havynLeaseSigning";
+
+// ─── HAVYN OPS CONSOLE ──────────────────────────────────────
+// Operational endpoints for Havyn staff (PropertyOps role) acting as the
+// managing agent. Everything here is scoped to properties Havyn manages
+// (managerCognitoId = HAVYN_AGENT). Approve/deny reuses the existing
+// /applications/:id/status endpoint (admins are already authorized there).
+//
+// Every list endpoint is paginated and returns { data, total, page, pageSize }
+// so the console scales to the whole platform's workload across many landlords.
+
+const HAVYN = HAVYN_AGENT_COGNITO_ID;
+const MANAGED = { managerCognitoId: HAVYN } as const;
+
+const OPEN_MAINTENANCE = ["Submitted", "Acknowledged", "InProgress"] as const;
+const ACTIVE_LEASE_STATUSES = ["Pending", "TenantSigned", "Signed", "Active"] as const;
+const LIVE_BOOKING_STATUSES = ["Pending", "Confirmed", "CheckedIn"] as const;
+
+/** Parse ?page & ?pageSize into prisma skip/take (1-based page, capped size). */
+function paging(req: Request): { page: number; pageSize: number; skip: number; take: number } {
+  const page = Math.max(1, parseInt(String(req.query.page ?? "1"), 10) || 1);
+  const pageSize = Math.min(100, Math.max(1, parseInt(String(req.query.pageSize ?? "20"), 10) || 20));
+  return { page, pageSize, skip: (page - 1) * pageSize, take: pageSize };
+}
+
+/** Case-insensitive contains, or undefined when the query string is empty. */
+function search(req: Request): string | undefined {
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  return q.length ? q : undefined;
+}
+
+function intParam(v: unknown): number | undefined {
+  if (v == null) return undefined;
+  const n = parseInt(String(v), 10);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/**
+ * GET /ops/applications?status=&propertyId=&q=&page=&pageSize=
+ * Applications on Havyn-managed properties, with affordability/concurrency
+ * signals so ops can make an informed decision.
+ */
+export const getOpsApplications = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { skip, take, page, pageSize } = paging(req);
+    const q = search(req);
+    const propertyId = intParam(req.query.propertyId);
+
+    const where: any = { property: { is: MANAGED } };
+    if (typeof req.query.status === "string") where.status = req.query.status;
+    if (propertyId) where.propertyId = propertyId;
+    if (q) {
+      where.OR = [
+        { name: { contains: q, mode: "insensitive" } },
+        { email: { contains: q, mode: "insensitive" } },
+        { property: { is: { name: { contains: q, mode: "insensitive" } } } },
+      ];
+    }
+
+    const [total, applications] = await Promise.all([
+      prisma.application.count({ where }),
+      prisma.application.findMany({
+        where,
+        orderBy: { applicationDate: "desc" },
+        skip,
+        take,
+        include: {
+          property: { include: { location: true, landlord: { select: { name: true } } } },
+          tenant: { select: { name: true, email: true, phoneNumber: true, rentScore: true } },
+        },
+      }),
+    ]);
+
+    // Concurrency + affordability signals (tenants may rent multiple properties).
+    const withSignals = await Promise.all(
+      applications.map(async (app) => {
+        const activeLeases = await prisma.lease.findMany({
+          where: {
+            tenantCognitoId: app.tenantCognitoId,
+            endDate: { gte: new Date() },
+            leaseStatus: { in: ["Pending", "TenantSigned", "Signed", "Active"] },
+          },
+          select: { rent: true },
+        });
+        const existingMonthly = activeLeases.reduce((s, l) => s + (l.rent || 0), 0);
+        const thisRent = app.property.pricePerMonth * (app.unitsRequested || 1);
+        const incomeLow = app.monthlyIncome ? parseInt(app.monthlyIncome.split("-")[0], 10) || 0 : 0;
+        const totalMonthly = existingMonthly + thisRent;
+        const rentBurden = incomeLow > 0 ? totalMonthly / incomeLow : null;
+        return {
+          ...app,
+          tenantConcurrency: {
+            activeLeaseCount: activeLeases.length,
+            existingMonthlyCommitment: Math.round(existingMonthly),
+            totalMonthlyCommitment: Math.round(totalMonthly),
+            rentBurdenPct: rentBurden !== null ? Math.round(rentBurden * 100) : null,
+            affordabilityFlag: rentBurden !== null && rentBurden > 0.45,
+            concurrencyFlag: activeLeases.length >= 3,
+          },
+        };
+      })
+    );
+
+    res.json({ data: withSignals, total, page, pageSize });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching ops applications: ${error.message}` });
+  }
+};
+
+/**
+ * GET /ops/leases?status=&propertyId=&q=&page=&pageSize=
+ * Leases on Havyn-managed properties (oversight; most auto-countersign on
+ * tenant signature).
+ */
+export const getOpsLeases = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { skip, take, page, pageSize } = paging(req);
+    const q = search(req);
+    const propertyId = intParam(req.query.propertyId);
+
+    const where: any = { property: { is: MANAGED } };
+    if (typeof req.query.status === "string") where.leaseStatus = req.query.status;
+    if (propertyId) where.propertyId = propertyId;
+    if (q) {
+      where.OR = [
+        { property: { is: { name: { contains: q, mode: "insensitive" } } } },
+        { tenant: { is: { name: { contains: q, mode: "insensitive" } } } },
+        { tenant: { is: { email: { contains: q, mode: "insensitive" } } } },
+      ];
+    }
+
+    const [total, leases] = await Promise.all([
+      prisma.lease.count({ where }),
+      prisma.lease.findMany({
+        where,
+        orderBy: { id: "desc" },
+        skip,
+        take,
+        include: {
+          property: { select: { id: true, name: true } },
+          tenant: { select: { name: true, email: true } },
+        },
+      }),
+    ]);
+    res.json({ data: leases, total, page, pageSize });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching ops leases: ${error.message}` });
+  }
+};
+
+/**
+ * POST /ops/leases/:id/countersign
+ * Manual fallback: countersign a Havyn-managed lease that's still TenantSigned
+ * (e.g. created before auto-countersign, or where it didn't fire).
+ */
+export const opsCountersignLease = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = Number(req.params.id);
+    const lease = await prisma.lease.findUnique({
+      where: { id },
+      select: { id: true, leaseStatus: true, property: { select: { managerCognitoId: true } } },
+    });
+    if (!lease || lease.property.managerCognitoId !== HAVYN) {
+      res.status(404).json({ message: "Havyn-managed lease not found" });
+      return;
+    }
+    const acted = await autoCountersignHavynLease(id);
+    if (!acted) {
+      res.status(400).json({ message: "Lease is not awaiting Havyn co-signature" });
+      return;
+    }
+    res.json({ message: "Lease countersigned and activated", leaseId: id });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error countersigning lease: ${error.message}` });
+  }
+};
+
+/**
+ * GET /ops/maintenance?status=&propertyId=&q=&page=&pageSize=
+ * Maintenance requests on Havyn-managed properties. Status updates reuse the
+ * existing /ops/maintenance/:id endpoint (updateMaintenanceStatus, admin-allowed).
+ */
+export const getOpsMaintenance = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { skip, take, page, pageSize } = paging(req);
+    const q = search(req);
+    const propertyId = intParam(req.query.propertyId);
+
+    const where: any = { property: { is: MANAGED } };
+    if (typeof req.query.status === "string") where.status = req.query.status;
+    if (propertyId) where.propertyId = propertyId;
+    if (q) {
+      where.OR = [
+        { title: { contains: q, mode: "insensitive" } },
+        { property: { is: { name: { contains: q, mode: "insensitive" } } } },
+        { tenant: { is: { name: { contains: q, mode: "insensitive" } } } },
+      ];
+    }
+
+    const [total, requests] = await Promise.all([
+      prisma.maintenanceRequest.count({ where }),
+      prisma.maintenanceRequest.findMany({
+        where,
+        orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+        skip,
+        take,
+        include: {
+          property: { select: { id: true, name: true } },
+          tenant: { select: { name: true, email: true } },
+        },
+      }),
+    ]);
+    res.json({ data: requests, total, page, pageSize });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching ops maintenance: ${error.message}` });
+  }
+};
+
+/**
+ * GET /ops/bookings?status=&propertyId=&q=&page=&pageSize=
+ * Shortlet bookings on Havyn-managed properties. Confirmation reuses the
+ * existing confirm flow (admin-allowed) via /ops/bookings/:id/confirm.
+ */
+export const getOpsBookings = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { skip, take, page, pageSize } = paging(req);
+    const q = search(req);
+    const propertyId = intParam(req.query.propertyId);
+
+    const where: any = { property: { is: MANAGED } };
+    if (typeof req.query.status === "string") where.status = req.query.status;
+    if (propertyId) where.propertyId = propertyId;
+    if (q) {
+      where.OR = [
+        { property: { is: { name: { contains: q, mode: "insensitive" } } } },
+        { tenant: { is: { name: { contains: q, mode: "insensitive" } } } },
+      ];
+    }
+
+    const [total, bookings] = await Promise.all([
+      prisma.booking.count({ where }),
+      prisma.booking.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        skip,
+        take,
+        include: {
+          property: { select: { id: true, name: true } },
+          tenant: { select: { name: true, email: true } },
+        },
+      }),
+    ]);
+    res.json({ data: bookings, total, page, pageSize });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching ops bookings: ${error.message}` });
+  }
+};
+
+/**
+ * GET /ops/properties?q=&page=&pageSize=
+ * The Havyn-managed portfolio. Each property carries rollup counts so ops can
+ * triage at a glance and drill into a single property's command center.
+ */
+export const getOpsProperties = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { skip, take, page, pageSize } = paging(req);
+    const q = search(req);
+    const landlordCognitoId = typeof req.query.landlordCognitoId === "string" ? req.query.landlordCognitoId : undefined;
+
+    const where: any = { ...MANAGED };
+    if (landlordCognitoId) where.landlordCognitoId = landlordCognitoId;
+    if (q) {
+      where.OR = [
+        { name: { contains: q, mode: "insensitive" } },
+        { location: { is: { city: { contains: q, mode: "insensitive" } } } },
+        { landlord: { is: { name: { contains: q, mode: "insensitive" } } } },
+      ];
+    }
+
+    const [total, properties] = await Promise.all([
+      prisma.property.count({ where }),
+      prisma.property.findMany({
+        where,
+        orderBy: { postedDate: "desc" },
+        skip,
+        take,
+        select: {
+          id: true,
+          name: true,
+          photoUrls: true,
+          pricePerMonth: true,
+          beds: true,
+          baths: true,
+          totalUnits: true,
+          status: true,
+          listingMode: true,
+          location: { select: { city: true, state: true } },
+          landlord: { select: { cognitoId: true, name: true } },
+        },
+      }),
+    ]);
+
+    const ids = properties.map((p) => p.id);
+    const [apps, leases, maint] = ids.length
+      ? await Promise.all([
+          prisma.application.groupBy({
+            by: ["propertyId"],
+            where: { propertyId: { in: ids }, status: "Pending" },
+            _count: true,
+          }),
+          prisma.lease.groupBy({
+            by: ["propertyId"],
+            where: { propertyId: { in: ids }, leaseStatus: "Active" },
+            _count: true,
+          }),
+          prisma.maintenanceRequest.groupBy({
+            by: ["propertyId"],
+            where: { propertyId: { in: ids }, status: { in: [...OPEN_MAINTENANCE] } },
+            _count: true,
+          }),
+        ])
+      : [[], [], []];
+
+    const countBy = (rows: { propertyId: number; _count: number }[]) =>
+      Object.fromEntries(rows.map((r) => [r.propertyId, r._count]));
+    const appCount = countBy(apps as any);
+    const leaseCount = countBy(leases as any);
+    const maintCount = countBy(maint as any);
+
+    const data = properties.map((p) => ({
+      ...p,
+      stats: {
+        pendingApplications: appCount[p.id] || 0,
+        activeLeases: leaseCount[p.id] || 0,
+        openMaintenance: maintCount[p.id] || 0,
+        totalUnits: p.totalUnits,
+      },
+    }));
+
+    res.json({ data, total, page, pageSize });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching ops properties: ${error.message}` });
+  }
+};
+
+/**
+ * GET /ops/properties/:id
+ * Per-property command center: the property, its landlord, and the live
+ * operational picture (applications, leases, maintenance, bookings).
+ */
+export const getOpsProperty = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = Number(req.params.id);
+    const property = await prisma.property.findUnique({
+      where: { id },
+      include: {
+        location: true,
+        landlord: { select: { cognitoId: true, name: true, email: true, phoneNumber: true } },
+      },
+    });
+    if (!property || property.managerCognitoId !== HAVYN) {
+      res.status(404).json({ message: "Havyn-managed property not found" });
+      return;
+    }
+
+    const [applications, leases, maintenance, bookings, stats] = await Promise.all([
+      prisma.application.findMany({
+        where: { propertyId: id },
+        orderBy: { applicationDate: "desc" },
+        take: 25,
+        include: { tenant: { select: { name: true, email: true, phoneNumber: true, rentScore: true } } },
+      }),
+      prisma.lease.findMany({
+        where: { propertyId: id },
+        orderBy: { id: "desc" },
+        take: 25,
+        include: { tenant: { select: { name: true, email: true } } },
+      }),
+      prisma.maintenanceRequest.findMany({
+        where: { propertyId: id },
+        orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+        take: 25,
+        include: { tenant: { select: { name: true, email: true } } },
+      }),
+      prisma.booking.findMany({
+        where: { propertyId: id },
+        orderBy: { createdAt: "desc" },
+        take: 25,
+        include: { tenant: { select: { name: true, email: true } } },
+      }),
+      Promise.all([
+        prisma.application.count({ where: { propertyId: id, status: "Pending" } }),
+        prisma.lease.count({ where: { propertyId: id, leaseStatus: "Active" } }),
+        prisma.maintenanceRequest.count({ where: { propertyId: id, status: { in: [...OPEN_MAINTENANCE] } } }),
+        prisma.booking.count({ where: { propertyId: id, status: { in: [...LIVE_BOOKING_STATUSES] } } }),
+      ]),
+    ]);
+
+    res.json({
+      property,
+      applications,
+      leases,
+      maintenance,
+      bookings,
+      stats: {
+        pendingApplications: stats[0],
+        activeLeases: stats[1],
+        openMaintenance: stats[2],
+        liveBookings: stats[3],
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching ops property: ${error.message}` });
+  }
+};
+
+/**
+ * GET /ops/landlords?q=&page=&pageSize=
+ * Landlords whose properties Havyn manages, each with portfolio rollups. Lets
+ * ops work owner-by-owner rather than only property-by-property.
+ */
+export const getOpsLandlords = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { skip, take, page, pageSize } = paging(req);
+    const q = search(req);
+
+    const where: any = { properties: { some: MANAGED } };
+    if (q) {
+      where.OR = [
+        { name: { contains: q, mode: "insensitive" } },
+        { email: { contains: q, mode: "insensitive" } },
+      ];
+    }
+
+    const [total, landlords] = await Promise.all([
+      prisma.landlord.count({ where }),
+      prisma.landlord.findMany({
+        where,
+        orderBy: { name: "asc" },
+        skip,
+        take,
+        select: { cognitoId: true, name: true, email: true, phoneNumber: true, isVerified: true, profileImageUrl: true },
+      }),
+    ]);
+
+    // Per-landlord rollups (page is small, so a fan-out of counts is fine).
+    const data = await Promise.all(
+      landlords.map(async (l) => {
+        const [managedProperties, liveListings, activeLeases, openMaintenance] = await Promise.all([
+          prisma.property.count({ where: { ...MANAGED, landlordCognitoId: l.cognitoId } }),
+          prisma.property.count({ where: { ...MANAGED, landlordCognitoId: l.cognitoId, status: "Live" } }),
+          prisma.lease.count({ where: { leaseStatus: "Active", property: { is: { ...MANAGED, landlordCognitoId: l.cognitoId } } } }),
+          prisma.maintenanceRequest.count({
+            where: { status: { in: [...OPEN_MAINTENANCE] }, property: { is: { ...MANAGED, landlordCognitoId: l.cognitoId } } },
+          }),
+        ]);
+        return { ...l, stats: { managedProperties, liveListings, activeLeases, openMaintenance } };
+      })
+    );
+
+    res.json({ data, total, page, pageSize });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching ops landlords: ${error.message}` });
+  }
+};
+
+/**
+ * GET /ops/landlords/:cognitoId
+ * One landlord's header + portfolio rollups. The property grid itself is loaded
+ * via GET /ops/properties?landlordCognitoId=… so it reuses the portfolio shape.
+ */
+export const getOpsLandlord = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const cognitoId = req.params.cognitoId;
+    const landlord = await prisma.landlord.findUnique({
+      where: { cognitoId },
+      select: { cognitoId: true, name: true, email: true, phoneNumber: true, isVerified: true, profileImageUrl: true },
+    });
+    if (!landlord) {
+      res.status(404).json({ message: "Landlord not found" });
+      return;
+    }
+
+    const [managedProperties, liveListings, activeLeases, openMaintenance, pendingApplications] = await Promise.all([
+      prisma.property.count({ where: { ...MANAGED, landlordCognitoId: cognitoId } }),
+      prisma.property.count({ where: { ...MANAGED, landlordCognitoId: cognitoId, status: "Live" } }),
+      prisma.lease.count({ where: { leaseStatus: "Active", property: { is: { ...MANAGED, landlordCognitoId: cognitoId } } } }),
+      prisma.maintenanceRequest.count({
+        where: { status: { in: [...OPEN_MAINTENANCE] }, property: { is: { ...MANAGED, landlordCognitoId: cognitoId } } },
+      }),
+      prisma.application.count({
+        where: { status: "Pending", property: { is: { ...MANAGED, landlordCognitoId: cognitoId } } },
+      }),
+    ]);
+
+    res.json({
+      landlord,
+      stats: { managedProperties, liveListings, activeLeases, openMaintenance, pendingApplications },
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching ops landlord: ${error.message}` });
+  }
+};
+
+/**
+ * GET /ops/summary — counts + SLA/aging signals for the ops overview.
+ */
+export const getOpsSummary = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const propertyFilter = { property: { is: MANAGED } };
+    const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+
+    const [
+      pendingApps,
+      managedProps,
+      pendingLeases,
+      openMaintenance,
+      pendingBookings,
+      staleApps,
+      staleMaintenance,
+    ] = await Promise.all([
+      prisma.application.count({ where: { ...propertyFilter, status: "Pending" } }),
+      prisma.property.count({ where: MANAGED }),
+      prisma.lease.count({ where: { ...propertyFilter, leaseStatus: { in: ["Pending", "TenantSigned"] } } }),
+      prisma.maintenanceRequest.count({
+        where: { ...propertyFilter, status: { in: [...OPEN_MAINTENANCE] } },
+      }),
+      prisma.booking.count({ where: { ...propertyFilter, status: "Pending", paidAt: { not: null } } }),
+      // Aging signals: items waiting longer than the SLA window.
+      prisma.application.count({
+        where: { ...propertyFilter, status: "Pending", applicationDate: { lt: dayAgo } },
+      }),
+      prisma.maintenanceRequest.count({
+        where: { ...propertyFilter, status: { in: [...OPEN_MAINTENANCE] }, createdAt: { lt: threeDaysAgo } },
+      }),
+    ]);
+
+    res.json({
+      pendingApplications: pendingApps,
+      managedProperties: managedProps,
+      leasesAwaitingSignature: pendingLeases,
+      openMaintenance,
+      bookingsAwaitingConfirmation: pendingBookings,
+      staleApplications: staleApps,
+      staleMaintenance,
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching ops summary: ${error.message}` });
+  }
+};

@@ -9,7 +9,8 @@ export const propertySchema = z.object({
   securityDeposit: z.coerce.number().positive().min(0).int(),
   applicationFee: z.coerce.number().positive().min(0).int(),
   serviceFee: z.coerce.number().min(0).int().optional(),
-  agencyFee: z.coerce.number().min(0).int().optional(),
+  // Agency fee as a percentage of annual rent, capped at 10% (independent agents).
+  agencyFeePct: z.coerce.number().min(0).max(10).optional(),
   legalFee: z.coerce.number().min(0).int().optional(),
   isPetsAllowed: z.boolean(),
   isParkingIncluded: z.boolean(),

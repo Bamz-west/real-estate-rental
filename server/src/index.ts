@@ -201,6 +201,9 @@ app.post("/admin-invite/accept", sensitiveLimiter, acceptInvitation);
 
 app.use("/admin", adminRoutes);
 
+import opsRoutes from "./routes/opsRoutes";
+app.use("/ops", opsRoutes);
+
 app.use("/reports", reportRoutes);
 
 app.use("/payments", paymentRoutes);

@@ -55,7 +55,7 @@ async function findPaymentsWithoutLedger(since: Date): Promise<Finding[]> {
     FROM "Payment" p
     LEFT JOIN "RevenueLedger" rl
       ON rl."paymentId" = p.id
-      AND rl.type IN ('RevenueRentCommission', 'RevenueApplicationFee', 'RevenueLegalFee', 'RevenueLatePenalty')
+      AND rl.type IN ('RevenueRentCommission', 'RevenueApplicationFee', 'RevenueLegalFee', 'RevenueServiceFee', 'RevenueAgencyFee', 'RevenueLatePenalty')
     WHERE p."paymentStatus" = 'Paid'
       AND p."paymentDate" >= ${since}
       AND rl.id IS NULL

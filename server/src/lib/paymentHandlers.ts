@@ -10,6 +10,16 @@ import {
 } from "./email";
 import { createPayoutsForMoveInPayment } from "./payoutService";
 import { getLawyerStampUrl } from "./platformSettings";
+import {
+  periodRentForFrequency,
+  intervalMonthsForFrequency,
+} from "./rentPeriod";
+import { recordApplicationFee } from "./revenueLedger";
+import { resolveLeaseClauses } from "./leaseClauses";
+import { Prisma } from "@prisma/client";
+import { VERIFICATION_FEE_NAIRA, legalFeeForProperty, havynAgencyFee, agencyFeeFromPct } from "./fees";
+import { isHavynAgent } from "./havynAgent";
+import { getLandlordAgencyDiscount } from "./landlordPerks";
 
 /**
  * Handle successful application fee payment.
@@ -37,9 +47,21 @@ export async function handleAppFeeSuccess(applicationId: number): Promise<{
   }
 
   const unitsLeased = application.unitsRequested || 1;
-  const rentAmount = application.property.pricePerMonth * unitsLeased;
-  const agencyFee = application.property.agencyFee ?? null;
-  const legalFee = application.property.legalFee ?? null;
+  // Bill the FULL first billing period (month/quarter/year) — not one month —
+  // so the invoice equals the lease's first scheduled payment. See rentPeriod.ts.
+  const rentAmount = periodRentForFrequency(application.property, unitsLeased);
+  // For Havyn-managed properties the agency fee is Havyn's standard rate (10% of
+  // annual rent) minus the landlord's premium-tier discount. Independent-agent
+  // listings keep the agent-set fee.
+  const agencyFee = isHavynAgent(application.property.managerCognitoId)
+    ? havynAgencyFee(
+        application.property,
+        await getLandlordAgencyDiscount(application.property.landlordCognitoId),
+        unitsLeased
+      )
+    : agencyFeeFromPct(application.property, application.property.agencyFeePct, unitsLeased);
+  // Legal fee = 10% of annual rent (computed live so legacy rows are correct).
+  const legalFee = legalFeeForProperty(application.property, unitsLeased);
   const serviceFee = application.property.serviceFee ?? null;
   const securityDeposit = application.property.securityDeposit
     ? application.property.securityDeposit * unitsLeased
@@ -69,6 +91,13 @@ export async function handleAppFeeSuccess(applicationId: number): Promise<{
         totalAmount,
       },
     });
+  });
+
+  // Crystallize the verification fee (flat, 100% Havyn revenue) to the P&L ledger.
+  await recordApplicationFee({
+    feeNaira: VERIFICATION_FEE_NAIRA,
+    propertyId: application.propertyId,
+    paystackReference: application.applicationFeeRef ?? undefined,
   });
 
   // Triple-notify tenant: move-in invoice generated
@@ -191,37 +220,18 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
         propertyId: application.propertyId,
         tenantCognitoId: application.tenantCognitoId,
         lawyerStampUrl: stampSnapshotUrl,
+        // Freeze the resolved clause set so the agreement is immutable once issued.
+        clausesSnapshot: resolveLeaseClauses(property) as unknown as Prisma.InputJsonValue,
       },
     });
 
-    // Auto-generate payment schedule
-    const frequency = property.paymentFrequency || "Monthly";
+    // Auto-generate payment schedule. The per-period amount and interval come
+    // from the same helper used to bill the move-in invoice, so the invoice's
+    // rentAmount always equals the first scheduled payment's amountDue.
     const payments = [];
     const payDate = new Date(startDate);
-    const baseRent = property.pricePerMonth * unitsLeased;
-
-    let intervalMonths: number;
-    let amountPerPeriod: number;
-    switch (frequency) {
-      case "Quarterly":
-        intervalMonths = 3;
-        amountPerPeriod = baseRent * 3;
-        break;
-      case "Biannually":
-        intervalMonths = 6;
-        amountPerPeriod = baseRent * 6;
-        break;
-      case "Annually":
-        intervalMonths = 12;
-        amountPerPeriod = property.pricePerAnnum
-          ? property.pricePerAnnum * unitsLeased
-          : baseRent * 12;
-        break;
-      default:
-        intervalMonths = 1;
-        amountPerPeriod = baseRent;
-        break;
-    }
+    const intervalMonths = intervalMonthsForFrequency(property.paymentFrequency);
+    const amountPerPeriod = periodRentForFrequency(property, unitsLeased);
 
     while (payDate < endDate) {
       payments.push({

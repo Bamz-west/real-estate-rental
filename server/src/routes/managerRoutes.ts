@@ -10,6 +10,8 @@ import {
   submitVerificationDoc,
   uploadSignature,
   getSignature,
+  getManagerAnalytics,
+  uploadAgencyLogo,
 } from "../controllers/managerControllers";
 import {
   validateBody,
@@ -35,10 +37,15 @@ const upload = multer({
 
 router.post("/", validateBody(createManagerSchema), createManager);
 
+// Static route must precede "/:cognitoId" so it isn't captured as a param.
+// Scoped to the authenticated manager (req.user.id), no cognitoId needed.
+router.get("/analytics", getManagerAnalytics);
+
 router.get("/:cognitoId", requireSelf(), getManager);
 router.put("/:cognitoId", requireSelf(), validateBody(updateManagerSchema), updateManager);
 router.get("/:cognitoId/properties", requireSelf(), getManagerProperties);
 router.post("/:cognitoId/profile-image", requireSelf(), upload.single("profileImage"), uploadProfileImage);
+router.post("/:cognitoId/agency-logo", requireSelf(), upload.single("agencyLogo"), uploadAgencyLogo);
 
 const docUpload = multer({
   storage,

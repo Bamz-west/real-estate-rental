@@ -11,6 +11,8 @@ import {
   promoteProperty,
   getFeaturedProperties,
   getCityStats,
+  getLeaseClauses,
+  updateLeaseClauses,
 } from "../controllers/propertyControllers";
 import { getPropertyLeases } from "../controllers/leaseControllers";
 import { authMiddleware } from "../middleware/authMiddleware";
@@ -42,6 +44,10 @@ router.get("/", validateQuery(getPropertiesQuerySchema), getProperties);
 
 router.get("/:id", getProperty);
 router.get("/:propertyId/leases", authMiddleware(["manager"]), getPropertyLeases);
+
+// Lease-agreement clause customization (owner manager/landlord or admin)
+router.get("/:id/lease-clauses", authMiddleware(["manager", "landlord", "admin"]), getLeaseClauses);
+router.put("/:id/lease-clauses", authMiddleware(["manager", "landlord", "admin"]), updateLeaseClauses);
 
 router.post(
   "/",

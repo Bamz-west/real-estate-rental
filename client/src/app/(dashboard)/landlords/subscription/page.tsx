@@ -7,13 +7,18 @@ import {
   useVerifyLandlordSubscriptionMutation,
   useGetAuthUserQuery,
 } from "@/state/api";
-import { Check, Crown, Building, Zap, AlertTriangle, ShieldCheck, Users, TrendingUp } from "lucide-react";
+import { Check, Crown, Building, Zap, AlertTriangle, ShieldCheck, Wallet, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn, formatNaira } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
+// Repositioned tiers: Havyn manages every property, so listing is FREE and
+// UNLIMITED for everyone, and the agency fee is a flat 10% on every tier. Paid
+// tiers sell premium OWNER outcomes — faster payouts, a rent-guarantee, owner
+// analytics, tax statements and priority service. Keep in sync with
+// server/src/lib/landlordSubscriptionTiers.ts.
 const TIERS = [
   {
     name: "Basic",
@@ -21,11 +26,12 @@ const TIERS = [
     icon: Building,
     color: "text-muted-foreground",
     borderColor: "border-border",
+    settlement: "Rent settled in 4 days",
     features: [
-      "3 property listings",
-      "Must use an agent",
-      "Monthly earnings view",
-      "Basic support",
+      "Unlimited property listings",
+      "Havyn manages everything for you",
+      "Rent settled 4 days after payment",
+      "Standard support",
     ],
   },
   {
@@ -35,14 +41,14 @@ const TIERS = [
     color: "text-blue-600 dark:text-blue-400",
     borderColor: "border-blue-500",
     popular: true,
+    settlement: "Rent settled in 2 days",
     features: [
-      "15 property listings",
-      "Self-manage properties",
-      "Basic analytics",
-      "1 featured listing/month",
-      "Verified badge",
-      "Weekly earnings view",
-      "Custom split percentages",
+      "Faster settlement — rent in 2 days",
+      "Rent guarantee eligibility",
+      "Owner analytics dashboard",
+      "Annual tax statements",
+      "Verified owner badge",
+      "Priority support",
     ],
   },
   {
@@ -51,19 +57,20 @@ const TIERS = [
     icon: Crown,
     color: "text-amber-600 dark:text-amber-400",
     borderColor: "border-amber-500",
+    settlement: "Instant settlement",
     features: [
-      "Unlimited listings",
-      "Advanced analytics",
-      "5 featured listings/month",
-      "\"Top Host\" badge",
-      "Priority support",
-      "Market insights",
-      "Tenant vetting",
-      "Multi-split configuration",
+      "Instant rent settlement",
+      "Advanced portfolio analytics",
+      "Dedicated account manager",
+      "Market insights & benchmarking",
+      "\"Top Host\" owner badge",
       "Everything in Professional",
     ],
   },
 ];
+
+const SETTLEMENT_DAYS: Record<string, number> = { Basic: 4, Professional: 2, Portfolio: 0 };
+const settlementLabel = (days: number) => (days <= 0 ? "Instant" : `${days} day${days === 1 ? "" : "s"}`);
 
 const LandlordSubscriptionPage = () => {
   const { data: authUser } = useGetAuthUserQuery();
@@ -95,7 +102,8 @@ const LandlordSubscriptionPage = () => {
   }, [searchParams, verifySubscription]);
 
   const currentPlan = subscription?.plan || "Basic";
-  const listingLimit = subscription?.tierConfig?.listingLimit || 3;
+  const settlementDays = subscription?.tierConfig?.settlementHoldDays ?? SETTLEMENT_DAYS[currentPlan] ?? 4;
+  const settlement = settlementLabel(settlementDays);
 
   const handleSubscribe = async (plan: string) => {
     try {
@@ -127,7 +135,7 @@ const LandlordSubscriptionPage = () => {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-foreground">Subscription</h1>
-        <p className="text-sm text-muted-foreground mt-1">Manage your plan and listing capacity</p>
+        <p className="text-sm text-muted-foreground mt-1">Premium owner services — Havyn manages every property for you</p>
       </div>
 
       {/* Current Plan Banner */}
@@ -155,23 +163,19 @@ const LandlordSubscriptionPage = () => {
             )}
           </div>
 
-          {/* Listing Limit Info */}
-          <div className="sm:text-right">
-            <p className="text-xs text-muted-foreground mb-1">
-              Listing limit: <span className="font-semibold text-foreground">{listingLimit >= 999999 ? "Unlimited" : listingLimit}</span>
-            </p>
-            {currentPlan === "Basic" && (
-              <p className="text-xs text-amber-600 flex items-center gap-1 sm:justify-end">
-                <AlertTriangle className="w-3 h-3" />
-                Agent required for all listings
+          {/* Key terms */}
+          <div className="flex gap-6 sm:gap-8">
+            <div className="sm:text-right">
+              <p className="text-xs text-muted-foreground mb-0.5">Agency fee</p>
+              <p className="text-lg font-bold text-foreground sm:text-right">10%</p>
+            </div>
+            <div className="sm:text-right">
+              <p className="text-xs text-muted-foreground mb-0.5">Settlement</p>
+              <p className="text-lg font-bold text-foreground flex items-center gap-1 sm:justify-end">
+                <Wallet className="w-4 h-4 text-primary-600" />
+                {settlement}
               </p>
-            )}
-            {currentPlan !== "Basic" && (
-              <p className="text-xs text-emerald-600 flex items-center gap-1 sm:justify-end">
-                <ShieldCheck className="w-3 h-3" />
-                Self-manage enabled
-              </p>
-            )}
+            </div>
           </div>
         </div>
       </div>
@@ -180,9 +184,9 @@ const LandlordSubscriptionPage = () => {
       {currentPlan === "Basic" && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {[
-            { icon: ShieldCheck, title: "Self-Manage", desc: "List properties without an agent and keep more of your earnings" },
-            { icon: TrendingUp, title: "Analytics", desc: "Track occupancy, earnings trends, and property performance" },
-            { icon: Users, title: "Verified Badge", desc: "Stand out to tenants with a verified or Top Host badge" },
+            { icon: Wallet, title: "Faster settlement", desc: "Cut your rent settlement hold from 4 days to 2 — or get paid instantly" },
+            { icon: ShieldCheck, title: "Rent guarantee", desc: "Get covered for tenant default, plus annual tax statements" },
+            { icon: BarChart3, title: "Owner analytics", desc: "Track occupancy, earnings trends and per-property performance" },
           ].map((item) => (
             <div key={item.title} className="bg-card border border-border/50 rounded-xl p-4">
               <item.icon className="w-5 h-5 text-primary-600 mb-2" />

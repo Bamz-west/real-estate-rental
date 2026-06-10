@@ -851,7 +851,32 @@ export const getAnalyticsOverview = async (req: Request, res: Response): Promise
       prisma.maintenanceRequest.count({ where: { status: { in: ["Submitted", "Acknowledged", "InProgress"] } } }),
     ]);
 
+    // 6-month revenue trend for the dashboard chart. date_trunc keeps it cheap
+    // at scale; we scaffold the full 6-month window so gaps render as zero.
+    const windowStart = new Date();
+    windowStart.setMonth(windowStart.getMonth() - 5, 1);
+    windowStart.setHours(0, 0, 0, 0);
+
+    const trendRows = await prisma.$queryRaw<{ month: Date; revenue: number }[]>`
+      SELECT date_trunc('month', "paymentDate") AS month, COALESCE(SUM("amountPaid"), 0)::float AS revenue
+      FROM "Payment"
+      WHERE "paymentStatus" = 'Paid' AND "paymentDate" >= ${windowStart}
+      GROUP BY 1
+      ORDER BY 1
+    `;
+    const byMonth = new Map(
+      trendRows.map((r) => [`${new Date(r.month).getFullYear()}-${new Date(r.month).getMonth()}`, r.revenue])
+    );
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const revenueTrend: { month: string; revenue: number }[] = [];
+    for (let i = 0; i < 6; i++) {
+      const d = new Date(windowStart);
+      d.setMonth(windowStart.getMonth() + i);
+      revenueTrend.push({ month: MONTHS[d.getMonth()], revenue: byMonth.get(`${d.getFullYear()}-${d.getMonth()}`) || 0 });
+    }
+
     res.json({
+      revenueTrend,
       listings: {
         total: totalProperties,
         live: liveProperties,

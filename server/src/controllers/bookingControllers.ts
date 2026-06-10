@@ -2,6 +2,9 @@ import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 import { CancellationPolicy } from "@prisma/client";
 import { tripleNotify } from "../lib/notifications";
+import { initializeTransaction, verifyTransaction } from "../lib/paystack";
+import { handleBookingPaymentSuccess } from "../lib/bookingPayments";
+import { createPayoutsForBooking } from "../lib/payoutService";
 
 // ─── Cancellation Refund Matrix ─────────────────────────────
 // Returns percentage of accommodation cost refunded
@@ -160,8 +163,9 @@ export const createBooking = async (
     const totalAmount =
       nightlyRate * nights * unitsBooked + cleaningFee + cautionDeposit;
 
-    const status = property.instantBook ? "Confirmed" : "Pending";
-
+    // A booking is created unpaid and Pending. It is only Confirmed once paid
+    // (instant-book) or once the host confirms a paid request — payment is
+    // driven by POST /bookings/:id/pay.
     const booking = await prisma.booking.create({
       data: {
         propertyId: Number(propertyId),
@@ -175,7 +179,7 @@ export const createBooking = async (
         cleaningFee,
         cautionDeposit,
         totalAmount,
-        status,
+        status: "Pending",
       },
       include: {
         property: { include: { location: true } },
@@ -187,6 +191,109 @@ export const createBooking = async (
     res
       .status(500)
       .json({ message: `Error creating booking: ${error.message}` });
+  }
+};
+
+// ─── Initiate Booking Payment (Tenant) ──────────────────────
+export const initiateBookingPayment = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const tenantCognitoId = req.user!.id;
+
+    const booking = await prisma.booking.findUnique({
+      where: { id: Number(id) },
+      include: { property: true, tenant: true },
+    });
+
+    if (!booking) {
+      res.status(404).json({ message: "Booking not found" });
+      return;
+    }
+    if (booking.tenantCognitoId !== tenantCognitoId) {
+      res.status(403).json({ message: "You can only pay for your own bookings" });
+      return;
+    }
+    if (booking.paidAt) {
+      res.status(400).json({ message: "This booking has already been paid" });
+      return;
+    }
+    if (booking.status !== "Pending") {
+      res.status(400).json({ message: `Cannot pay for a booking with status "${booking.status}"` });
+      return;
+    }
+
+    const reference = `BOOKING-${booking.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const callbackUrl = `${process.env.CLIENT_URL}/bookings/verify?reference=${reference}`;
+
+    const paystackResponse = await initializeTransaction({
+      email: booking.tenant.email,
+      amount: booking.totalAmount,
+      reference,
+      callback_url: callbackUrl,
+      metadata: { bookingId: booking.id, type: "booking", propertyName: booking.property.name },
+    });
+
+    await prisma.booking.update({
+      where: { id: booking.id },
+      data: { paymentReference: reference },
+    });
+
+    res.json({
+      authorization_url: paystackResponse.data.authorization_url,
+      reference: paystackResponse.data.reference,
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error initiating booking payment: ${error.message}` });
+  }
+};
+
+// ─── Verify Booking Payment (redirect) ──────────────────────
+export const verifyBookingPayment = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { reference } = req.query;
+    if (!reference || typeof reference !== "string") {
+      res.status(400).json({ message: "Reference is required" });
+      return;
+    }
+
+    const booking = await prisma.booking.findUnique({
+      where: { paymentReference: reference },
+      include: { property: { select: { managerCognitoId: true, landlordCognitoId: true } } },
+    });
+    if (!booking) {
+      res.status(404).json({ message: "Booking not found for this reference" });
+      return;
+    }
+
+    const callerId = req.user?.id;
+    const callerRole = req.user?.role;
+    const isTenant = booking.tenantCognitoId === callerId;
+    const isMgr = booking.property.managerCognitoId === callerId;
+    const isOwner = booking.property.landlordCognitoId === callerId;
+    if (callerRole !== "admin" && !isTenant && !isMgr && !isOwner) {
+      res.status(403).json({ message: "Access Denied" });
+      return;
+    }
+
+    const verification = await verifyTransaction(reference);
+    if (verification.data.status !== "success") {
+      res.status(400).json({ message: "Payment not successful" });
+      return;
+    }
+
+    const result = await handleBookingPaymentSuccess(booking.id, reference);
+    res.json({
+      message: result.alreadyProcessed ? "Already processed" : "Booking payment confirmed",
+      bookingId: booking.id,
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error verifying booking payment: ${error.message}` });
   }
 };
 
@@ -225,12 +332,23 @@ export const confirmBooking = async (
       });
       return;
     }
+    if (!booking.paidAt) {
+      res.status(400).json({
+        message: "Cannot confirm an unpaid booking — the guest must pay first.",
+      });
+      return;
+    }
 
     const updated = await prisma.booking.update({
       where: { id: Number(id) },
       data: { status: "Confirmed" },
       include: { property: { include: { location: true } } },
     });
+
+    // Release the host payout now that the paid request is accepted.
+    await createPayoutsForBooking(booking.id).catch((err) =>
+      console.error("[PAYOUT] Booking confirm payout error:", err.message)
+    );
 
     // Triple-notify tenant: booking confirmed
     await tripleNotify({

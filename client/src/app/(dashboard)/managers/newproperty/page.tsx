@@ -38,7 +38,7 @@ const NewProperty = () => {
             securityDeposit: 500000,
             applicationFee: 50000,
             serviceFee: undefined,
-            agencyFee: undefined,
+            agencyFeePct: undefined,
             legalFee: undefined,
             paymentFrequency: "Monthly",
             isPetsAllowed: true,
@@ -148,6 +148,9 @@ const NewProperty = () => {
     const watchListingMode = form.watch("listingMode");
     const isShortlet = watchListingMode === "Shortlet" || watchListingMode === "Both";
     const selectedCity = form.watch("city");
+    // Landlord listings are managed by Havyn, which charges the full 10% agency
+    // fee automatically. Only independent agents set their own agency rate.
+    const isLandlord = authUser?.userRole?.toLowerCase() === "landlord";
 
     useEffect(() => {
         if (selectedCity && NIGERIAN_CITIES[selectedCity]) {
@@ -308,31 +311,31 @@ const NewProperty = () => {
                                     type="number"
                                 />
 
-                                <CustomFormField
-                                    name="applicationFee"
-                                    label="Application Fee (₦)"
-                                    type="number"
-                                />
+                                {!isLandlord && (
+                                    <CustomFormField
+                                        name="agencyFeePct"
+                                        label="Agency Fee (% of annual rent, max 10%)"
+                                        type="number"
+                                    />
+                                )}
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <CustomFormField
-                                    name="serviceFee"
-                                    label="Service Charge (₦, optional)"
-                                    type="number"
-                                />
+                            <CustomFormField
+                                name="serviceFee"
+                                label="Service Charge (₦, optional)"
+                                type="number"
+                            />
 
-                                <CustomFormField
-                                    name="agencyFee"
-                                    label="Agency Fee (₦, optional)"
-                                    type="number"
-                                />
-
-                                <CustomFormField
-                                    name="legalFee"
-                                    label="Legal Fee (₦, optional)"
-                                    type="number"
-                                />
+                            {/* Platform-controlled fees — not set per listing */}
+                            <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-xs text-muted-foreground space-y-1">
+                                <p className="font-medium text-foreground">Platform-set fees (applied automatically)</p>
+                                <p>• Verification fee: a flat ₦10,000 paid by the applicant (non-refundable, covers identity checks).</p>
+                                <p>• Legal/agreement fee: 10% of annual rent.</p>
+                                {isLandlord ? (
+                                    <p>• Agency fee: 10% of annual rent, managed by Havyn on your behalf.</p>
+                                ) : (
+                                    <p>• Agency fee: the percentage you set above, capped at 10% of annual rent.</p>
+                                )}
                             </div>
 
                             <CustomFormField
@@ -346,6 +349,26 @@ const NewProperty = () => {
                                     { value: "Annually", label: "Annually" },
                                 ]}
                             />
+
+                            {(() => {
+                                const freq = form.watch("paymentFrequency");
+                                const monthly = Number(form.watch("pricePerMonth")) || 0;
+                                const annual = Number(form.watch("pricePerAnnum")) || 0;
+                                const multiplier = freq === "Quarterly" ? 3 : freq === "Biannually" ? 6 : freq === "Annually" ? 12 : 1;
+                                const periodAmount = freq === "Annually" && annual > 0 ? annual : monthly * multiplier;
+                                const periodLabel = freq === "Quarterly" ? "quarter" : freq === "Biannually" ? "6 months" : freq === "Annually" ? "year" : "month";
+                                if (!periodAmount) return null;
+                                return (
+                                    <div className="rounded-lg border border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/30 p-3 text-xs text-blue-800 dark:text-blue-300">
+                                        <span className="font-medium">Tenant is billed {formatNaira(periodAmount)} per {periodLabel}.</span>
+                                        {freq !== "Monthly" && (
+                                            <> That&apos;s {formatNaira(monthly)}/month × {multiplier}
+                                            {freq === "Annually" && annual > 0 ? " (using your annual rent)" : ""}. </>
+                                        )}{" "}
+                                        This full period&apos;s rent — plus the deposit and any fees — is collected up front at move-in.
+                                    </div>
+                                );
+                            })()}
                         </div>
 
                         {/* Property Details */}

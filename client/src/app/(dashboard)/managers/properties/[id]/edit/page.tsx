@@ -21,6 +21,7 @@ import {
 import { ArrowLeft, Save, Trash2, Send, Loader2 } from "lucide-react";
 import Header from "@/components/Header";
 import Link from "next/link";
+import LeaseClauseEditor from "@/components/LeaseClauseEditor";
 
 const EditPropertyPage = () => {
   const { id } = useParams();
@@ -38,6 +39,7 @@ const EditPropertyPage = () => {
     pricePerMonth: 0,
     securityDeposit: 0,
     applicationFee: 0,
+    agencyFeePct: 0,
     beds: 1,
     baths: 1,
     squareFeet: 0,
@@ -70,6 +72,7 @@ const EditPropertyPage = () => {
         pricePerMonth: property.pricePerMonth || 0,
         securityDeposit: property.securityDeposit || 0,
         applicationFee: property.applicationFee || 0,
+        agencyFeePct: (property as any).agencyFeePct || 0,
         beds: property.beds || 1,
         baths: property.baths || 1,
         squareFeet: property.squareFeet || 0,
@@ -210,15 +213,27 @@ const EditPropertyPage = () => {
                 className="rounded-xl border-border/50"
               />
             </div>
-            <div>
-              <label className="text-sm font-medium text-foreground mb-1 block">Application Fee ({"\u20A6"})</label>
-              <Input
-                type="number"
-                value={form.applicationFee}
-                onChange={(e) => setForm((p) => ({ ...p, applicationFee: Number(e.target.value) }))}
-                className="rounded-xl border-border/50"
-              />
-            </div>
+            {isLandlord ? (
+              <div className="flex items-end">
+                <p className="text-xs text-muted-foreground">
+                  Verification (\u20A610,000), legal (10% of annual rent) and the agency fee
+                  (10%, managed by Havyn) are set by the platform automatically.
+                </p>
+              </div>
+            ) : (
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1 block">Agency Fee (% of annual rent)</label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={10}
+                  value={form.agencyFeePct}
+                  onChange={(e) => setForm((p) => ({ ...p, agencyFeePct: Number(e.target.value) }))}
+                  className="rounded-xl border-border/50"
+                />
+                <p className="text-xs text-muted-foreground mt-1">Capped at 10%. Verification (\u20A610,000) and legal (10%) are platform-set.</p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -469,6 +484,11 @@ const EditPropertyPage = () => {
               />
             </div>
           </div>
+        </div>
+
+        {/* Tenancy agreement clause customization */}
+        <div className="p-6 border-t border-border/50">
+          <LeaseClauseEditor propertyId={propertyId} />
         </div>
 
         {/* Save */}

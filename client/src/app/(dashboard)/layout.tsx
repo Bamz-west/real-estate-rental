@@ -4,7 +4,8 @@ import Navbar from "@/components/Navbar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import Sidebar from "@/components/AppSidebar"
 import { NAVBAR_HEIGHT } from "@/lib/constants";
-import { useGetAuthUserQuery } from "@/state/api";
+import { api, useGetAuthUserQuery } from "@/state/api";
+import { useAppDispatch } from "@/state/redux";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { connectSocket, disconnectSocket, getSocket } from "@/lib/socket";
@@ -12,6 +13,7 @@ import { toast } from "sonner";
 
 const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
     const { data: authUser, isLoading: authLoading } = useGetAuthUserQuery();
+    const dispatch = useAppDispatch();
     const router = useRouter();
     const pathname = usePathname();
     const hasRedirected = useRef(false);
@@ -21,6 +23,13 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
         if (!authUser?.cognitoInfo?.userId) return;
 
         const socket = connectSocket(authUser.cognitoInfo.userId);
+
+        // Any server push to this user means their notification feed changed —
+        // invalidate so BOTH the bell badge and the dropdown list refetch
+        // immediately (not just on the 60s poll).
+        socket.onAny(() => {
+            dispatch(api.util.invalidateTags(["Notifications"]));
+        });
 
         socket.on("verification_update", (data: { status: string; note?: string }) => {
             if (data.status === "approved") {
@@ -98,6 +107,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
         return () => {
             const s = getSocket();
             if (s) {
+                s.offAny();
                 s.off("verification_update");
                 s.off("new_application");
                 s.off("application_status");
@@ -129,8 +139,12 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 
         if (needsRedirect) {
             hasRedirected.current = true;
+            // PropertyOps admins have no access to the platform dashboard — their
+            // home is the Ops Console.
+            const adminTier = (authUser?.userInfo as { role?: string } | undefined)?.role;
+            const adminHome = adminTier === "PropertyOps" ? "/admin/ops" : "/admin/dashboard";
             const defaultPath =
-                userRole === "admin" ? "/admin/dashboard" :
+                userRole === "admin" ? adminHome :
                 userRole === "manager" ? "/managers/properties" :
                 userRole === "landlord" ? "/landlords/properties" :
                 "/tenants/favorites";
