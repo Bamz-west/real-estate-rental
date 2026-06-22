@@ -296,6 +296,10 @@ model Property {
   status                 ListingStatus       @default(Draft)
   verifiedAt             DateTime?
   verifiedBy             Int?
+  // Set when an admin approves an ownership/authority document for this
+  // property. A listing cannot go Live until this is non-null. Existing Live
+  // listings created before this gate are grandfathered (null but still Live).
+  ownershipVerifiedAt    DateTime?
   rejectionReason        String?
   totalUnits             Int                 @default(1)
   listingMode            ListingMode         @default(LongTerm)
@@ -463,7 +467,13 @@ model Landlord {
 model OwnershipVerification {
   id                Int              @id @default(autoincrement())
   propertyId        Int
-  landlordCognitoId String
+  // Who uploaded the document and in what capacity. Landlords prove ownership
+  // (CofO/deed/etc.); managers/agents prove authority to let (authorization
+  // letter / management agreement). landlordCognitoId is only set when the
+  // submitter is the landlord, so it is nullable.
+  submittedByCognitoId String        @default("")
+  submitterRole        String        @default("landlord") // "landlord" | "manager"
+  landlordCognitoId    String?
   documentType      OwnershipDocType
   documentUrl       String
   status            OwnershipStatus  @default(Pending)
@@ -472,11 +482,12 @@ model OwnershipVerification {
   reviewedAt        DateTime?
   createdAt         DateTime         @default(now())
 
-  property Property @relation(fields: [propertyId], references: [id])
-  landlord Landlord @relation(fields: [landlordCognitoId], references: [cognitoId])
+  property Property  @relation(fields: [propertyId], references: [id])
+  landlord Landlord? @relation(fields: [landlordCognitoId], references: [cognitoId])
 
   @@index([propertyId])
   @@index([landlordCognitoId])
+  @@index([submittedByCognitoId])
   @@index([status])
 }
 
@@ -898,10 +909,15 @@ enum BookingStatus {
 }
 
 enum OwnershipDocType {
+  // Proof of ownership (landlords)
   CofO
   DeedOfAssignment
   SurveyPlan
   Receipt
+  // Proof of authority to let (agents/managers acting for an owner)
+  AuthorizationToLet
+  ManagementAgreement
+  PowerOfAttorney
 }
 
 enum OwnershipStatus {

@@ -8,6 +8,7 @@ import {
 } from "@/state/api";
 import { AlertTriangle, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import DataPrivacyCard from "@/components/DataPrivacyCard";
 
 const DangerZoneDeleteAccount = () => {
   const { data: deletionStatus, refetch } = useGetDeletionStatusQuery();
@@ -38,6 +39,8 @@ const DangerZoneDeleteAccount = () => {
   };
 
   return (
+    <>
+    <DataPrivacyCard />
     <div className="mx-8 mb-8 border border-rose-200 dark:border-rose-800 rounded-xl overflow-hidden">
       <div className="bg-rose-50 dark:bg-rose-950/30 px-5 py-3 border-b border-rose-200 dark:border-rose-800">
         <div className="flex items-center gap-2">
@@ -142,6 +145,7 @@ const DangerZoneDeleteAccount = () => {
         )}
       </div>
     </div>
+    </>
   );
 };
 

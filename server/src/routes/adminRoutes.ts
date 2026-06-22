@@ -72,6 +72,13 @@ import {
 } from "../controllers/adminFinancialControllers";
 import { getPnL, exportPnLCsv } from "../controllers/adminPnLControllers";
 import {
+  exportPayoutsCsv,
+  exportRefundsCsv,
+  exportEscrowCsv,
+  exportDepositClaimsCsv,
+  exportPaymentsCsv,
+} from "../controllers/complianceExportControllers";
+import {
   listSuppressionsAdmin,
   removeSuppressionAdmin,
 } from "../controllers/sesWebhookControllers";
@@ -187,6 +194,15 @@ router.get("/financial/transactions", getTransactionLog);
 // window for accounting reconciliation.
 router.get("/financial/pnl", requireFinanceAdmin(), getPnL);
 router.get("/financial/pnl/export", requireFinanceAdmin(), exportPnLCsv);
+
+// Compliance: full-window downloadable financial trails. Each streams the
+// entire filtered table as signed CSV (X-Export-Signature) and is itself
+// audited. FinanceAdmin tier. Accepts ?startDate=&endDate=.
+router.get("/financial/payments/export", requireFinanceAdmin(), exportPaymentsCsv);
+router.get("/financial/payouts/export", requireFinanceAdmin(), exportPayoutsCsv);
+router.get("/financial/refunds/export", requireFinanceAdmin(), exportRefundsCsv);
+router.get("/financial/escrow/export", requireFinanceAdmin(), exportEscrowCsv);
+router.get("/financial/deposit-claims/export", requireFinanceAdmin(), exportDepositClaimsCsv);
 
 // Email suppression list — populated by SES bounce/complaint webhook. Admins
 // can review and manually unsuppress (e.g. user confirms the bounce was a

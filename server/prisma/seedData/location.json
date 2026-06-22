@@ -1,12 +1,22 @@
 [
-  {"id":1,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"12 Admiralty Way","postalCode":"101233","coordinates":"POINT(3.4220 6.4281)"},
+  {"id":1,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"12 Admiralty Way, Lekki Phase 1","postalCode":"101233","coordinates":"POINT(3.4730 6.4370)"},
   {"id":2,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"5 Alexander Road, Ikoyi","postalCode":"101233","coordinates":"POINT(3.4340 6.4480)"},
-  {"id":3,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"18 Akin Adesola Street, VI","postalCode":"101241","coordinates":"POINT(3.4190 6.4310)"},
-  {"id":4,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"7 Fola Osibo Street, Lekki Phase 1","postalCode":"105102","coordinates":"POINT(3.4730 6.4370)"},
+  {"id":3,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"18 Akin Adesola Street, Victoria Island","postalCode":"101241","coordinates":"POINT(3.4190 6.4310)"},
+  {"id":4,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"7 Fola Osibo Street, Lekki Phase 1","postalCode":"105102","coordinates":"POINT(3.4760 6.4400)"},
   {"id":5,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"22 Joel Ogunnaike Street, Ikeja GRA","postalCode":"100271","coordinates":"POINT(3.3470 6.5790)"},
   {"id":6,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"3 Bode Thomas Street, Surulere","postalCode":"101283","coordinates":"POINT(3.3570 6.4920)"},
   {"id":7,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"14 Opebi Road, Ikeja","postalCode":"100281","coordinates":"POINT(3.3590 6.5870)"},
   {"id":8,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"9 Admiralty Estate, Lekki Phase 2","postalCode":"105102","coordinates":"POINT(3.5410 6.4400)"},
-  {"id":9,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"1 Banana Island Road","postalCode":"101233","coordinates":"POINT(3.4260 6.4560)"},
-  {"id":10,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"45 Kudirat Abiola Way, Gbagada","postalCode":"100234","coordinates":"POINT(3.3880 6.5530)"}
+  {"id":9,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"1 Banana Island Road, Ikoyi","postalCode":"101233","coordinates":"POINT(3.4260 6.4560)"},
+  {"id":10,"country":"Nigeria","city":"Lagos","state":"Lagos","address":"45 Kudirat Abiola Way, Gbagada","postalCode":"100234","coordinates":"POINT(3.3880 6.5530)"},
+  {"id":11,"country":"Nigeria","city":"Abuja","state":"FCT","address":"15 Gana Street, Maitama","postalCode":"900271","coordinates":"POINT(7.4951 9.0820)"},
+  {"id":12,"country":"Nigeria","city":"Abuja","state":"FCT","address":"4 Aminu Kano Crescent, Wuse 2","postalCode":"900288","coordinates":"POINT(7.4731 9.0765)"},
+  {"id":13,"country":"Nigeria","city":"Abuja","state":"FCT","address":"House 22, 3rd Avenue, Gwarinpa","postalCode":"900108","coordinates":"POINT(7.4084 9.1107)"},
+  {"id":14,"country":"Nigeria","city":"Port Harcourt","state":"Rivers","address":"6 Evo Road, GRA Phase 2","postalCode":"500272","coordinates":"POINT(7.0134 4.8156)"},
+  {"id":15,"country":"Nigeria","city":"Port Harcourt","state":"Rivers","address":"30 Trans-Amadi Industrial Layout","postalCode":"500102","coordinates":"POINT(7.0299 4.7984)"},
+  {"id":16,"country":"Nigeria","city":"Ibadan","state":"Oyo","address":"8 Awosika Avenue, Old Bodija","postalCode":"200285","coordinates":"POINT(3.9070 7.4392)"},
+  {"id":17,"country":"Nigeria","city":"Ibadan","state":"Oyo","address":"12 Jericho GRA","postalCode":"200223","coordinates":"POINT(3.8741 7.3964)"},
+  {"id":18,"country":"Nigeria","city":"Enugu","state":"Enugu","address":"19 Fountain Crescent, Independence Layout","postalCode":"400102","coordinates":"POINT(7.5248 6.4413)"},
+  {"id":19,"country":"Nigeria","city":"Kano","state":"Kano","address":"10 Ahmadu Bello Way, Nassarawa GRA","postalCode":"700213","coordinates":"POINT(8.5364 12.0095)"},
+  {"id":20,"country":"Nigeria","city":"Abeokuta","state":"Ogun","address":"5 Quarry Road, Oke-Ilewo","postalCode":"110101","coordinates":"POINT(3.3500 7.1557)"}
 ]

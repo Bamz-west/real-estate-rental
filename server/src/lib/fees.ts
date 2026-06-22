@@ -14,10 +14,17 @@
 export const VERIFICATION_FEE_NAIRA = 10_000;
 export const LEGAL_FEE_PCT = 10;
 export const AGENCY_FEE_CAP_PCT = 10;
+// Renewals carry a reduced agency/renewal commission (no new agreement is
+// drafted, so legal + application fees are waived). Industry-standard renewal
+// commission in Nigeria is roughly half the first-let agency fee.
+export const RENEWAL_AGENCY_FEE_PCT = 5;
 // Shortlet bookings are a separate rail from long-let rent: the platform takes a
 // service commission on the accommodation here (this is independent of the
 // scrapped long-let rent commission). Competitive vs Airbnb's ~15% host fee.
 export const BOOKING_COMMISSION_PCT = 10;
+// Platform ceiling separating a shortlet (nightly booking rail) from a tenancy
+// (lease rail). Stays longer than this must go through the lease flow.
+export const SHORTLET_MAX_NIGHTS = 90;
 
 interface PriceInput {
   pricePerMonth: number;
@@ -40,6 +47,11 @@ export function legalFeeForProperty(property: PriceInput, units = 1): number {
 /** Hard cap for the agency fee = 10% of annual rent. */
 export function agencyFeeCap(property: PriceInput, units = 1): number {
   return Math.round(annualRent(property, units) * (AGENCY_FEE_CAP_PCT / 100));
+}
+
+/** Reduced renewal commission = 5% of annual rent (legal/application waived). */
+export function renewalAgencyFee(property: PriceInput, units = 1): number {
+  return Math.round(annualRent(property, units) * (RENEWAL_AGENCY_FEE_PCT / 100));
 }
 
 /**
@@ -77,4 +89,29 @@ export function agencyFeeFromPct(
   const clamped = clampAgencyPct(pct);
   if (clamped == null || clamped === 0) return null;
   return Math.round(annualRent(property, units) * (clamped / 100));
+}
+
+// Independent-agent listings default to the standard 10% agency rate. The agent
+// can pick a lower rate (or 0 to waive), but leaving it unset must NOT silently
+// mean "no agency fee" — it means the platform-standard 10%.
+export const DEFAULT_AGENCY_FEE_PCT = AGENCY_FEE_CAP_PCT;
+
+/** Effective agency percentage: unset → standard 10%; otherwise clamped [0,10]. */
+export function effectiveAgencyPct(pct: number | null | undefined): number {
+  if (pct == null || Number.isNaN(pct)) return DEFAULT_AGENCY_FEE_PCT;
+  return clampAgencyPct(pct) ?? DEFAULT_AGENCY_FEE_PCT;
+}
+
+/**
+ * Agency fee for an independent-agent listing. A null/unset percentage defaults
+ * to the standard 10% of annual rent; an explicit 0 means the agent waived it.
+ */
+export function independentAgencyFee(
+  property: PriceInput,
+  pct: number | null | undefined,
+  units = 1
+): number | null {
+  const effective = effectiveAgencyPct(pct);
+  if (effective === 0) return null;
+  return Math.round(annualRent(property, units) * (effective / 100));
 }

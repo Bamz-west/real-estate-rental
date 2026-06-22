@@ -37,6 +37,7 @@ const EditPropertyPage = () => {
     name: "",
     description: "",
     pricePerMonth: 0,
+    pricePerAnnum: 0,
     securityDeposit: 0,
     applicationFee: 0,
     agencyFeePct: 0,
@@ -70,6 +71,7 @@ const EditPropertyPage = () => {
         name: property.name || "",
         description: property.description || "",
         pricePerMonth: property.pricePerMonth || 0,
+        pricePerAnnum: property.pricePerAnnum || 0,
         securityDeposit: property.securityDeposit || 0,
         applicationFee: property.applicationFee || 0,
         agencyFeePct: (property as any).agencyFeePct || 0,
@@ -109,7 +111,10 @@ const EditPropertyPage = () => {
   const propertiesPath = isLandlord ? "/landlords/properties" : "/managers/properties";
 
   const handleSave = async () => {
-    await updateProperty({ id: propertyId, ...form });
+    // Annual rent is always derived from the monthly rent — never send a stale
+    // value the server would otherwise honour.
+    const pricePerAnnum = (Number(form.pricePerMonth) || 0) * 12;
+    await updateProperty({ id: propertyId, ...form, pricePerAnnum });
     router.push(propertiesPath);
   };
 
@@ -199,16 +204,28 @@ const EditPropertyPage = () => {
               <label className="text-sm font-medium text-foreground mb-1 block">Monthly Rent ({"\u20A6"})</label>
               <Input
                 type="number"
-                value={form.pricePerMonth}
+                value={form.pricePerMonth || ""}
                 onChange={(e) => setForm((p) => ({ ...p, pricePerMonth: Number(e.target.value) }))}
                 className="rounded-xl border-border/50"
               />
             </div>
             <div>
+              <label className="text-sm font-medium text-foreground mb-1 block">Annual Rent ({"\u20A6"})</label>
+              <Input
+                type="text"
+                inputMode="numeric"
+                readOnly
+                disabled
+                value={(Number(form.pricePerMonth) || 0) * 12 ? ((Number(form.pricePerMonth) || 0) * 12).toLocaleString() : ""}
+                className="rounded-xl border-border/50 bg-muted/50 cursor-not-allowed"
+              />
+              <p className="text-xs text-muted-foreground mt-1">Auto-calculated as 12&times; the monthly rent.</p>
+            </div>
+            <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Security Deposit ({"\u20A6"})</label>
               <Input
                 type="number"
-                value={form.securityDeposit}
+                value={form.securityDeposit || ""}
                 onChange={(e) => setForm((p) => ({ ...p, securityDeposit: Number(e.target.value) }))}
                 className="rounded-xl border-border/50"
               />
@@ -227,7 +244,7 @@ const EditPropertyPage = () => {
                   type="number"
                   min={0}
                   max={10}
-                  value={form.agencyFeePct}
+                  value={form.agencyFeePct || ""}
                   onChange={(e) => setForm((p) => ({ ...p, agencyFeePct: Number(e.target.value) }))}
                   className="rounded-xl border-border/50"
                 />
@@ -245,7 +262,7 @@ const EditPropertyPage = () => {
               <label className="text-sm font-medium text-foreground mb-1 block">Beds</label>
               <Input
                 type="number"
-                value={form.beds}
+                value={form.beds || ""}
                 onChange={(e) => setForm((p) => ({ ...p, beds: Number(e.target.value) }))}
                 className="rounded-xl border-border/50"
               />
@@ -254,7 +271,7 @@ const EditPropertyPage = () => {
               <label className="text-sm font-medium text-foreground mb-1 block">Baths</label>
               <Input
                 type="number"
-                value={form.baths}
+                value={form.baths || ""}
                 onChange={(e) => setForm((p) => ({ ...p, baths: Number(e.target.value) }))}
                 className="rounded-xl border-border/50"
               />
@@ -263,7 +280,7 @@ const EditPropertyPage = () => {
               <label className="text-sm font-medium text-foreground mb-1 block">Area (sqm)</label>
               <Input
                 type="number"
-                value={form.squareFeet}
+                value={form.squareFeet || ""}
                 onChange={(e) => setForm((p) => ({ ...p, squareFeet: Number(e.target.value) }))}
                 className="rounded-xl border-border/50"
               />
@@ -287,7 +304,7 @@ const EditPropertyPage = () => {
             <Input
               type="number"
               min={1}
-              value={form.totalUnits}
+              value={form.totalUnits || ""}
               onChange={(e) => setForm((p) => ({ ...p, totalUnits: Number(e.target.value) }))}
               className="rounded-xl border-border/50 max-w-[200px]"
             />
@@ -340,7 +357,7 @@ const EditPropertyPage = () => {
                   <label className="text-sm font-medium text-foreground mb-1 block">Nightly Price ({"\u20A6"})</label>
                   <Input
                     type="number"
-                    value={form.nightlyPrice}
+                    value={form.nightlyPrice || ""}
                     onChange={(e) => setForm((p) => ({ ...p, nightlyPrice: Number(e.target.value) }))}
                     className="rounded-xl border-border/50"
                   />
@@ -349,7 +366,7 @@ const EditPropertyPage = () => {
                   <label className="text-sm font-medium text-foreground mb-1 block">Cleaning Fee ({"\u20A6"})</label>
                   <Input
                     type="number"
-                    value={form.cleaningFee}
+                    value={form.cleaningFee || ""}
                     onChange={(e) => setForm((p) => ({ ...p, cleaningFee: Number(e.target.value) }))}
                     className="rounded-xl border-border/50"
                   />
@@ -358,7 +375,7 @@ const EditPropertyPage = () => {
                   <label className="text-sm font-medium text-foreground mb-1 block">Caution Deposit ({"\u20A6"})</label>
                   <Input
                     type="number"
-                    value={form.cautionDeposit}
+                    value={form.cautionDeposit || ""}
                     onChange={(e) => setForm((p) => ({ ...p, cautionDeposit: Number(e.target.value) }))}
                     className="rounded-xl border-border/50"
                   />
@@ -371,7 +388,7 @@ const EditPropertyPage = () => {
                   <Input
                     type="number"
                     min={1}
-                    value={form.minNights}
+                    value={form.minNights || ""}
                     onChange={(e) => setForm((p) => ({ ...p, minNights: Number(e.target.value) }))}
                     className="rounded-xl border-border/50"
                   />
@@ -381,7 +398,7 @@ const EditPropertyPage = () => {
                   <Input
                     type="number"
                     min={1}
-                    value={form.maxNights}
+                    value={form.maxNights || ""}
                     onChange={(e) => setForm((p) => ({ ...p, maxNights: Number(e.target.value) }))}
                     className="rounded-xl border-border/50"
                   />

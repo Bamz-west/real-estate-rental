@@ -2,7 +2,7 @@
 
 import { Mail, MapPin, PhoneCall, Calendar, ChevronDown, ChevronUp, Briefcase, Users, PawPrint, Home, Star, User, Heart } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { formatNaira, formatDateSafe } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
@@ -307,4 +307,4 @@ const ApplicationCard = ({
     );
 }
 
-export default ApplicationCard;
+export default memo(ApplicationCard);

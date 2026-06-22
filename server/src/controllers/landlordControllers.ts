@@ -5,6 +5,9 @@ import { prisma } from "../lib/prisma";
 import { getLandlordVerificationTier } from "../lib/profileCompleteness";
 import { compressProfileImage } from "../lib/imageCompression";
 import { LANDLORD_SUBSCRIPTION_TIERS } from "../lib/landlordSubscriptionTiers";
+import { findConflictingProfileRole } from "../lib/roleGuard";
+import { tripleNotify, resolveUserContact } from "../lib/notifications";
+import { sendOwnershipReviewNotification, sendWelcomeEmail } from "../lib/email";
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
@@ -63,9 +66,23 @@ export const createLandlord = async (
       return;
     }
 
+    // Cross-role exclusivity — block if this sub already holds a
+    // tenant/manager profile (defense against role self-assignment).
+    const conflict = await findConflictingProfileRole(cognitoId, "landlord");
+    if (conflict) {
+      res.status(409).json({ message: `This account is already registered as a ${conflict}.` });
+      return;
+    }
+
     const landlord = await prisma.landlord.create({
       data: { cognitoId, name, email, phoneNumber },
     });
+
+    // Welcome email — fire-and-forget so signup never blocks on SES.
+    if (landlord.email) {
+      sendWelcomeEmail({ email: landlord.email, name: landlord.name, userType: "landlord" })
+        .catch((err) => console.error("Welcome email error:", err.message));
+    }
 
     res.status(201).json(landlord);
   } catch (error: any) {
@@ -258,6 +275,74 @@ export const getLandlordProperties = async (
   }
 };
 
+// ─── Owner visibility: per-property overview ─────────────────
+// Landlords are hands-off owners (Havyn manages the property), so this is
+// their read-only window into what's happening: who's renting, rent payment
+// health, open maintenance, and pending applications. No actions exposed.
+export const getLandlordPropertyOverview = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { cognitoId, id } = req.params;
+    const propertyId = Number(id);
+
+    const property = await prisma.property.findUnique({
+      where: { id: propertyId },
+      include: {
+        location: true,
+        manager: { select: { name: true, email: true } },
+      },
+    });
+
+    if (!property || property.landlordCognitoId !== cognitoId) {
+      res.status(404).json({ message: "Property not found" });
+      return;
+    }
+
+    const [leases, maintenance, pendingApplications] = await Promise.all([
+      prisma.lease.findMany({
+        where: { propertyId },
+        orderBy: { endDate: "desc" },
+        take: 5,
+        include: {
+          tenant: { select: { name: true, email: true, phoneNumber: true } },
+          payments: { orderBy: { dueDate: "desc" }, take: 6 },
+        },
+      }),
+      prisma.maintenanceRequest.findMany({
+        where: { propertyId },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        include: { tenant: { select: { name: true } } },
+      }),
+      prisma.application.count({ where: { propertyId, status: "Pending" } }),
+    ]);
+
+    const now = new Date();
+    const activeLease =
+      leases.find((l) => l.leaseStatus === "Active" && new Date(l.endDate) >= now) ||
+      leases.find((l) => new Date(l.endDate) >= now && l.leaseStatus !== "Terminated") ||
+      null;
+    const openMaintenance = maintenance.filter((m) =>
+      ["Submitted", "Acknowledged", "InProgress"].includes(m.status)
+    ).length;
+
+    res.json({
+      property,
+      activeLease,
+      pastLeases: leases.filter((l) => l.id !== activeLease?.id),
+      maintenance,
+      openMaintenance,
+      pendingApplications,
+    });
+  } catch (error: any) {
+    res
+      .status(500)
+      .json({ message: `Error retrieving property overview: ${error.message}` });
+  }
+};
+
 // ─── Assign Agent to Property (RETIRED) ──────────────────────
 // Havyn is now the managing agent for every landlord property. Landlords no
 // longer select or change the agent. Endpoint kept to return a clear message
@@ -344,6 +429,8 @@ export const submitOwnershipVerification = async (
       data: {
         propertyId: Number(propertyId),
         landlordCognitoId,
+        submittedByCognitoId: landlordCognitoId,
+        submitterRole: "landlord",
         documentType: documentType as any,
         documentUrl: uploadResult.Location!,
       },
@@ -415,7 +502,51 @@ export const reviewOwnershipVerification = async (
         reviewNotes: reviewNotes || null,
         reviewedAt: new Date(),
       },
+      include: { property: { select: { id: true, name: true } } },
     });
+
+    // Approving the document clears the ownership gate on the property, allowing
+    // an admin to take the listing Live. Rejecting leaves the gate closed.
+    if (newStatus === "Verified") {
+      await prisma.property.update({
+        where: { id: updated.propertyId },
+        data: { ownershipVerifiedAt: new Date() },
+      });
+    }
+
+    // Notify whoever submitted the document (landlord or managing agent).
+    const recipientId = verification.submittedByCognitoId || verification.landlordCognitoId;
+    if (recipientId) {
+      const userType = (verification.submitterRole === "manager" ? "manager" : "landlord") as
+        | "manager"
+        | "landlord";
+      const contact = await resolveUserContact(recipientId);
+      await tripleNotify({
+        userCognitoId: recipientId,
+        userType,
+        type: "SystemAlert",
+        title: newStatus === "Verified" ? "Ownership verified" : "Ownership document rejected",
+        message:
+          newStatus === "Verified"
+            ? `Your ownership/authority document for "${updated.property.name}" was approved. Submit the listing for review to publish it.`
+            : `Your ownership/authority document for "${updated.property.name}" was rejected${
+                reviewNotes ? `: ${reviewNotes}` : ""
+              }. Please re-upload a valid document.`,
+        metadata: { propertyId: updated.propertyId, status: newStatus },
+        socketEvent: newStatus === "Verified" ? "ownership_verified" : "ownership_rejected",
+        socketData: { propertyId: updated.propertyId, status: newStatus },
+        emailFn: contact?.email
+          ? () =>
+              sendOwnershipReviewNotification({
+                email: contact.email,
+                name: contact.name,
+                propertyName: updated.property.name,
+                approved: newStatus === "Verified",
+                note: reviewNotes || undefined,
+              })
+          : undefined,
+      });
+    }
 
     res.json(updated);
   } catch (error: any) {

@@ -129,6 +129,17 @@ const ManagerMaintenancePage = () => {
 
                     <p className="text-sm text-muted-foreground mb-3 leading-relaxed">{req.description}</p>
 
+                    {req.photoUrls?.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mb-3">
+                        {req.photoUrls.map((url: string, idx: number) => (
+                          <a key={idx} href={url} target="_blank" rel="noopener noreferrer">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={url} alt={`Issue photo ${idx + 1}`} className="w-16 h-16 object-cover rounded-xl border border-border/50 hover:opacity-80 transition-opacity" />
+                          </a>
+                        ))}
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap gap-2">
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${status.bg} ${status.text}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${status.dot}`} />

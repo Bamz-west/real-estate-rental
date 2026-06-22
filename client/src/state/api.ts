@@ -444,6 +444,15 @@ export const api = createApi({
       }
     }),
 
+    // Payments across ALL of a property's leases. Use this on the manager
+    // property-tenants view: it returns [] (not a 404) when the property has no
+    // leases yet, so an empty property renders a clean empty state instead of a
+    // "server error". (getPayments above is keyed by leaseId, not propertyId.)
+    getPropertyPayments: build.query<Payment[], number>({
+      query: (propertyId) => `properties/${propertyId}/payments`,
+      providesTags: ["Payments"],
+    }),
+
     // Application RELATED ENDPOINTS
     getApplications: build.query<
       Application[],
@@ -653,6 +662,23 @@ export const api = createApi({
       invalidatesTags: ["Maintenance"],
       async onQueryStarted(_, { queryFulfilled }) {
         await withToast(queryFulfilled, { success: "Maintenance updated.", error: "Failed to update." });
+      },
+    }),
+    getOpsRenewals: build.query<OpsPaginated, OpsListArgs | void>({
+      query: (args) => `ops/renewals${opsQs(args || {})}`,
+      providesTags: ["Leases"],
+    }),
+    opsProcessRenewal: build.mutation<
+      any,
+      { id: number; action: "approve" | "reject"; newRent?: number; durationMonths?: number }
+    >({
+      query: ({ id, ...body }) => ({ url: `ops/renewals/${id}`, method: "PUT", body }),
+      invalidatesTags: ["Leases"],
+      async onQueryStarted({ action }, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: action === "approve" ? "Renewal approved — new lease created." : "Renewal rejected.",
+          error: "Failed to process renewal.",
+        });
       },
     }),
     getOpsBookings: build.query<OpsPaginated, OpsListArgs | void>({
@@ -1145,8 +1171,12 @@ export const api = createApi({
     }),
 
     // ─── LEASE RENEWAL ENDPOINTS ───
-    requestLeaseRenewal: build.mutation<any, { id: number; note?: string }>({
-      query: ({ id, note }) => ({ url: `leases/${id}/renew`, method: "POST", body: { note } }),
+    requestLeaseRenewal: build.mutation<any, { id: number; note?: string; requestedTermMonths?: number }>({
+      query: ({ id, note, requestedTermMonths }) => ({
+        url: `leases/${id}/renew`,
+        method: "POST",
+        body: { note, requestedTermMonths },
+      }),
       invalidatesTags: ["Leases"],
       async onQueryStarted(_, { queryFulfilled }) {
         await withToast(queryFulfilled, { success: "Renewal requested!", error: "Failed to request renewal." });
@@ -1198,7 +1228,7 @@ export const api = createApi({
       },
     }),
 
-    createMaintenanceRequest: build.mutation<any, { title: string; description: string; category: string; priority: string; propertyId: number }>({
+    createMaintenanceRequest: build.mutation<any, FormData>({
       query: (body) => ({ url: "maintenance", method: "POST", body }),
       invalidatesTags: ["Maintenance"],
       async onQueryStarted(_, { queryFulfilled }) {
@@ -1648,6 +1678,11 @@ export const api = createApi({
       providesTags: ["Properties"],
     }),
 
+    getLandlordPropertyOverview: build.query<any, { cognitoId: string; propertyId: number }>({
+      query: ({ cognitoId, propertyId }) => `landlords/${cognitoId}/properties/${propertyId}`,
+      providesTags: (_r, _e, { propertyId }) => [{ type: "PropertyDetails", id: propertyId }],
+    }),
+
     assignAgent: build.mutation<any, { propertyId: number; managerCognitoId: string; agentCommission?: number }>({
       query: (body) => ({
         url: "landlords/assign-agent",
@@ -1720,13 +1755,35 @@ export const api = createApi({
         method: "PUT",
         body,
       }),
-      invalidatesTags: ["OwnershipVerifications"],
+      // Approving clears the property's ownership gate, so refresh listings too.
+      invalidatesTags: ["OwnershipVerifications", "Properties", "AdminListings"],
       async onQueryStarted(_, { queryFulfilled }) {
         await withToast(queryFulfilled, {
           success: "Verification reviewed.",
           error: "Failed to review verification.",
         });
       },
+    }),
+
+    // Manager / agent ownership (authority-to-let) submissions.
+    submitManagerOwnershipDocument: build.mutation<any, FormData>({
+      query: (body) => ({
+        url: "managers/ownership-document",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["OwnershipVerifications", "Properties"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Authority document submitted for review!",
+          error: "Failed to submit document.",
+        });
+      },
+    }),
+
+    getMyManagerOwnershipDocuments: build.query<any[], void>({
+      query: () => "managers/ownership-documents/my",
+      providesTags: ["OwnershipVerifications"],
     }),
 
     uploadManagementAgreement: build.mutation<any, FormData>({
@@ -2503,6 +2560,23 @@ export const api = createApi({
         });
       },
     }),
+
+    // Lawyer stamp upload — multipart (field name "stamp"). Server requires
+    // SuperAdmin + fresh MFA and only accepts PNG/JPEG/WebP.
+    uploadLawyerStamp: build.mutation<{ lawyerStampUrl: string }, FormData>({
+      query: (file) => ({
+        url: "admin/settings/lawyer-stamp",
+        method: "POST",
+        body: file,
+      }),
+      invalidatesTags: ["PlatformSettings"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Lawyer stamp updated. New leases will use it.",
+          error: "Failed to upload stamp.",
+        });
+      },
+    }),
   }),
 });
 
@@ -2515,6 +2589,7 @@ export const {
   useGetManagerPropertiesQuery,
   useGetLeasesQuery,
   useGetPaymentsQuery,
+  useGetPropertyPaymentsQuery,
   useGetPropertyLeasesQuery,
   useCreatePropertyMutation,
   useUpdatePropertyMutation,
@@ -2545,6 +2620,8 @@ export const {
   useOpsCountersignLeaseMutation,
   useGetOpsMaintenanceQuery,
   useOpsUpdateMaintenanceMutation,
+  useGetOpsRenewalsQuery,
+  useOpsProcessRenewalMutation,
   useGetOpsBookingsQuery,
   useOpsConfirmBookingMutation,
   useGetAdminListingsQuery,
@@ -2663,6 +2740,7 @@ export const {
   useCreateLandlordMutation,
   useUpdateLandlordMutation,
   useGetLandlordPropertiesQuery,
+  useGetLandlordPropertyOverviewQuery,
   useAssignAgentMutation,
   useRemoveAgentMutation,
   useGetLandlordAnalyticsQuery,
@@ -2672,6 +2750,8 @@ export const {
   useGetAllOwnershipVerificationsQuery,
   useReviewOwnershipVerificationMutation,
   useUploadManagementAgreementMutation,
+  useSubmitManagerOwnershipDocumentMutation,
+  useGetMyManagerOwnershipDocumentsQuery,
   // Payment Infrastructure
   useGetBanksQuery,
   useResolveAccountQuery,
@@ -2745,4 +2825,5 @@ export const {
   useRejectFourEyesMutation,
   useGetPlatformSettingsQuery,
   useUpdatePlatformSettingMutation,
+  useUploadLawyerStampMutation,
 } = api;

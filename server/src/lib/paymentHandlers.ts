@@ -11,13 +11,14 @@ import {
 import { createPayoutsForMoveInPayment } from "./payoutService";
 import { getLawyerStampUrl } from "./platformSettings";
 import {
-  periodRentForFrequency,
-  intervalMonthsForFrequency,
+  buildRentSchedule,
+  computeLeaseDates,
+  monthlyRentForProperty,
 } from "./rentPeriod";
-import { recordApplicationFee } from "./revenueLedger";
+import { recordApplicationFee, safeRecordRevenue, nairaToKobo } from "./revenueLedger";
 import { resolveLeaseClauses } from "./leaseClauses";
 import { Prisma } from "@prisma/client";
-import { VERIFICATION_FEE_NAIRA, legalFeeForProperty, havynAgencyFee, agencyFeeFromPct } from "./fees";
+import { VERIFICATION_FEE_NAIRA, legalFeeForProperty, havynAgencyFee, independentAgencyFee } from "./fees";
 import { isHavynAgent } from "./havynAgent";
 import { getLandlordAgencyDiscount } from "./landlordPerks";
 
@@ -47,9 +48,19 @@ export async function handleAppFeeSuccess(applicationId: number): Promise<{
   }
 
   const unitsLeased = application.unitsRequested || 1;
-  // Bill the FULL first billing period (month/quarter/year) — not one month —
-  // so the invoice equals the lease's first scheduled payment. See rentPeriod.ts.
-  const rentAmount = periodRentForFrequency(application.property, unitsLeased);
+  // Bill the FIRST scheduled period, capped to the agreed lease term. The same
+  // schedule is regenerated verbatim when the lease is created on payment, so
+  // this invoice line always equals the lease's first payment. See rentPeriod.ts.
+  const { startDate: leaseStart, endDate: leaseEnd } = computeLeaseDates(
+    application.moveInDate,
+    application.preferredLeaseTerm
+  );
+  const rentAmount = buildRentSchedule(
+    application.property,
+    leaseStart,
+    leaseEnd,
+    unitsLeased
+  )[0]?.amount ?? 0;
   // For Havyn-managed properties the agency fee is Havyn's standard rate (10% of
   // annual rent) minus the landlord's premium-tier discount. Independent-agent
   // listings keep the agent-set fee.
@@ -59,7 +70,7 @@ export async function handleAppFeeSuccess(applicationId: number): Promise<{
         await getLandlordAgencyDiscount(application.property.landlordCognitoId),
         unitsLeased
       )
-    : agencyFeeFromPct(application.property, application.property.agencyFeePct, unitsLeased);
+    : independentAgencyFee(application.property, application.property.agencyFeePct, unitsLeased);
   // Legal fee = 10% of annual rent (computed live so legacy rows are correct).
   const legalFee = legalFeeForProperty(application.property, unitsLeased);
   const serviceFee = application.property.serviceFee ?? null;
@@ -149,6 +160,90 @@ export async function handleAppFeeSuccess(applicationId: number): Promise<{
 }
 
 /**
+ * Handle a paid RENEWAL invoice (lease already exists). Marks the invoice paid,
+ * settles the first scheduled rent period, and crystallizes the reduced renewal
+ * agency fee to the P&L ledger. The renewed lease stays Pending for signing —
+ * same as a first-let. Idempotent.
+ */
+export async function handleRenewalInvoicePaid(invoiceId: number): Promise<{
+  leaseId: number;
+  alreadyProcessed: boolean;
+}> {
+  const invoice = await prisma.moveInInvoice.findUnique({
+    where: { id: invoiceId },
+    include: { lease: { include: { property: true, tenant: true } } },
+  });
+  if (!invoice) throw new Error("Invoice not found");
+  if (!invoice.lease) throw new Error("Renewal invoice has no linked lease");
+  if (invoice.status === "Paid") {
+    return { leaseId: invoice.leaseId ?? 0, alreadyProcessed: true };
+  }
+
+  const lease = invoice.lease;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.moveInInvoice.update({
+      where: { id: invoiceId },
+      data: { status: "Paid", paidAt: new Date() },
+    });
+
+    // The first scheduled rent period was billed on the renewal invoice — mark
+    // it paid so the schedule reflects what was collected.
+    if (invoice.rentAmount > 0) {
+      const firstPayment = await tx.payment.findFirst({
+        where: { leaseId: lease.id },
+        orderBy: { dueDate: "asc" },
+      });
+      if (firstPayment) {
+        await tx.payment.update({
+          where: { id: firstPayment.id },
+          data: {
+            amountPaid: firstPayment.amountDue,
+            paymentStatus: "Paid",
+            paymentDate: new Date(),
+          },
+        });
+      }
+    }
+  });
+
+  // Reduced renewal agency fee → Havyn revenue.
+  if (invoice.agencyFee && invoice.agencyFee > 0) {
+    await safeRecordRevenue({
+      type: "RevenueAgencyFee",
+      amountKobo: nairaToKobo(invoice.agencyFee),
+      leaseId: lease.id,
+      propertyId: lease.propertyId,
+      counterpartyType: "havyn",
+      paystackReference: invoice.paystackReference ?? undefined,
+      metadata: { kind: "renewal", invoiceId: invoice.id },
+    });
+  }
+
+  await tripleNotify({
+    userCognitoId: lease.tenantCognitoId,
+    userType: "tenant",
+    type: "RenewalProcessed",
+    title: "Renewal Active",
+    message: `Your renewal payment for "${lease.property.name}" is confirmed. Please review and sign your renewed lease.`,
+    metadata: { leaseId: lease.id, propertyName: lease.property.name },
+    socketEvent: "renewal_processed",
+    socketData: { leaseId: lease.id, propertyName: lease.property.name },
+    emailFn: () =>
+      sendLeaseCreatedNotification({
+        tenantEmail: lease.tenant.email,
+        tenantName: lease.tenant.name,
+        propertyName: lease.property.name,
+        startDate: lease.startDate.toLocaleDateString(),
+        endDate: lease.endDate.toLocaleDateString(),
+        rent: lease.rent,
+      }),
+  });
+
+  return { leaseId: lease.id, alreadyProcessed: false };
+}
+
+/**
  * Handle successful move-in invoice payment.
  * Creates lease, payment schedule, escrow hold.
  * Called by both verifyMoveInPayment (redirect) and paystackWebhook.
@@ -158,6 +253,17 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
   leaseId: number;
   alreadyProcessed: boolean;
 }> {
+  // Renewal invoices are linked to an existing lease (not an application) — the
+  // lease already exists, so route them to the renewal handler instead of
+  // creating a brand-new lease.
+  const probe = await prisma.moveInInvoice.findUnique({
+    where: { id: invoiceId },
+    select: { applicationId: true, leaseId: true },
+  });
+  if (probe && !probe.applicationId && probe.leaseId) {
+    return handleRenewalInvoicePaid(invoiceId);
+  }
+
   const invoice = await prisma.moveInInvoice.findUnique({
     where: { id: invoiceId },
     include: {
@@ -181,18 +287,17 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
   const property = application.property;
   const tenant = application.tenant;
 
-  // Calculate lease dates
-  const startDate = application.moveInDate ? new Date(application.moveInDate) : new Date();
-  const endDate = new Date(startDate);
-  const term = application.preferredLeaseTerm || "OneYear";
-  switch (term) {
-    case "Monthly": endDate.setMonth(endDate.getMonth() + 1); break;
-    case "SixMonths": endDate.setMonth(endDate.getMonth() + 6); break;
-    case "TwoYears": endDate.setFullYear(endDate.getFullYear() + 2); break;
-    default: endDate.setFullYear(endDate.getFullYear() + 1); break;
-  }
+  // Lease dates — derived identically to the move-in invoice so the first
+  // scheduled payment equals the invoice's rent line.
+  const { startDate, endDate } = computeLeaseDates(
+    application.moveInDate,
+    application.preferredLeaseTerm
+  );
 
   const unitsLeased = application.unitsRequested || 1;
+  // Honest monthly rent (annual price ÷ 12 when set), regardless of how the
+  // tenant is billed. This is what every dashboard reads as "the rent".
+  const monthlyRent = monthlyRentForProperty(property, unitsLeased);
 
   // Snapshot the platform's current lawyer stamp onto the lease at creation
   // time. Future stamp swaps will not retroactively re-render historical
@@ -211,7 +316,7 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
       data: {
         startDate,
         endDate,
-        rent: property.pricePerMonth * unitsLeased,
+        rent: monthlyRent,
         deposit: property.securityDeposit * unitsLeased,
         leaseStatus: "Pending",
         unitsLeased,
@@ -225,24 +330,18 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
       },
     });
 
-    // Auto-generate payment schedule. The per-period amount and interval come
-    // from the same helper used to bill the move-in invoice, so the invoice's
-    // rentAmount always equals the first scheduled payment's amountDue.
-    const payments = [];
-    const payDate = new Date(startDate);
-    const intervalMonths = intervalMonthsForFrequency(property.paymentFrequency);
-    const amountPerPeriod = periodRentForFrequency(property, unitsLeased);
-
-    while (payDate < endDate) {
-      payments.push({
-        leaseId: newLease.id,
-        amountDue: amountPerPeriod,
-        amountPaid: 0,
-        dueDate: new Date(payDate),
-        paymentStatus: "Pending" as const,
-      });
-      payDate.setMonth(payDate.getMonth() + intervalMonths);
-    }
+    // Auto-generate the payment schedule from the same term-capped builder used
+    // to bill the move-in invoice, so the invoice's rentAmount always equals the
+    // first scheduled payment's amountDue — and a 6-month lease never bills a
+    // full year. The final installment is pro-rated to the months remaining.
+    const schedule = buildRentSchedule(property, startDate, endDate, unitsLeased);
+    const payments = schedule.map((period) => ({
+      leaseId: newLease.id,
+      amountDue: period.amount,
+      amountPaid: 0,
+      dueDate: period.dueDate,
+      paymentStatus: "Pending" as const,
+    }));
     if (payments.length > 0) {
       await tx.payment.createMany({ data: payments });
 
@@ -337,7 +436,7 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
         propertyName: property.name,
         startDate: startDate.toLocaleDateString(),
         endDate: endDate.toLocaleDateString(),
-        rent: property.pricePerMonth * unitsLeased,
+        rent: monthlyRent,
       }),
   });
 

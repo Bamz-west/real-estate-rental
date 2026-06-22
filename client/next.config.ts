@@ -1,6 +1,77 @@
 import type { NextConfig } from "next";
 
+// ─── SECURITY HEADERS (audit MEDIUM-4) ──────────────────────
+// The non-CSP headers below are safe to enforce immediately. The Content
+// Security Policy is shipped in Report-Only mode first: it logs violations
+// (so the allow-list can be tuned against real third-party usage — Mapbox,
+// Paystack, Smile Identity, PostHog, Cognito, S3, the API) without breaking
+// the app. Once reports are clean, switch the header name to
+// "Content-Security-Policy" to enforce.
+const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "";
+
+const connectSrc = [
+  "'self'",
+  apiBase,
+  "https://cognito-idp.*.amazonaws.com",
+  "https://*.amazonaws.com",
+  "https://api.paystack.co",
+  "https://api.mapbox.com",
+  "https://*.mapbox.com",
+  "https://events.mapbox.com",
+  "https://*.posthog.com",
+  "https://*.smileidentity.com",
+  "https://maps.googleapis.com",
+  "wss:",
+]
+  .filter(Boolean)
+  .join(" ");
+
+const csp = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  // Next.js injects inline bootstrap scripts; Mapbox/Paystack/Smile load SDKs.
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.paystack.co https://*.smileidentity.com https://api.mapbox.com https://*.posthog.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "worker-src 'self' blob:",
+  "child-src 'self' blob:",
+  `connect-src ${connectSrc}`,
+  "frame-src 'self' https://*.paystack.co https://*.smileidentity.com",
+].join("; ");
+
+// Flip CSP from Report-Only to enforced by setting CSP_ENFORCE=true once the
+// violation reports are clean. Defaults to Report-Only so a bad allow-list
+// can't break the app on deploy.
+const cspHeaderKey =
+  process.env.CSP_ENFORCE === "true"
+    ? "Content-Security-Policy"
+    : "Content-Security-Policy-Report-Only";
+
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(self)" },
+  {
+    key: "Strict-Transport-Security",
+    value: "max-age=63072000; includeSubDomains; preload",
+  },
+  { key: cspHeaderKey, value: csp },
+];
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: securityHeaders,
+      },
+    ];
+  },
   images: {
     minimumCacheTTL: 86400, // Cache remote images for 24 hours
     remotePatterns: [

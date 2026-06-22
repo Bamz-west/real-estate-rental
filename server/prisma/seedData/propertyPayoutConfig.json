@@ -1,5 +1,5 @@
 [
-  {"id":1,"propertyId":1,"havynRentSharePct":5.0,"landlordRentSharePct":95.0,"managerRentSharePct":0.0,"latePenaltyHavynPct":40.0,"latePenaltyLandlordPct":60.0},
-  {"id":2,"propertyId":2,"havynRentSharePct":5.0,"landlordRentSharePct":85.5,"managerRentSharePct":9.5,"latePenaltyHavynPct":40.0,"latePenaltyLandlordPct":60.0,"agentFeeRecipientCognitoId":"mgr-cog-001","agentFeeRecipientType":"manager"},
-  {"id":3,"propertyId":3,"havynRentSharePct":5.0,"landlordRentSharePct":95.0,"managerRentSharePct":0.0,"latePenaltyHavynPct":40.0,"latePenaltyLandlordPct":60.0}
+  {"id":1,"propertyId":1,"havynRentSharePct":0.0,"landlordRentSharePct":100.0,"managerRentSharePct":0.0,"latePenaltyHavynPct":40.0,"latePenaltyLandlordPct":60.0},
+  {"id":2,"propertyId":2,"havynRentSharePct":0.0,"landlordRentSharePct":100.0,"managerRentSharePct":0.0,"latePenaltyHavynPct":40.0,"latePenaltyLandlordPct":60.0},
+  {"id":3,"propertyId":3,"havynRentSharePct":0.0,"landlordRentSharePct":100.0,"managerRentSharePct":0.0,"latePenaltyHavynPct":40.0,"latePenaltyLandlordPct":60.0}
 ]

@@ -5,14 +5,16 @@ import { usePathname } from "next/navigation";
 import RequireAdminTier from "@/components/RequireAdminTier";
 import { cn } from "@/lib/utils";
 import { NAVBAR_HEIGHT } from "@/lib/constants";
-import { LayoutDashboard, Building, FileText, ScrollText, Wrench, CalendarDays, Contact } from "lucide-react";
+import { LayoutDashboard, Building, FileText, ScrollText, Wrench, CalendarDays, Contact, RefreshCw, ShieldCheck } from "lucide-react";
 
 const TABS = [
   { label: "Overview", href: "/admin/ops", icon: LayoutDashboard, exact: true },
   { label: "Landlords", href: "/admin/ops/landlords", icon: Contact },
   { label: "Properties", href: "/admin/ops/properties", icon: Building },
+  { label: "Ownership", href: "/admin/ops/ownership", icon: ShieldCheck },
   { label: "Applications", href: "/admin/ops/applications", icon: FileText },
   { label: "Leases", href: "/admin/ops/leases", icon: ScrollText },
+  { label: "Renewals", href: "/admin/ops/renewals", icon: RefreshCw },
   { label: "Maintenance", href: "/admin/ops/maintenance", icon: Wrench },
   { label: "Bookings", href: "/admin/ops/bookings", icon: CalendarDays },
 ];

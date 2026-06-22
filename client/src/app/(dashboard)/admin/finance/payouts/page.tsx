@@ -38,7 +38,7 @@ const AdminPayoutsPage = () => {
   const [recipientType, setRecipientType] = useState("");
   const [feeType, setFeeType] = useState("");
 
-  const { data, isLoading } = useGetAllPayoutsQuery({
+  const { data, isLoading, refetch } = useGetAllPayoutsQuery({
     page,
     status: status || undefined,
     recipientType: recipientType || undefined,
@@ -58,16 +58,24 @@ const AdminPayoutsPage = () => {
     setActionId(id);
     await retryPayout(id);
     setActionId(null);
+    // Refetch even on failure: RTK Query skips tag invalidation when a mutation
+    // errors, which would otherwise leave a stale row in this list.
+    refetch();
   };
 
   const handleTrigger = async (id: number) => {
     setActionId(id);
     await triggerPayout(id);
     setActionId(null);
+    // A 400 "Payout is not in Pending status" means our cached row was stale
+    // (already Sent/Failed elsewhere). Always re-sync so the action buttons
+    // reflect the true server state instead of offering a no-op trigger again.
+    refetch();
   };
 
   const handleBulkTrigger = async () => {
     await bulkTrigger({});
+    refetch();
   };
 
   if (isLoading) {

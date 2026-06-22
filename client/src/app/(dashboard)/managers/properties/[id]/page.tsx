@@ -4,7 +4,7 @@ import Card from "@/components/Card";
 import Header from "@/components/Header";
 import Loading from "@/components/Loading";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useGetAuthUserQuery, useGetManagerPropertiesQuery, useGetPaymentsQuery, useGetPropertyLeasesQuery, useGetPropertyQuery, usePromotePropertyMutation, useGetMySubscriptionQuery } from "@/state/api";
+import { useGetAuthUserQuery, useGetManagerPropertiesQuery, useGetPropertyPaymentsQuery, useGetPropertyLeasesQuery, useGetPropertyQuery, usePromotePropertyMutation, useGetMySubscriptionQuery } from "@/state/api";
 import { ArrowDownToLine, ArrowLeft, Check, Download, Edit, Megaphone } from "lucide-react";
 import { formatNaira } from "@/lib/utils";
 import Image from "next/image";
@@ -21,7 +21,7 @@ const PropertyTenants = () => {
 
     const { data: leases, isLoading: leasesLoading } = useGetPropertyLeasesQuery(propertyId);
 
-    const { data: payments, isLoading: paymentsLoading } = useGetPaymentsQuery(propertyId);
+    const { data: payments, isLoading: paymentsLoading } = useGetPropertyPaymentsQuery(propertyId);
 
     const [promoteProperty, { isLoading: isPromoting }] = usePromotePropertyMutation();
     const { data: subscription } = useGetMySubscriptionQuery();
@@ -160,6 +160,13 @@ const PropertyTenants = () => {
                             </TableHeader>
 
                             <TableBody>
+                                {(!leases || leases.length === 0) && (
+                                    <TableRow>
+                                        <TableCell colSpan={6} className="h-32 text-center text-muted-foreground text-sm">
+                                            No tenants yet — this property has no active or past leases.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
                                 {leases?.map((lease) => (
                                     <TableRow key={lease.id} className="h-24">
                                         <TableCell>

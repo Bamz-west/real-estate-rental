@@ -8,10 +8,11 @@ import { Upload } from "@aws-sdk/lib-storage"
 import { prisma } from "../lib/prisma";
 import { compressPropertyImage } from "../lib/imageCompression";
 import { cached, invalidateCache } from "../lib/cache";
+import { SHORTLET_MAX_NIGHTS } from "../lib/fees";
 import { SUBSCRIPTION_TIERS } from "../lib/subscriptionTiers";
 import { LANDLORD_SUBSCRIPTION_TIERS } from "../lib/landlordSubscriptionTiers";
 import { clauseCatalog, defaultClauses } from "../lib/leaseClauses";
-import { VERIFICATION_FEE_NAIRA, legalFeeForProperty, clampAgencyPct, agencyFeeFromPct, AGENCY_FEE_CAP_PCT } from "../lib/fees";
+import { VERIFICATION_FEE_NAIRA, legalFeeForProperty, effectiveAgencyPct, independentAgencyFee, AGENCY_FEE_CAP_PCT } from "../lib/fees";
 import { HAVYN_AGENT_COGNITO_ID, isHavynAgent } from "../lib/havynAgent";
 import { analyzeListingFraud } from "../lib/fraudDetection";
 
@@ -135,7 +136,9 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
         if (amenities && amenities !== "any") {
             const amenitiesArray = (amenities as string).split(",");
             whereConditions.push(
-                Prisma.sql`p."amenities" @> ${amenitiesArray}` // To check if one of the amenities is in the amenitiesArray
+                // Cast the text[] param to the Amenity[] enum array so the
+                // `@>` containment operator has matching operand types.
+                Prisma.sql`p."amenities" @> ${amenitiesArray}::"Amenity"[]`
             );
         };
 
@@ -147,10 +150,12 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
 
                 if (!isNaN(date.getTime())) {
                     whereConditions.push(
+                        // Bind the JS Date directly so Prisma sends a timestamp
+                        // param (comparing timestamp <= text otherwise errors).
                         Prisma.sql`EXISTS (
                             SELECT 1 FROM "Lease" lease
                             WHERE lease."propertyId" = p.id
-                            AND lease."startDate" <= ${date.toISOString()}
+                            AND lease."startDate" <= ${date}
                         )`
                     );
                 }
@@ -206,7 +211,9 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
         if (latitude && longitude) {
             const lat = parseFloat(latitude as string);
             const lng = parseFloat(longitude as string);
-            const radiusInKilometers = 25;
+            // ~12km radius keeps results tied to the searched neighbourhood/city
+            // rather than returning an entire metro area for any nearby search.
+            const radiusInKilometers = 12;
             const degrees = radiusInKilometers / 111;
 
             whereConditions.push(Prisma.sql`ST_DWithin(
@@ -265,6 +272,26 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
         const completeQuery = Prisma.sql`
             SELECT
                 p.*,
+                GREATEST(0, p."totalUnits" - (
+                    COALESCE((
+                        SELECT SUM(l."unitsLeased")::int FROM "Lease" l
+                        WHERE l."propertyId" = p.id
+                          AND l."leaseStatus" IN ('Pending'::"LeaseStatus",'TenantSigned'::"LeaseStatus",'Signed'::"LeaseStatus",'Active'::"LeaseStatus")
+                          AND l."endDate" > NOW()
+                    ), 0)
+                    + COALESCE((
+                        SELECT SUM(a."unitsRequested")::int FROM "Application" a
+                        WHERE a."propertyId" = p.id
+                          AND a."status" = 'Approved'::"ApplicationStatus"
+                          AND a."leaseId" IS NULL
+                    ), 0)
+                    + COALESCE((
+                        SELECT SUM(b."unitsBooked")::int FROM "Booking" b
+                        WHERE b."propertyId" = p.id
+                          AND b."status" IN ('Pending'::"BookingStatus",'Confirmed'::"BookingStatus",'CheckedIn'::"BookingStatus")
+                          AND b."checkOut" > NOW()
+                    ), 0)
+                ))::int as "availableUnits",
                 json_build_object(
                     'id', l.id,
                     'address', l.address,
@@ -305,6 +332,11 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
         const enrichedProperties = properties.map(p => ({
             ...p,
             landlordBadge: p.landlordCognitoId ? (badgeMap[p.landlordCognitoId] || null) : null,
+            // The "Verified" badge reflects a real trust signal: an admin has
+            // verified this property's ownership/authority document. It is NOT
+            // tied to subscription tier. Grandfathered listings (verified null)
+            // simply don't carry the badge until backfilled.
+            isOwnershipVerified: !!p.ownershipVerifiedAt,
         }));
 
         res.json({
@@ -426,6 +458,9 @@ export const getProperty = async (req: Request, res: Response): Promise<void> =>
                 ...property,
                 availableUnits,
                 landlordBadge,
+                // Real per-property trust signal — admin-verified ownership/authority
+                // document (see ownership-verification gate), not subscription tier.
+                isOwnershipVerified: !!property.ownershipVerifiedAt,
                 manager: property.manager
                     ? { ...property.manager, hasVerifiedBadge: managerVerifiedBadge, agencyBranding }
                     : property.manager,
@@ -559,10 +594,14 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
             RETURNING id, address, city, state, country, "postalCode", ST_AsText(coordinates) as coordinates;
         `;
 
-        // Verified managers/landlords get auto-approved listings
-        const managerProfile = (req as any).managerProfile;
-        const landlordProfile = (req as any).landlordProfile;
-        const initialStatus = (managerProfile?.isVerified || landlordProfile?.isVerified) ? "Live" : "Draft";
+        // Every new listing now starts as a Draft. Identity (KYC) verification
+        // is necessary but NOT sufficient to publish — proving you are who you
+        // say does not prove you own, or are authorised to let, THIS property.
+        // The owner/agent must upload an ownership/authority document, submit for
+        // review, and have an admin approve it before the listing can go Live
+        // (see submitForReview / approveListing). This matches the global
+        // standard: lister KYC + per-property ownership/authority review.
+        const initialStatus = "Draft";
 
         // Build payload via explicit allow-list. NEVER spread req.body into a
         // Prisma create — fields like `status`, `verifiedAt`, `promotedUntil`,
@@ -583,7 +622,15 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
 
         const pricePerMonth = toFloat(propertyData.pricePerMonth);
         const securityDeposit = toFloat(propertyData.securityDeposit);
-        const pricePerAnnum = toFloat(propertyData.pricePerAnnum);
+        // Use the explicit annual rent when given (and positive), otherwise derive
+        // it from the monthly rent so the yearly figure always matches the monthly.
+        const explicitAnnum = toFloat(propertyData.pricePerAnnum);
+        const pricePerAnnum =
+            explicitAnnum != null && explicitAnnum > 0
+                ? explicitAnnum
+                : pricePerMonth != null
+                    ? pricePerMonth * 12
+                    : null;
         const beds = toInt(propertyData.beds);
         const baths = toFloat(propertyData.baths);
         const squareFeet = toInt(propertyData.squareFeet);
@@ -600,16 +647,17 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
         const applicationFee = VERIFICATION_FEE_NAIRA;
         const legalFee = legalFeeForProperty({ pricePerMonth, pricePerAnnum });
         // Agency fee is a PERCENTAGE of annual rent. Landlord (Havyn-managed)
-        // listings are pinned to the full cap; independent agents set their own
-        // rate, clamped to the 10% cap. The naira figure is derived for display.
+        // listings are pinned to the full cap; independent agents default to the
+        // standard 10% unless they explicitly choose a lower rate (or 0 to waive).
+        // The naira figure is derived for display.
         const agencyFeePct =
             userRole === "landlord"
                 ? AGENCY_FEE_CAP_PCT
-                : clampAgencyPct(toFloat(propertyData.agencyFeePct));
+                : effectiveAgencyPct(toFloat(propertyData.agencyFeePct));
         const agencyFee =
             userRole === "landlord"
                 ? null // Havyn-managed: computed live at invoice time (havynAgencyFee)
-                : agencyFeeFromPct({ pricePerMonth, pricePerAnnum }, agencyFeePct);
+                : independentAgencyFee({ pricePerMonth, pricePerAnnum }, agencyFeePct);
 
         const newProperty = await prisma.property.create({
             data: {
@@ -618,7 +666,6 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
                 propertyType: propertyData.propertyType,
                 photoUrls: safePhotoUrls,
                 status: initialStatus,
-                ...(initialStatus === "Live" && { verifiedAt: new Date() }),
                 locationId: location.id,
                 managerCognitoId,
                 ...(landlordCognitoId && { landlordCognitoId }),
@@ -649,7 +696,8 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
                 listingMode: propertyData.listingMode || "LongTerm",
                 nightlyPrice: toFloat(propertyData.nightlyPrice),
                 minNights: toInt(propertyData.minNights) ?? 1,
-                maxNights: toInt(propertyData.maxNights) ?? 30,
+                // Shortlets cap at SHORTLET_MAX_NIGHTS — longer stays use the lease rail.
+                maxNights: Math.min(toInt(propertyData.maxNights) ?? 30, SHORTLET_MAX_NIGHTS),
                 cleaningFee: toFloat(propertyData.cleaningFee),
                 cautionDeposit: toFloat(propertyData.cautionDeposit),
                 instantBook: toBool(propertyData.instantBook),
@@ -751,7 +799,22 @@ export const updateProperty = async (req: Request, res: Response): Promise<void>
         if (propertyData.neighborhood !== undefined) updateData.neighborhood = propertyData.neighborhood;
         if (propertyData.isFurnished !== undefined) updateData.isFurnished = propertyData.isFurnished === "true" || propertyData.isFurnished === true;
         if (propertyData.isServiced !== undefined) updateData.isServiced = propertyData.isServiced === "true" || propertyData.isServiced === true;
-        if (propertyData.pricePerAnnum !== undefined) updateData.pricePerAnnum = propertyData.pricePerAnnum ? parseFloat(propertyData.pricePerAnnum) : null;
+        // Annual rent: honour an explicit positive value when supplied, otherwise
+        // keep it in sync with the monthly rent (×12). This ensures an edited
+        // monthly rent is always reflected in the yearly figure instead of
+        // leaving a stale value behind (the edit form omits pricePerAnnum).
+        {
+            const rawAnnum = propertyData.pricePerAnnum;
+            const annumNum =
+                rawAnnum !== undefined && rawAnnum !== null && rawAnnum !== ""
+                    ? parseFloat(rawAnnum)
+                    : NaN;
+            if (Number.isFinite(annumNum) && annumNum > 0) {
+                updateData.pricePerAnnum = annumNum;
+            } else if (updateData.pricePerMonth !== undefined) {
+                updateData.pricePerAnnum = updateData.pricePerMonth * 12;
+            }
+        }
         if (propertyData.serviceFee !== undefined) updateData.serviceFee = propertyData.serviceFee ? parseFloat(propertyData.serviceFee) : null;
         // Legal fee = 10% of annual rent (recomputed); agency fee = a percentage
         // of annual rent. Landlord (Havyn-managed) listings are pinned to the full
@@ -770,20 +833,21 @@ export const updateProperty = async (req: Request, res: Response): Promise<void>
                 updateData.agencyFee = null;
             } else {
                 // Independent agent: take the new percentage if supplied, else keep
-                // the existing one, and re-derive the naira amount off the new price.
+                // the existing one — defaulting an unset rate to the standard 10%.
+                // Re-derive the naira amount off the new price.
                 const effPct =
                     propertyData.agencyFeePct !== undefined
-                        ? clampAgencyPct(parseFloat(propertyData.agencyFeePct))
-                        : existingProperty.agencyFeePct ?? null;
+                        ? effectiveAgencyPct(parseFloat(propertyData.agencyFeePct))
+                        : effectiveAgencyPct(existingProperty.agencyFeePct);
                 updateData.agencyFeePct = effPct;
-                updateData.agencyFee = agencyFeeFromPct(effPrice, effPct);
+                updateData.agencyFee = independentAgencyFee(effPrice, effPct);
             }
         }
         if (propertyData.videoTourUrl !== undefined) updateData.videoTourUrl = propertyData.videoTourUrl || null;
         if (propertyData.listingMode !== undefined) updateData.listingMode = propertyData.listingMode;
         if (propertyData.nightlyPrice !== undefined) updateData.nightlyPrice = propertyData.nightlyPrice ? parseFloat(propertyData.nightlyPrice) : null;
         if (propertyData.minNights !== undefined) updateData.minNights = parseInt(propertyData.minNights);
-        if (propertyData.maxNights !== undefined) updateData.maxNights = parseInt(propertyData.maxNights);
+        if (propertyData.maxNights !== undefined) updateData.maxNights = Math.min(parseInt(propertyData.maxNights), SHORTLET_MAX_NIGHTS);
         if (propertyData.cleaningFee !== undefined) updateData.cleaningFee = propertyData.cleaningFee ? parseFloat(propertyData.cleaningFee) : null;
         if (propertyData.cautionDeposit !== undefined) updateData.cautionDeposit = propertyData.cautionDeposit ? parseFloat(propertyData.cautionDeposit) : null;
         if (propertyData.instantBook !== undefined) updateData.instantBook = propertyData.instantBook === "true" || propertyData.instantBook === true;
@@ -834,6 +898,23 @@ export const submitForReview = async (req: Request, res: Response): Promise<void
 
         if (property.status !== "Draft" && property.status !== "Rejected") {
             res.status(400).json({ message: `Cannot submit a property with status "${property.status}"` });
+            return;
+        }
+
+        // Gate: a listing cannot enter the review queue without an ownership or
+        // authority-to-let document on file. We accept a Pending OR already
+        // Verified document (a Rejected one alone is not enough — the owner must
+        // re-upload). The admin still has to approve it before the listing goes
+        // Live (see approveListing).
+        const ownershipDoc = await prisma.ownershipVerification.findFirst({
+            where: { propertyId: Number(id), status: { in: ["Pending", "Verified"] } },
+        });
+        if (!ownershipDoc) {
+            res.status(400).json({
+                code: "ownership_document_required",
+                message:
+                    "Upload a proof-of-ownership (or authority-to-let) document for this property before submitting it for review.",
+            });
             return;
         }
 

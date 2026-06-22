@@ -5,6 +5,8 @@ import { Upload } from "@aws-sdk/lib-storage";
 import { prisma } from "../lib/prisma";
 import { getTenantVerificationTier } from "../lib/profileCompleteness";
 import { compressProfileImage } from "../lib/imageCompression";
+import { findConflictingProfileRole } from "../lib/roleGuard";
+import { sendWelcomeEmail } from "../lib/email";
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
@@ -56,6 +58,14 @@ export const createTenant = async (req: Request, res: Response): Promise<void> =
             return;
         }
 
+        // Cross-role exclusivity — a sub that already holds a manager/landlord
+        // profile cannot also become a tenant (defense against role self-assignment).
+        const conflict = await findConflictingProfileRole(cognitoId, "tenant");
+        if (conflict) {
+            res.status(409).json({ message: `This account is already registered as a ${conflict}.` });
+            return;
+        }
+
         // Create new tenant
         const newTenant = await prisma.tenant.create({
             data: {
@@ -65,6 +75,12 @@ export const createTenant = async (req: Request, res: Response): Promise<void> =
                 phoneNumber
             }
         });
+
+        // Welcome email — fire-and-forget so signup never blocks on SES.
+        if (newTenant.email) {
+            sendWelcomeEmail({ email: newTenant.email, name: newTenant.name, userType: "tenant" })
+                .catch((err) => console.error("Welcome email error:", err.message));
+        }
 
         res.status(201).json(newTenant);
     } catch (error: any) {

@@ -6,6 +6,13 @@ import {
   sendLeaseRenewalDecisionNotification,
 } from "../lib/email";
 import { getLawyerStampUrl } from "../lib/platformSettings";
+import { buildRentSchedule } from "../lib/rentPeriod";
+import { renewalAgencyFee } from "../lib/fees";
+
+// Renewal window: tenants may request from 60 days before lease end through a
+// 14-day grace period after. Outside this, a renewal isn't offered.
+const RENEWAL_WINDOW_BEFORE_DAYS = 60;
+const RENEWAL_GRACE_AFTER_DAYS = 14;
 
 /**
  * Resolve the property manager or self-managing landlord for notifications.
@@ -47,9 +54,38 @@ export const requestRenewal = async (req: Request, res: Response): Promise<void>
     if (lease.tenantCognitoId !== cognitoId) { res.status(403).json({ message: "Not your lease" }); return; }
     if (lease.renewalStatus === "Requested") { res.status(400).json({ message: "Renewal already requested" }); return; }
 
+    // Renewal window: open from 60 days before lease end until 14 days after.
+    // Earlier than that is premature; later, the tenancy must be re-applied for
+    // (a fresh let, with full agency + legal + application fees).
+    const now = new Date();
+    const windowOpens = new Date(lease.endDate);
+    windowOpens.setDate(windowOpens.getDate() - RENEWAL_WINDOW_BEFORE_DAYS);
+    const windowCloses = new Date(lease.endDate);
+    windowCloses.setDate(windowCloses.getDate() + RENEWAL_GRACE_AFTER_DAYS);
+    if (now < windowOpens) {
+      res.status(400).json({
+        message: `Renewal opens ${RENEWAL_WINDOW_BEFORE_DAYS} days before your lease ends (from ${windowOpens.toLocaleDateString()}).`,
+      });
+      return;
+    }
+    if (now > windowCloses) {
+      res.status(400).json({
+        message: "The renewal window has closed. Please submit a new application for this property.",
+      });
+      return;
+    }
+
+    // Tenant may request a different term length; the manager confirms it.
+    const requestedMonths = Number(req.body.requestedTermMonths) || null;
+    const baseNote = (req.body.note || "").trim();
+    const renewalNote =
+      requestedMonths
+        ? `[Requested term: ${requestedMonths} months] ${baseNote}`.trim()
+        : baseNote || null;
+
     const updated = await prisma.lease.update({
       where: { id: Number(id) },
-      data: { renewalStatus: "Requested", renewalNote: req.body.note || null },
+      data: { renewalStatus: "Requested", renewalNote },
       include: { property: true },
     });
 
@@ -95,10 +131,12 @@ export const processRenewal = async (req: Request, res: Response): Promise<void>
 
     if (!lease) { res.status(404).json({ message: "Lease not found" }); return; }
 
-    // Allow manager OR self-managing landlord
+    // Allow manager, self-managing landlord, or platform admin (ops console
+    // processes renewals for Havyn-managed properties via PUT /ops/renewals/:id).
     const isManager = lease.property.managerCognitoId === cognitoId;
     const isLandlord = lease.property.landlordCognitoId === cognitoId;
-    if (!isManager && !isLandlord) { res.status(403).json({ message: "Not your property" }); return; }
+    const isAdmin = req.user?.role === "admin";
+    if (!isManager && !isLandlord && !isAdmin) { res.status(403).json({ message: "Not your property" }); return; }
     if (lease.renewalStatus !== "Requested") { res.status(400).json({ message: "No pending renewal request" }); return; }
 
     if (action === "reject") {
@@ -129,43 +167,94 @@ export const processRenewal = async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    // Approve: create a new lease starting after the current one ends
+    // Approve: create the renewed lease starting after the current one ends.
     const months = durationMonths || 12;
     const newStartDate = new Date(lease.endDate);
     const newEndDate = new Date(newStartDate);
     newEndDate.setMonth(newEndDate.getMonth() + months);
-    const rent = newRent || lease.rent;
+
+    // The property may have been re-priced; honour an explicit newRent override,
+    // else carry the existing monthly rent. Fees are computed off the annual rent.
+    const property = lease.property;
+    const units = lease.unitsLeased || 1;
+    const monthlyRent = newRent || lease.rent;
+    // Build a rent-period input that reflects the agreed renewal rent so the
+    // schedule + invoice line stay consistent with the main billing fix.
+    const rentInput = {
+      pricePerMonth: monthlyRent,
+      pricePerAnnum: monthlyRent * 12,
+      paymentFrequency: property.paymentFrequency,
+    };
+    const schedule = buildRentSchedule(rentInput, newStartDate, newEndDate, 1);
+    const firstPeriodRent = schedule[0]?.amount ?? 0;
+    // Reduced renewal commission (5% of annual rent); legal + application waived.
+    const agencyFee = renewalAgencyFee({ pricePerMonth: monthlyRent }, units);
 
     // Snapshot the platform's current lawyer stamp onto the renewed lease.
     const stampSnapshotUrl = await getLawyerStampUrl();
 
-    const [_, newLease] = await prisma.$transaction([
-      prisma.lease.update({
+    const { newLease, invoice } = await prisma.$transaction(async (tx) => {
+      await tx.lease.update({
         where: { id: Number(id) },
-        data: { renewalStatus: "Approved", renewalRent: rent },
-      }),
-      prisma.lease.create({
+        data: { renewalStatus: "Approved", renewalRent: monthlyRent },
+      });
+
+      const created = await tx.lease.create({
         data: {
           startDate: newStartDate,
           endDate: newEndDate,
-          rent,
-          deposit: lease.deposit,
+          rent: monthlyRent,
+          deposit: lease.deposit, // existing deposit rolls over — no new deposit
+          unitsLeased: units,
+          unitNumbers: lease.unitNumbers,
+          unitNumber: lease.unitNumber,
+          leaseStatus: "Pending",
           propertyId: lease.propertyId,
           tenantCognitoId: lease.tenantCognitoId,
           lawyerStampUrl: stampSnapshotUrl,
         },
-      }),
-    ]);
+      });
+
+      // Generate the full term-aware payment schedule (renewals previously had
+      // NO schedule at all — rent was silently uncollectable).
+      await tx.payment.createMany({
+        data: schedule.map((period) => ({
+          leaseId: created.id,
+          amountDue: period.amount,
+          amountPaid: 0,
+          dueDate: period.dueDate,
+          paymentStatus: "Pending" as const,
+        })),
+      });
+
+      // Renewal invoice = first-period rent + reduced agency fee (no legal,
+      // application, or deposit). Paying it activates the renewal; appears in the
+      // tenant's existing invoices list. Marked against the new lease.
+      const renewalInvoice = await tx.moveInInvoice.create({
+        data: {
+          leaseId: created.id,
+          tenantCognitoId: lease.tenantCognitoId,
+          rentAmount: firstPeriodRent,
+          agencyFee,
+          legalFee: null,
+          serviceFee: null,
+          securityDeposit: null,
+          totalAmount: firstPeriodRent + agencyFee,
+        },
+      });
+
+      return { newLease: created, invoice: renewalInvoice };
+    });
 
     await tripleNotify({
       userCognitoId: lease.tenantCognitoId,
       userType: "tenant",
       type: "RenewalProcessed",
-      title: "Renewal Approved",
-      message: `Your lease renewal for "${lease.property.name}" has been approved.`,
-      metadata: { leaseId: lease.id, newLeaseId: newLease.id, propertyName: lease.property.name, action: "approved" },
+      title: "Renewal Approved — Payment Required",
+      message: `Your renewal for "${lease.property.name}" is approved. Pay your renewal invoice of ₦${invoice.totalAmount.toLocaleString()} (rent + reduced agency fee) to activate it.`,
+      metadata: { leaseId: lease.id, newLeaseId: newLease.id, invoiceId: invoice.id, propertyName: lease.property.name, action: "approved" },
       socketEvent: "renewal_processed",
-      socketData: { leaseId: lease.id, newLeaseId: newLease.id, propertyName: lease.property.name, action: "approved" },
+      socketData: { leaseId: lease.id, newLeaseId: newLease.id, invoiceId: invoice.id, propertyName: lease.property.name, action: "approved" },
       emailFn: () =>
         sendLeaseRenewalDecisionNotification({
           tenantEmail: lease.tenant.email,
@@ -175,7 +264,7 @@ export const processRenewal = async (req: Request, res: Response): Promise<void>
         }),
     });
 
-    res.json({ message: "Renewal approved", newLease });
+    res.json({ message: "Renewal approved", newLease, invoice });
   } catch (error: any) {
     res.status(500).json({ message: `Error: ${error.message}` });
   }

@@ -1,12 +1,1 @@
-[
-  {"id":1,"startDate":"2025-01-01T00:00:00Z","endDate":"2025-12-31T00:00:00Z","rent":3500000,"deposit":3500000,"propertyId":1,"tenantCognitoId":"tnt-cog-001"},
-  {"id":2,"startDate":"2025-02-01T00:00:00Z","endDate":"2026-01-31T00:00:00Z","rent":5000000,"deposit":5000000,"propertyId":2,"tenantCognitoId":"tnt-cog-002"},
-  {"id":3,"startDate":"2025-01-15T00:00:00Z","endDate":"2026-01-14T00:00:00Z","rent":2500000,"deposit":2500000,"propertyId":3,"tenantCognitoId":"tnt-cog-001"},
-  {"id":4,"startDate":"2025-03-01T00:00:00Z","endDate":"2026-02-28T00:00:00Z","rent":800000,"deposit":800000,"propertyId":4,"tenantCognitoId":"tnt-cog-003"},
-  {"id":5,"startDate":"2025-02-01T00:00:00Z","endDate":"2026-01-31T00:00:00Z","rent":4000000,"deposit":4000000,"propertyId":5,"tenantCognitoId":"tnt-cog-004"},
-  {"id":6,"startDate":"2025-01-01T00:00:00Z","endDate":"2025-12-31T00:00:00Z","rent":250000,"deposit":250000,"propertyId":6,"tenantCognitoId":"tnt-cog-005"},
-  {"id":7,"startDate":"2025-03-01T00:00:00Z","endDate":"2026-02-28T00:00:00Z","rent":2000000,"deposit":2000000,"propertyId":7,"tenantCognitoId":"tnt-cog-006"},
-  {"id":8,"startDate":"2025-01-01T00:00:00Z","endDate":"2025-12-31T00:00:00Z","rent":8000000,"deposit":8000000,"propertyId":8,"tenantCognitoId":"tnt-cog-007"},
-  {"id":9,"startDate":"2025-02-01T00:00:00Z","endDate":"2026-01-31T00:00:00Z","rent":15000000,"deposit":15000000,"propertyId":9,"tenantCognitoId":"tnt-cog-008"},
-  {"id":10,"startDate":"2025-03-01T00:00:00Z","endDate":"2026-02-28T00:00:00Z","rent":350000,"deposit":350000,"propertyId":10,"tenantCognitoId":"tnt-cog-009"}
-]
+[]

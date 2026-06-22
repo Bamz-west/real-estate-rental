@@ -6,6 +6,8 @@ import { prisma } from "../lib/prisma";
 import { getManagerVerificationTier } from "../lib/profileCompleteness";
 import { compressProfileImage } from "../lib/imageCompression";
 import { SUBSCRIPTION_TIERS } from "../lib/subscriptionTiers";
+import { findConflictingProfileRole } from "../lib/roleGuard";
+import { sendWelcomeEmail } from "../lib/email";
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
@@ -53,6 +55,14 @@ export const createManager = async (req: Request, res: Response): Promise<void> 
             return;
         }
 
+        // Cross-role exclusivity — block if this sub already holds a
+        // tenant/landlord profile (defense against role self-assignment).
+        const conflict = await findConflictingProfileRole(cognitoId, "manager");
+        if (conflict) {
+            res.status(409).json({ message: `This account is already registered as a ${conflict}.` });
+            return;
+        }
+
         // Create new manager
         const newManager = await prisma.manager.create({
             data: {
@@ -62,6 +72,12 @@ export const createManager = async (req: Request, res: Response): Promise<void> 
                 phoneNumber
             }
         });
+
+        // Welcome email — fire-and-forget so signup never blocks on SES.
+        if (newManager.email) {
+            sendWelcomeEmail({ email: newManager.email, name: newManager.name, userType: "manager" })
+                .catch((err) => console.error("Welcome email error:", err.message));
+        }
 
         res.status(201).json(newManager);
     } catch (error: any) {
@@ -267,6 +283,80 @@ export const uploadSignature = async (req: Request, res: Response): Promise<void
     }
 };
 
+// ─── Submit Ownership / Authority-to-Let Document (Manager) ──
+// Managing agents prove they are authorised to let a property (authorization
+// letter, management agreement, power of attorney). Mirrors the landlord
+// ownership-verification flow but is scoped to the property the manager runs.
+export const submitOwnershipDocument = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const managerCognitoId = req.user!.id;
+        const { propertyId, documentType } = req.body;
+        const file = req.file;
+
+        if (!file) {
+            res.status(400).json({ message: "No document file provided" });
+            return;
+        }
+
+        const property = await prisma.property.findFirst({
+            where: { id: Number(propertyId), managerCognitoId },
+            select: { id: true, landlordCognitoId: true },
+        });
+        if (!property) {
+            res.status(404).json({ message: "Property not found or not managed by you" });
+            return;
+        }
+
+        const existing = await prisma.ownershipVerification.findFirst({
+            where: { propertyId: Number(propertyId), status: "Pending" },
+        });
+        if (existing) {
+            res.status(409).json({ message: "A pending verification already exists for this property" });
+            return;
+        }
+
+        const uploadResult = await new Upload({
+            client: s3Client,
+            params: {
+                Bucket: process.env.S3_BUCKET_NAME!,
+                Key: `ownership/managers/${managerCognitoId}/${propertyId}-${Date.now()}-${file.originalname}`,
+                Body: file.buffer,
+                ContentType: file.mimetype,
+            },
+        }).done();
+
+        const verification = await prisma.ownershipVerification.create({
+            data: {
+                propertyId: Number(propertyId),
+                submittedByCognitoId: managerCognitoId,
+                submitterRole: "manager",
+                landlordCognitoId: property.landlordCognitoId ?? null,
+                documentType: documentType as any,
+                documentUrl: uploadResult.Location!,
+            },
+        });
+
+        res.status(201).json(verification);
+    } catch (error: any) {
+        res.status(500).json({ message: `Error submitting ownership document: ${error.message}` });
+    }
+};
+
+// ─── Get My Ownership Submissions (Manager) ─────────────────
+export const getMyOwnershipDocuments = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const managerCognitoId = req.user!.id;
+        const verifications = await prisma.ownershipVerification.findMany({
+            where: { submittedByCognitoId: managerCognitoId },
+            include: { property: { select: { id: true, name: true } } },
+            orderBy: { createdAt: "desc" },
+        });
+        res.json(verifications);
+    } catch (error: any) {
+        res.status(500).json({ message: `Error fetching ownership documents: ${error.message}` });
+    }
+};
+
 export const getSignature = async (req: Request, res: Response): Promise<void> => {
     try {
         const { cognitoId } = req.params;
@@ -366,11 +456,18 @@ export const getManagerAnalytics = async (req: Request, res: Response): Promise<
     try {
         const managerCognitoId = req.user!.id;
 
-        // Tier-gate: analytics requires Pro or higher
-        const managerSub = await prisma.subscription.findFirst({
-            where: { managerCognitoId, status: "Active" },
+        // Tier-gate: analytics requires Pro or higher. Resolve the effective
+        // subscription exactly like getMySubscription so the client gate and
+        // this API gate never disagree: a still-entitled CancelPending plan
+        // must count, and when more than one entitled row exists we take the
+        // most recent paid one (an unordered findFirst could otherwise pick a
+        // stale Free row and wrongly show the upgrade screen to a Pro agent).
+        const entitledSubs = await prisma.subscription.findMany({
+            where: { managerCognitoId, status: { in: ["Active", "CancelPending"] } },
             select: { plan: true },
+            orderBy: { startDate: "desc" },
         });
+        const managerSub = entitledSubs.find((s) => s.plan !== "Free") ?? entitledSubs[0];
         const plan = managerSub?.plan || "Free";
         const tierConfig = SUBSCRIPTION_TIERS[plan];
         if (!tierConfig.hasAnalytics) {

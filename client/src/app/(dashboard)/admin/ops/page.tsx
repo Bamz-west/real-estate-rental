@@ -66,7 +66,8 @@ export default function OpsOverview() {
           tone="bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
           sub={summary?.staleApplications ? `${summary.staleApplications} overdue` : undefined} />
         <SummaryCard icon={PenLine} label="Leases awaiting signature" value={summary?.leasesAwaitingSignature}
-          tone="bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300" />
+          tone="bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300"
+          sub={summary?.pendingRenewals ? `${summary.pendingRenewals} renewal request(s)` : undefined} />
         <SummaryCard icon={Wrench} label="Open maintenance" value={summary?.openMaintenance}
           tone="bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
           sub={summary?.staleMaintenance ? `${summary.staleMaintenance} >3d` : undefined} />
@@ -75,12 +76,13 @@ export default function OpsOverview() {
       </div>
 
       {/* SLA banner */}
-      {(summary?.staleApplications > 0 || summary?.staleMaintenance > 0) && (
+      {(summary?.staleApplications > 0 || summary?.staleMaintenance > 0 || summary?.pendingRenewals > 0) && (
         <div className="flex items-start gap-3 rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 p-4">
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <p className="text-sm text-amber-800 dark:text-amber-200">
             {summary?.staleApplications > 0 && <><b>{summary.staleApplications}</b> application(s) pending over 24h. </>}
             {summary?.staleMaintenance > 0 && <><b>{summary.staleMaintenance}</b> maintenance request(s) open over 3 days. </>}
+            {summary?.pendingRenewals > 0 && <><b>{summary.pendingRenewals}</b> lease renewal request(s) awaiting a decision. </>}
             Prioritise these to stay within SLA.
           </p>
         </div>

@@ -90,7 +90,10 @@ const PropertyDetails = ({ propertyId }: PropertyDetailsProps) => {
                             // exactly what they're paying. Landlord listings carry no stored naira
                             // agency fee (computed at move-in), so derive it from the percentage.
                             const annualRent = property.pricePerAnnum ?? property.pricePerMonth * 12;
-                            const agencyPct = (property as any).agencyFeePct as number | null | undefined;
+                            const rawAgencyPct = (property as any).agencyFeePct as number | null | undefined;
+                            // Unset agency rate defaults to the platform-standard 10%; an
+                            // explicit 0 means the agent waived it.
+                            const agencyPct = rawAgencyPct == null ? 10 : rawAgencyPct;
                             const agencyNaira =
                                 property.agencyFee ?? (agencyPct ? Math.round(annualRent * (agencyPct / 100)) : null);
                             const legalNaira = property.legalFee ?? Math.round(annualRent * 0.1);

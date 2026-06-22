@@ -26,9 +26,12 @@ import { authMiddleware } from "../middleware/authMiddleware";
 
 const router = express.Router();
 
-// ─── Public / shared ────────────────────────────────────────
-router.get("/banks", getBanks);
-router.get("/resolve-account", resolveAccount);
+// ─── Bank lookups (authenticated) ───────────────────────────
+// Audit HIGH-3: these proxy Paystack. resolve-account is an account-name
+// resolution oracle (KYC-adjacent data) and both burn Paystack quota, so they
+// must not be anonymous. Restrict to roles that legitimately set up payouts.
+router.get("/banks", authMiddleware(["manager", "landlord", "admin"]), getBanks);
+router.get("/resolve-account", authMiddleware(["manager", "landlord", "admin"]), resolveAccount);
 
 // ─── Payout account (agents/landlords) ──────────────────────
 router.post(

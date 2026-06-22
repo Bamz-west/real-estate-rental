@@ -6,11 +6,11 @@ import {
   useGetCurrentResidencesQuery,
   useGetAuthUserQuery,
 } from "@/state/api";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CustomSelect } from "@/components/ui/custom-select";
-import { Wrench, Plus, Clock, CheckCircle } from "lucide-react";
+import { Wrench, Plus, Clock, CheckCircle, Camera, X } from "lucide-react";
 import Header from "@/components/Header";
 import { motion } from "framer-motion";
 
@@ -38,11 +38,27 @@ const MaintenancePage = () => {
 
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ title: "", description: "", category: "General", priority: "Medium", propertyId: "" });
+  const [photos, setPhotos] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const addPhotos = (incoming: FileList | null) => {
+    if (!incoming) return;
+    const images = Array.from(incoming).filter((f) => f.type.startsWith("image/"));
+    setPhotos((prev) => [...prev, ...images].slice(0, 5));
+  };
 
   const handleSubmit = async () => {
     if (!form.title || !form.description || !form.propertyId) return;
-    await createRequest({ ...form, propertyId: Number(form.propertyId) });
+    const fd = new FormData();
+    fd.append("title", form.title);
+    fd.append("description", form.description);
+    fd.append("category", form.category);
+    fd.append("priority", form.priority);
+    fd.append("propertyId", form.propertyId);
+    photos.forEach((p) => fd.append("photos", p));
+    await createRequest(fd);
     setForm({ title: "", description: "", category: "General", priority: "Medium", propertyId: "" });
+    setPhotos([]);
     setShowForm(false);
   };
 
@@ -97,6 +113,45 @@ const MaintenancePage = () => {
             />
           </div>
 
+          {/* Photos of the issue */}
+          <div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              {photos.map((p, i) => (
+                <div key={i} className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={URL.createObjectURL(p)} alt={p.name} className="w-16 h-16 object-cover rounded-xl border border-border/50" />
+                  <button
+                    type="button"
+                    aria-label="Remove photo"
+                    onClick={() => setPhotos((prev) => prev.filter((_, idx) => idx !== i))}
+                    className="absolute -top-1.5 -right-1.5 bg-foreground text-background rounded-full p-0.5"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+              {photos.length < 5 && (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-16 h-16 rounded-xl border border-dashed border-border flex flex-col items-center justify-center gap-0.5 text-muted-foreground hover:border-primary-400 hover:text-primary-700 transition-colors"
+                >
+                  <Camera className="w-4 h-4" />
+                  <span className="text-[10px]">Photo</span>
+                </button>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1.5">Add up to 5 photos of the issue — it helps us fix it faster.</p>
+          </div>
+
           <div className="flex gap-2">
             <Button onClick={handleSubmit} disabled={!form.title || !form.propertyId} className="bg-primary-700 text-white rounded-xl hover:bg-primary-800">Submit</Button>
             <Button variant="outline" className="rounded-xl" onClick={() => setShowForm(false)}>Cancel</Button>
@@ -139,6 +194,17 @@ const MaintenancePage = () => {
                 </div>
 
                 <p className="text-sm text-muted-foreground mb-3 leading-relaxed">{req.description}</p>
+
+                {req.photoUrls?.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {req.photoUrls.map((url: string, idx: number) => (
+                      <a key={idx} href={url} target="_blank" rel="noopener noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={url} alt={`Issue photo ${idx + 1}`} className="w-16 h-16 object-cover rounded-xl border border-border/50 hover:opacity-80 transition-opacity" />
+                      </a>
+                    ))}
+                  </div>
+                )}
 
                 <div className="flex gap-4 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">

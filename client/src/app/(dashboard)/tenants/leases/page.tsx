@@ -31,6 +31,12 @@ import dynamic from "next/dynamic";
 
 const SignaturePad = dynamic(() => import("@/components/SignaturePad"), { ssr: false });
 
+// Renewal window mirrors the server (leaseRenewalControllers.ts): open from 60
+// days before lease end through a 14-day grace after. The button is hidden
+// outside this window so tenants aren't offered a renewal the API will reject.
+const RENEWAL_WINDOW_BEFORE_DAYS = 60;
+const RENEWAL_GRACE_AFTER_DAYS = 14;
+
 const renewalStatusConfig: Record<string, { bg: string; text: string; dot: string; label: string }> = {
   Requested: { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-500", label: "Renewal Requested" },
   Approved: { bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-500", label: "Renewal Approved" },
@@ -60,22 +66,33 @@ const LeasesPage = () => {
   const [renewingId, setRenewingId] = useState<number | null>(null);
   const [acceptingId, setAcceptingId] = useState<number | null>(null);
   const [renewNote, setRenewNote] = useState("");
+  const [renewTerm, setRenewTerm] = useState<number>(12);
   const [showNoteFor, setShowNoteFor] = useState<number | null>(null);
   const [showSignModal, setShowSignModal] = useState<number | null>(null);
 
   const handleRequestRenewal = async (leaseId: number) => {
     setRenewingId(leaseId);
-    await requestRenewal({ id: leaseId, note: renewNote || undefined });
+    await requestRenewal({ id: leaseId, note: renewNote || undefined, requestedTermMonths: renewTerm });
     setRenewingId(null);
     setShowNoteFor(null);
     setRenewNote("");
+    setRenewTerm(12);
   };
 
-  const handleSignatureSave = async (blob: Blob) => {
-    if (!cognitoId) return;
+  // Returns true only once the signature is actually persisted server-side, so
+  // the caller can safely proceed to sign the lease (the server reads the saved
+  // signatureUrl from the DB). Previously a fixed 500ms timer raced the upload
+  // and could trigger lease signing before the signature was stored.
+  const handleSignatureSave = async (blob: Blob): Promise<boolean> => {
+    if (!cognitoId) return false;
     const formData = new FormData();
     formData.append("signature", blob, "signature.png");
-    await uploadSignature({ cognitoId, userType: "tenant", file: formData });
+    try {
+      await uploadSignature({ cognitoId, userType: "tenant", file: formData }).unwrap();
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const handleAcceptLease = async (leaseId: number) => {
@@ -131,6 +148,11 @@ const LeasesPage = () => {
             const isExpiringSoon = daysLeft <= 30;
             const renewal = renewalStatusConfig[lease.renewalStatus];
             const isAccepted = !!lease.acceptedAt;
+            // Renewal can only be requested inside the server-enforced window
+            // (60 days before end → 14 days after). For active leases that means
+            // daysLeft has counted down to 60 or fewer.
+            const inRenewalWindow =
+              daysLeft <= RENEWAL_WINDOW_BEFORE_DAYS && daysLeft >= -RENEWAL_GRACE_AFTER_DAYS;
 
             return (
               <motion.div
@@ -223,11 +245,23 @@ const LeasesPage = () => {
                       <Download className="w-4 h-4 mr-1.5" /> Download PDF
                     </Button>
 
-                    {/* Request Renewal */}
-                    {!lease.renewalStatus && (
+                    {/* Request Renewal — only inside the renewal window */}
+                    {!lease.renewalStatus && inRenewalWindow && (
                       <>
                         {showNoteFor === lease.id ? (
                           <div className="space-y-2">
+                            <div>
+                              <label className="text-xs font-medium text-muted-foreground">Desired renewal term</label>
+                              <select
+                                className="w-full mt-1 border border-border/50 rounded-xl p-2.5 text-sm bg-background focus:outline-none focus:ring-2 focus:ring-primary-300"
+                                value={renewTerm}
+                                onChange={(e) => setRenewTerm(Number(e.target.value))}
+                              >
+                                <option value={6}>6 months</option>
+                                <option value={12}>1 year</option>
+                                <option value={24}>2 years</option>
+                              </select>
+                            </div>
                             <textarea
                               className="w-full border border-border/50 rounded-xl p-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary-300"
                               rows={2}
@@ -337,9 +371,9 @@ const LeasesPage = () => {
             </p>
             <SignaturePad
               onSave={async (blob) => {
-                await handleSignatureSave(blob);
-                // After saving, proceed with lease signing
-                setTimeout(() => handleSignAndAccept(), 500);
+                // Only proceed to sign once the signature is confirmed saved.
+                const saved = await handleSignatureSave(blob);
+                if (saved) await handleSignAndAccept();
               }}
               existingSignatureUrl={signatureData?.signatureUrl}
             />

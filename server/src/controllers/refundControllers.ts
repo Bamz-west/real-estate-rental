@@ -9,7 +9,8 @@ import { requiresFourEyes, proposeFourEyes } from "../lib/fourEyes";
 import { checkAdminRefundBurst } from "../lib/adminAnomaly";
 
 // ─── Cancellation refund percentage ──────────────────────────
-function getRefundPercentage(
+// Exported for unit testing — pure policy logic.
+export function getRefundPercentage(
   policy: CancellationPolicy,
   daysUntilCheckIn: number
 ): number {

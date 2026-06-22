@@ -109,6 +109,47 @@ export const getPropertyLeases = async (req: Request, res: Response): Promise<vo
     }
 };
 
+// Payments across every lease of a property. The property tenants view needs
+// this to show each lease's current-month payment status. Returns an empty
+// array (never 404) when the property simply has no leases/payments yet, so the
+// UI can render a clean empty state instead of surfacing a "server error".
+export const getPropertyPayments = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const { propertyId } = req.params;
+        const callerId = req.user?.id;
+        const callerRole = req.user?.role;
+        if (!callerId || !callerRole) {
+            res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
+
+        const property = await prisma.property.findUnique({
+            where: { id: Number(propertyId) },
+            select: { managerCognitoId: true, landlordCognitoId: true },
+        });
+        if (!property) {
+            res.status(404).json({ message: "Property not found" });
+            return;
+        }
+
+        const isMgr = property.managerCognitoId === callerId;
+        const isOwner = property.landlordCognitoId === callerId;
+        if (callerRole !== "admin" && !isMgr && !isOwner) {
+            res.status(403).json({ message: "Access Denied" });
+            return;
+        }
+
+        const payments = await prisma.payment.findMany({
+            where: { lease: { propertyId: Number(propertyId) } },
+            orderBy: { dueDate: "desc" },
+        });
+
+        res.json(payments);
+    } catch (error: any) {
+        res.status(500).json({ message: `Error retrieving property payments: ${error.message}` });
+    }
+};
+
 export const acceptLease = async (req: Request, res: Response): Promise<void> => {
     try {
         const { id } = req.params;

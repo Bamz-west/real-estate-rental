@@ -4,10 +4,11 @@ import RequireAdminTier from "@/components/RequireAdminTier";
 import {
   useGetPlatformSettingsQuery,
   useUpdatePlatformSettingMutation,
+  useUploadLawyerStampMutation,
 } from "@/state/api";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Settings as SettingsIcon, Save } from "lucide-react";
+import { Settings as SettingsIcon, Save, Upload } from "lucide-react";
 
 const EDITABLE_KEYS = [
   { key: "lawyerName", label: "Lawyer Name", placeholder: "Barr. Funmi Adeniyi" },
@@ -17,7 +18,18 @@ const EDITABLE_KEYS = [
 const AdminSettingsPage = () => {
   const { data: settings, isLoading } = useGetPlatformSettingsQuery();
   const [update, { isLoading: saving }] = useUpdatePlatformSettingMutation();
+  const [uploadStamp, { isLoading: uploadingStamp }] = useUploadLawyerStampMutation();
   const [draft, setDraft] = useState<Record<string, string>>({});
+  const stampInputRef = useRef<HTMLInputElement>(null);
+
+  const onStampSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append("stamp", file);
+    await uploadStamp(formData).unwrap().catch(() => {});
+    if (stampInputRef.current) stampInputRef.current.value = "";
+  };
 
   useEffect(() => {
     if (settings) {
@@ -74,16 +86,35 @@ const AdminSettingsPage = () => {
           <div className="p-5">
             <label className="text-sm font-medium text-foreground">Lawyer Stamp Image</label>
             <p className="text-xs text-muted-foreground mt-0.5 mb-3">
-              Stamp uploads have a dedicated endpoint with file scanning. Use the existing stamp manager rather than
-              setting <span className="font-mono">lawyerStampUrl</span> directly.
+              PNG, JPEG or WebP. Applied to every lease generated after the swap — existing
+              leases keep their snapshot. Requires SuperAdmin with a recent MFA check.
             </p>
-            {settings?.lawyerStampUrl && (
-              <img
-                src={settings.lawyerStampUrl}
-                alt="Current lawyer stamp"
-                className="w-32 h-32 object-contain rounded-lg border border-border/50 bg-background"
-              />
-            )}
+            <div className="flex items-center gap-4">
+              {settings?.lawyerStampUrl && (
+                <img
+                  src={settings.lawyerStampUrl}
+                  alt="Current lawyer stamp"
+                  className="w-32 h-32 object-contain rounded-lg border border-border/50 bg-background"
+                />
+              )}
+              <div>
+                <input
+                  ref={stampInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={onStampSelected}
+                  className="hidden"
+                />
+                <Button
+                  onClick={() => stampInputRef.current?.click()}
+                  disabled={uploadingStamp}
+                  className="bg-primary-700 text-white rounded-lg"
+                >
+                  <Upload className="w-4 h-4 mr-1" />
+                  {uploadingStamp ? "Uploading..." : settings?.lawyerStampUrl ? "Replace Stamp" : "Upload Stamp"}
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       )}

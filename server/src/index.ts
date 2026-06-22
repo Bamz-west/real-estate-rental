@@ -11,6 +11,9 @@ import { authMiddleware } from "./middleware/authMiddleware";
 import { auditContextMiddleware } from "./middleware/auditContextMiddleware";
 import { startCronJobs } from "./lib/cron";
 import { initSocket } from "./lib/socket";
+import { prisma } from "./lib/prisma";
+import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import { assertProductionEnv } from "./lib/envCheck";
 
 // ROUTE IMPORT
 import tenantRoutes from "./routes/tenantRoutes";
@@ -65,6 +68,12 @@ app.use(morgan("common"));
 // Mount raw body parser on that specific route BEFORE the global JSON parser.
 import { paystackWebhook } from "./controllers/paymentControllers";
 app.post("/payments/webhook", express.raw({ type: "application/json", limit: "1mb" }), paystackWebhook);
+
+// Subscription webhook (manager + landlord plans) also needs the raw body for
+// HMAC verification — same reasoning as /payments/webhook. Mount BEFORE the
+// global JSON parser. (audit H-2)
+import { subscriptionWebhook } from "./controllers/subscriptionControllers";
+app.post("/subscriptions/webhook", express.raw({ type: "application/json", limit: "1mb" }), subscriptionWebhook);
 
 // SES bounce/complaint webhook. SNS posts as text/plain; the controller does
 // the JSON parse itself. Mounted before the global JSON parser so we get the
@@ -161,12 +170,29 @@ const sensitiveLimiter = rateLimit({
   message: { message: "Too many attempts, please try again later." },
 });
 
+// Tight limiter for brute-forceable secrets (6-digit TOTP). Keyed by IP — the
+// default — since auth hasn't run yet at this point in the chain.
+const totpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many verification attempts, please try again later." },
+});
+
 app.use(globalLimiter);
 app.use("/payments/verify", sensitiveLimiter);
 app.use("/verification", sensitiveLimiter);
 app.use("/ai", sensitiveLimiter);
 app.use("/account", sensitiveLimiter);
+app.use("/mfa/verify", totpLimiter);
 app.use("/mfa", sensitiveLimiter);
+// Bank-account resolution oracle / Paystack proxy (audit HIGH-3).
+app.use("/payouts/resolve-account", sensitiveLimiter);
+app.use("/payouts/banks", sensitiveLimiter);
+// Google Places proxy — each call is billed by Google, so cap per-IP usage to
+// stop an authenticated user from running up the bill (audit M-5).
+app.use("/places", sensitiveLimiter);
 
 // Audit context — wraps every request in an AsyncLocalStorage scope so
 // recordAudit() calls in controllers automatically pick up actor info
@@ -176,6 +202,22 @@ app.use(auditContextMiddleware);
 // ROUTES
 app.get("/", (req, res) => {
   res.send("Havyn API is running");
+});
+
+// Liveness — process is up. Used by load balancers / orchestrators.
+app.get("/healthz", (req, res) => {
+  res.json({ status: "ok", uptime: process.uptime() });
+});
+
+// Readiness — process can serve traffic (DB reachable). Returns 503 when not,
+// so deploys/autoscalers don't route to an instance that can't reach Postgres.
+app.get("/readyz", async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: "ready" });
+  } catch {
+    res.status(503).json({ status: "not_ready" });
+  }
 });
 
 app.use("/properties", propertyRoutes);
@@ -231,6 +273,22 @@ app.use("/verification", verificationRoutes);
 app.use("/appeals", appealRoutes);
 app.use("/bookings", bookingRoutes);
 app.use("/refunds", refundRoutes);
+// Admin review of landlord ownership verifications. These live under the
+// /landlords/* URL space (the client calls them there) but require the admin
+// role, so they MUST be mounted before the landlord-only gate below — otherwise
+// the landlord auth gate makes them unreachable.
+import { getAllOwnershipVerifications, reviewOwnershipVerification } from "./controllers/landlordControllers";
+app.get(
+  "/landlords/ownership-verifications/all",
+  authMiddleware(["admin"]),
+  getAllOwnershipVerifications
+);
+app.put(
+  "/landlords/ownership-verifications/:id/review",
+  authMiddleware(["admin"]),
+  reviewOwnershipVerification
+);
+
 app.use("/landlords", authMiddleware(["landlord"]), enforceTotpDeadline, landlordRoutes);
 app.use("/payouts", payoutRoutes);
 app.use("/support", supportRoutes);
@@ -238,12 +296,43 @@ app.use("/account", accountRoutes);
 app.use("/mfa", mfaRoutes);
 app.use("/deposit-claims", depositClaimRoutes);
 
+// 404 for unmatched routes, then the central error handler. Both MUST be the
+// last middleware registered so they sit after every route.
+app.use(notFoundHandler);
+app.use(errorHandler);
+
 // SERVER
 const port = Number(process.env.PORT) || 3002;
 const httpServer = createServer(app);
 initSocket(httpServer);
 
+// Fail closed on unsafe production configuration before we accept any traffic.
+assertProductionEnv();
+
 httpServer.listen(port, "0.0.0.0", () => {
   console.log(`Server running on port ${port}`);
-  startCronJobs();
+
+  // Background jobs (rent generation, overdue marking, payout retries) run
+  // in-process. When scaled to >1 instance they would double-execute, so they
+  // only start on the designated runner. Default true for single-instance and
+  // local dev; set RUN_CRON_JOBS=false on all but one instance when scaling out.
+  if (process.env.RUN_CRON_JOBS !== "false") {
+    startCronJobs();
+  } else {
+    console.log("[cron] RUN_CRON_JOBS=false — background jobs disabled on this instance");
+  }
 });
+
+// Graceful shutdown: stop accepting connections, let in-flight requests
+// finish, then release the DB pool. Force-exit after 10s so a hung request
+// can't block a deploy.
+const shutdown = (signal: string) => {
+  console.log(`[shutdown] ${signal} received — closing server`);
+  httpServer.close(async () => {
+    await prisma.$disconnect();
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 10_000).unref();
+};
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));

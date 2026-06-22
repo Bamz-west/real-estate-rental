@@ -6,6 +6,8 @@ import {
   executeAccountDeletion,
   getDeletionStatus,
 } from "../lib/accountDeletionService";
+import { buildUserDataExport } from "../lib/dataExportService";
+import { safeRecordAudit } from "../lib/audit";
 
 const VALID_USER_TYPES = ["tenant", "manager", "landlord"] as const;
 type UserType = (typeof VALID_USER_TYPES)[number];
@@ -14,6 +16,37 @@ const normaliseUserType = (role: string | undefined): UserType | null => {
   if (!role) return null;
   const lc = role.toLowerCase();
   return (VALID_USER_TYPES as readonly string[]).includes(lc) ? (lc as UserType) : null;
+};
+
+// GET /account/export
+// Self-service data portability (NDPR/GDPR). Streams a complete JSON bundle of
+// the caller's personal data as a download. The export itself is audited.
+export const exportMyData = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const cognitoId = req.user?.id;
+    const userType = normaliseUserType(req.user?.role);
+    if (!cognitoId || !userType) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    const bundle = await buildUserDataExport(cognitoId, userType);
+
+    await safeRecordAudit({
+      action: "account.data_exported",
+      entityType: userType.charAt(0).toUpperCase() + userType.slice(1),
+      entityId: cognitoId,
+      metadata: { userType },
+    });
+
+    const filename = `havyn-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+    res.setHeader("Content-Type", "application/json");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.json(bundle);
+  } catch (error: any) {
+    console.error("[account] exportMyData error:", error);
+    res.status(500).json({ error: "Failed to export your data" });
+  }
 };
 
 export const requestAccountDeletion = async (

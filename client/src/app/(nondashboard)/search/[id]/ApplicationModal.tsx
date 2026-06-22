@@ -244,11 +244,10 @@ const ApplicationModal = ({
         <Form {...form}>
           <form
             onSubmit={(e) => {
-              if (step !== 3) {
-                e.preventDefault();
-                return;
-              }
-              form.handleSubmit(onSubmit)(e);
+              // Submission is driven explicitly by the final button's onClick.
+              // Never let an implicit form submit (Enter key, etc.) fire it —
+              // this is what caused the resubmit form to submit early.
+              e.preventDefault();
             }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && step !== 3) {
@@ -505,8 +504,9 @@ const ApplicationModal = ({
                 </Button>
               ) : (
                 <Button
-                  type="submit"
+                  type="button"
                   disabled={isSubmitting}
+                  onClick={form.handleSubmit(onSubmit)}
                   className="bg-primary-700 text-white rounded-xl"
                 >
                   {isSubmitting

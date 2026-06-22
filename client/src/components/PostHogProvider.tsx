@@ -14,6 +14,9 @@ if (
     capture_pageview: false, // We capture manually for Next.js route changes
     capture_pageleave: true,
     persistence: "localStorage",
+    // NDPR/GDPR: do not capture anything until the user opts in via the cookie
+    // consent banner. The banner calls posthog.opt_in_capturing() on Accept.
+    opt_out_capturing_by_default: true,
   });
 }
 
@@ -23,7 +26,8 @@ function PostHogPageView() {
   const posthog = usePostHog();
 
   useEffect(() => {
-    if (pathname && posthog) {
+    // Respect consent — opted-out users are never tracked.
+    if (pathname && posthog && posthog.has_opted_in_capturing()) {
       let url = window.origin + pathname;
       if (searchParams.toString()) {
         url += `?${searchParams.toString()}`;

@@ -10,10 +10,18 @@ const userSockets = new Map<string, Set<string>>();
 let verifier: ReturnType<typeof CognitoJwtVerifier.create> | null = null;
 function getVerifier() {
   if (!verifier) {
+    // Accept tokens from both the user-facing and admin Cognito app clients so
+    // an admin connecting to realtime isn't rejected (mirrors authMiddleware).
+    const userClientId = process.env.COGNITO_CLIENT_ID!;
+    const adminClientId = process.env.ADMIN_COGNITO_CLIENT_ID;
+    const clientId: string | string[] =
+      adminClientId && adminClientId !== userClientId
+        ? [userClientId, adminClientId]
+        : userClientId;
     verifier = CognitoJwtVerifier.create({
       userPoolId: process.env.COGNITO_USER_POOL_ID!,
       tokenUse: "id",
-      clientId: process.env.COGNITO_CLIENT_ID!,
+      clientId,
     });
   }
   return verifier;
@@ -117,4 +125,13 @@ export function emitToUser(cognitoId: string, event: string, data: any) {
 
 export function getIO(): SocketServer | null {
   return io;
+}
+
+// True if the user currently has at least one live socket connection. Used to
+// decide whether an event also warrants an email — e.g. we only email a new
+// chat message to recipients who aren't actively connected, so online users
+// aren't spammed with an email for every message.
+export function isUserOnline(cognitoId: string): boolean {
+  const sockets = userSockets.get(cognitoId);
+  return !!sockets && sockets.size > 0;
 }

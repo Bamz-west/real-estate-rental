@@ -10,6 +10,8 @@ import { initializeTransaction, verifyTransaction } from "../lib/paystack";
 import { handleAppFeeSuccess } from "../lib/paymentHandlers";
 import { VERIFICATION_FEE_NAIRA } from "../lib/fees";
 import { approveApplicationCore, autoApproveIfEligible } from "../lib/applicationApproval";
+import { intervalMonthsForFrequency } from "../lib/rentPeriod";
+import { PaymentFrequency } from "@prisma/client";
 import { tripleNotify } from "../lib/notifications";
 
 export const listApplications = async (req: Request, res: Response): Promise<void> => {
@@ -49,15 +51,36 @@ export const listApplications = async (req: Request, res: Response): Promise<voi
             }
         });
 
-        function calculateNextPaymentDate(startDate: Date): Date {
+        // The next payment date is the earliest *unpaid* scheduled installment —
+        // the rent schedule (built at move-in) already respects both the billing
+        // frequency and the lease term, so this is the single source of truth.
+        // Only when a lease has no schedule yet do we fall back to advancing from
+        // the start date by one billing interval (and never returning a date in
+        // the past, nor the start date itself once the first period is covered).
+        function calculateNextPaymentDate(
+            startDate: Date,
+            payments: { dueDate: Date; paymentStatus: string }[] | undefined,
+            frequency: PaymentFrequency | null | undefined
+        ): Date {
             const today = new Date();
-            const nextPaymentDate = new Date(startDate);
 
-            while (nextPaymentDate <= today) {
-                nextPaymentDate.setMonth(nextPaymentDate.getMonth() + 1);
-            }
+            const unpaid = (payments || [])
+                .filter((p) => p.paymentStatus !== "Paid")
+                .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())[0];
+            if (unpaid) return new Date(unpaid.dueDate);
 
-            return nextPaymentDate;
+            const interval = intervalMonthsForFrequency(frequency);
+            const next = new Date(startDate);
+            // If a schedule exists and everything is paid, the next period starts
+            // one interval past the last due date; otherwise advance from start.
+            const lastDue = (payments || [])
+                .map((p) => new Date(p.dueDate).getTime())
+                .sort((a, b) => b - a)[0];
+            if (lastDue) next.setTime(lastDue);
+            do {
+                next.setMonth(next.getMonth() + interval);
+            } while (next <= today);
+            return next;
         }
 
         // Tenants are allowed to rent multiple properties concurrently (no hard
@@ -103,7 +126,10 @@ export const listApplications = async (req: Request, res: Response): Promise<voi
                     },
                     orderBy: {
                         startDate: "desc"
-                    }
+                    },
+                    include: {
+                        payments: { select: { dueDate: true, paymentStatus: true } },
+                    },
                 })
 
                 return {
@@ -113,7 +139,16 @@ export const listApplications = async (req: Request, res: Response): Promise<voi
                         address: app.property.location.address
                     },
                     manager: app.property.manager,
-                    lease: lease ? {...lease, nextPaymentDate: calculateNextPaymentDate(lease.startDate)} : null,
+                    lease: lease
+                        ? {
+                              ...lease,
+                              nextPaymentDate: calculateNextPaymentDate(
+                                  lease.startDate,
+                                  lease.payments,
+                                  app.property.paymentFrequency
+                              ),
+                          }
+                        : null,
                     tenantConcurrency: isOwnerView
                         ? await tenantConcurrency(
                               app.tenantCognitoId,

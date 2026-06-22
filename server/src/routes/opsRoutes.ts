@@ -9,6 +9,7 @@ import {
   getOpsLeases,
   opsCountersignLease,
   getOpsMaintenance,
+  getOpsRenewals,
   getOpsBookings,
   getOpsProperties,
   getOpsProperty,
@@ -17,6 +18,7 @@ import {
 } from "../controllers/opsControllers";
 import { updateMaintenanceStatus } from "../controllers/maintenanceControllers";
 import { confirmBooking } from "../controllers/bookingControllers";
+import { processRenewal } from "../controllers/leaseRenewalControllers";
 
 // Havyn Ops Console — same secure admin shell (origin + auth + active session)
 // but scoped to the PropertyOps role and to Havyn-managed properties.
@@ -35,6 +37,8 @@ router.get("/properties/:id", getOpsProperty);
 router.get("/applications", getOpsApplications);
 router.get("/leases", getOpsLeases);
 router.post("/leases/:id/countersign", opsCountersignLease);
+router.get("/renewals", getOpsRenewals);
+router.put("/renewals/:id", processRenewal);
 router.get("/maintenance", getOpsMaintenance);
 router.put("/maintenance/:id", updateMaintenanceStatus);
 router.get("/bookings", getOpsBookings);

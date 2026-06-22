@@ -12,6 +12,8 @@ import {
   getSignature,
   getManagerAnalytics,
   uploadAgencyLogo,
+  submitOwnershipDocument,
+  getMyOwnershipDocuments,
 } from "../controllers/managerControllers";
 import {
   validateBody,
@@ -61,6 +63,11 @@ const docUpload = multer({
 });
 
 router.post("/:cognitoId/verification-doc", requireSelf(), docUpload.single("verificationDoc"), submitVerificationDoc);
+
+// Ownership / authority-to-let documents (scoped to req.user, no cognitoId).
+// Paths are multi-segment so they never collide with "/:cognitoId".
+router.post("/ownership-document", docUpload.single("document"), submitOwnershipDocument);
+router.get("/ownership-documents/my", getMyOwnershipDocuments);
 
 router.post("/:cognitoId/signature", requireSelf(), upload.single("signature"), uploadSignature);
 router.get("/:cognitoId/signature", requireSelf(), getSignature);

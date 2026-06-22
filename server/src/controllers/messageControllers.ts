@@ -1,5 +1,8 @@
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
+import { emitToUser, isUserOnline } from "../lib/socket";
+import { resolveUserContact } from "../lib/notifications";
+import { sendNewMessageNotification } from "../lib/email";
 
 export const getConversations = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -27,6 +30,7 @@ export const getConversations = async (req: Request, res: Response): Promise<voi
         const otherParticipant = conv.participant1 === cognitoId ? conv.participant2 : conv.participant1;
         const tenant = await prisma.tenant.findUnique({ where: { cognitoId: otherParticipant }, select: { name: true } });
         const manager = tenant ? null : await prisma.manager.findUnique({ where: { cognitoId: otherParticipant }, select: { name: true } });
+        const landlord = tenant || manager ? null : await prisma.landlord.findUnique({ where: { cognitoId: otherParticipant }, select: { name: true } });
 
         const unreadCount = await prisma.message.count({
           where: { conversationId: conv.id, senderCognitoId: { not: cognitoId }, isRead: false },
@@ -34,7 +38,7 @@ export const getConversations = async (req: Request, res: Response): Promise<voi
 
         return {
           ...conv,
-          otherParticipantName: tenant?.name || manager?.name || "Unknown",
+          otherParticipantName: tenant?.name || manager?.name || landlord?.name || "Unknown",
           otherParticipantId: otherParticipant,
           unreadCount,
         };
@@ -210,6 +214,36 @@ export const sendMessage = async (req: Request, res: Response): Promise<void> =>
       where: { id: conversation.id },
       data: { lastMessage: content.trim() },
     });
+
+    // Push to the recipient in real time so their conversation list and any
+    // open thread refresh instantly (EVENT_TAGS maps new_message ->
+    // Conversations/Messages). The 5s poll remains a fallback.
+    emitToUser(receiverCognitoId, "new_message", {
+      conversationId: conversation.id,
+      propertyId: propId,
+    });
+
+    // Email the recipient only if they're not actively connected — an online
+    // user already sees the message in real time, so emailing every message
+    // would be spam. Offline recipients get a single "you have a new message"
+    // nudge. Fire-and-forget so it never blocks the send.
+    if (!isUserOnline(receiverCognitoId)) {
+      (async () => {
+        const [recipient, sender] = await Promise.all([
+          resolveUserContact(receiverCognitoId),
+          resolveUserContact(cognitoId),
+        ]);
+        if (recipient?.email) {
+          const preview = content.trim().length > 140 ? `${content.trim().slice(0, 140)}…` : content.trim();
+          await sendNewMessageNotification({
+            recipientEmail: recipient.email,
+            recipientName: recipient.name,
+            senderName: sender?.name || "A Havyn user",
+            preview,
+          });
+        }
+      })().catch((err) => console.error("New-message email error:", err.message));
+    }
 
     res.status(201).json({ message, conversationId: conversation.id });
   } catch (error: any) {

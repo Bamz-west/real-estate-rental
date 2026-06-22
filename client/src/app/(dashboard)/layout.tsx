@@ -26,9 +26,58 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 
         // Any server push to this user means their notification feed changed —
         // invalidate so BOTH the bell badge and the dropdown list refetch
-        // immediately (not just on the 60s poll).
-        socket.onAny(() => {
+        // immediately (not just on the 60s poll). Beyond notifications, map each
+        // real-time event to the data caches it affects so on-screen lists
+        // (applications, leases, payments, etc.) update live instead of only on
+        // a manual refresh — previously these events fired a toast but never
+        // invalidated their tables.
+        // IMPORTANT: every key here must match a `socketEvent` string the SERVER
+        // actually emits (see server/src/lib/* — tripleNotify/emitToUser calls).
+        // A typo or stale name means the toast still fires but the on-screen data
+        // never refreshes — which is exactly why lease cosign, move-in payment
+        // and booking flows previously needed a manual reload. Keep in sync.
+        const EVENT_TAGS: Record<string, Parameters<typeof api.util.invalidateTags>[0]> = {
+            // Applications
+            new_application: ["Applications", "Properties"],
+            application_submitted: ["Applications", "Properties"],
+            application_resubmitted: ["Applications", "Properties"],
+            application_status: ["Applications", "Properties", "Leases"],
+            application_fee_paid: ["Applications", "Invoices", "Payments"],
+            // Move-in / invoices / leases
+            move_in_invoice_generated: ["Invoices", "Applications"],
+            move_in_payment_confirmed: ["Leases", "Invoices", "Payments", "Applications", "Escrow"],
+            lease_created: ["Leases", "Properties", "Applications", "Invoices"],
+            lease_tenant_signed: ["Leases"],
+            lease_activated: ["Leases", "Properties", "Invoices"],
+            renewal_requested: ["Leases"],
+            renewal_processed: ["Leases", "Invoices"],
+            // Payments / payouts
+            payment_received: ["Payments", "Leases", "Invoices", "Payouts"],
+            payment_overdue: ["Payments", "Leases"],
+            // Escrow / deposits / refunds
+            deposit_held: ["Escrow", "Leases"],
+            deposit_released: ["Escrow", "Refunds"],
+            deposit_claim_filed: ["Escrow", "Refunds"],
+            deposit_claim_adjudicated: ["Escrow", "Refunds"],
+            refund_reviewed: ["Refunds", "Escrow"],
+            // Bookings (shortlet)
+            booking_paid: ["Bookings", "Payments", "Properties"],
+            booking_confirmed: ["Bookings", "Properties"],
+            booking_cancelled: ["Bookings", "Properties"],
+            // Maintenance / messaging / verification
+            maintenance_update: ["Maintenance"],
+            new_message: ["Conversations", "Messages"],
+            verification_update: ["AuthUser", "Properties"],
+            // Support desk
+            support_ticket_created: ["SupportTickets"],
+            support_ticket_reply: ["SupportTickets", "SupportTicketDetail"],
+            support_ticket_resolved: ["SupportTickets", "SupportTicketDetail"],
+            support_ticket_escalated: ["SupportTickets"],
+        };
+        socket.onAny((event: string) => {
             dispatch(api.util.invalidateTags(["Notifications"]));
+            const tags = EVENT_TAGS[event];
+            if (tags) dispatch(api.util.invalidateTags(tags));
         });
 
         socket.on("verification_update", (data: { status: string; note?: string }) => {

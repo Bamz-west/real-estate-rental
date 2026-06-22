@@ -2,7 +2,7 @@ import cron from "node-cron";
 import { prisma } from "./prisma";
 import { recalculateAllRentScores } from "./rentScore";
 import { emitToUser } from "./socket";
-import { sendVerificationExpired, sendSlaWarning } from "./email";
+import { sendVerificationExpired, sendSlaWarning, sendPaymentOverdueNotice } from "./email";
 import { tripleNotify } from "./notifications";
 import { triggerPayoutTransfer, retryFailedPayout, unblockPayoutsWithAccounts } from "./payoutService";
 import { executeAccountDeletion } from "./accountDeletionService";
@@ -79,7 +79,10 @@ async function markOverduePayments() {
       },
       include: {
         lease: {
-          include: { property: { select: { name: true } } },
+          include: {
+            property: { select: { name: true } },
+            tenant: { select: { email: true, name: true } },
+          },
         },
       },
     });
@@ -103,6 +106,20 @@ async function markOverduePayments() {
           metadata: { paymentId: payment.id, amount: payment.amountDue, propertyName: payment.lease.property.name },
           socketEvent: "payment_overdue",
           socketData: { paymentId: payment.id, amount: payment.amountDue, propertyName: payment.lease.property.name },
+          emailFn: payment.lease.tenant?.email
+            ? () =>
+                sendPaymentOverdueNotice({
+                  tenantEmail: payment.lease.tenant!.email,
+                  tenantName: payment.lease.tenant!.name,
+                  propertyName: payment.lease.property.name,
+                  amount: payment.amountDue,
+                  dueDate: new Date(payment.dueDate).toLocaleDateString("en-NG", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  }),
+                })
+            : undefined,
         }).catch((err) => console.error("[CRON] Notification error:", err.message));
       }
     }
