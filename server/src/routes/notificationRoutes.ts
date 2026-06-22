@@ -9,9 +9,14 @@ import {
 
 const router = express.Router();
 
-router.get("/", authMiddleware(["tenant", "manager"]), getNotifications);
-router.get("/unread-count", authMiddleware(["tenant", "manager"]), getUnreadNotificationCount);
-router.put("/read-all", authMiddleware(["tenant", "manager"]), markAllRead);
-router.put("/:id/read", authMiddleware(["tenant", "manager"]), markAsRead);
+// All four handlers scope strictly by userCognitoId, so they are role-agnostic.
+// Landlords and admins receive notifications (via tripleNotify) and must be
+// able to read/clear them — previously they were locked out.
+const NOTIFICATION_ROLES = ["tenant", "manager", "landlord", "admin"];
+
+router.get("/", authMiddleware(NOTIFICATION_ROLES), getNotifications);
+router.get("/unread-count", authMiddleware(NOTIFICATION_ROLES), getUnreadNotificationCount);
+router.put("/read-all", authMiddleware(NOTIFICATION_ROLES), markAllRead);
+router.put("/:id/read", authMiddleware(NOTIFICATION_ROLES), markAsRead);
 
 export default router;

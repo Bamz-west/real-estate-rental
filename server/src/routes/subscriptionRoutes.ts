@@ -6,7 +6,6 @@ import {
   subscribe,
   verifySubscription,
   cancelSubscription,
-  subscriptionWebhook,
   adminUpdateSubscription,
   getSubscriptionAnalytics,
 } from "../controllers/subscriptionControllers";
@@ -16,8 +15,9 @@ const router = express.Router();
 // Public
 router.get("/plans", getPlans);
 
-// Webhook — no auth, verified by Paystack signature
-router.post("/webhook", subscriptionWebhook);
+// NOTE: POST /subscriptions/webhook is mounted in index.ts BEFORE the global
+// JSON parser so the raw body is available for HMAC verification (audit H-2).
+// Do not re-register it here — that would shadow it with a JSON-parsed body.
 
 // Manager routes
 router.get("/my", authMiddleware(["manager"]), getMySubscription);

@@ -1,12 +1,1 @@
-[
-  {"amountDue":3500000,"amountPaid":3500000,"dueDate":"2025-01-01T00:00:00Z","paymentDate":"2024-12-28T00:00:00Z","paymentStatus":"Paid","paymentMethod":"Paystack (card)","reference":"RNT-PAY-001","lease":{"connect":{"id":1}}},
-  {"amountDue":3500000,"amountPaid":3500000,"dueDate":"2025-02-01T00:00:00Z","paymentDate":"2025-01-30T00:00:00Z","paymentStatus":"Paid","paymentMethod":"Paystack (card)","reference":"RNT-PAY-002","lease":{"connect":{"id":1}}},
-  {"amountDue":3500000,"amountPaid":0,"dueDate":"2025-03-01T00:00:00Z","paymentStatus":"Pending","lease":{"connect":{"id":1}}},
-  {"amountDue":5000000,"amountPaid":5000000,"dueDate":"2025-02-01T00:00:00Z","paymentDate":"2025-01-29T00:00:00Z","paymentStatus":"Paid","paymentMethod":"Bank Transfer","reference":"RNT-PAY-004","lease":{"connect":{"id":2}}},
-  {"amountDue":5000000,"amountPaid":2500000,"dueDate":"2025-03-01T00:00:00Z","paymentDate":"2025-02-28T00:00:00Z","paymentStatus":"PartiallyPaid","paymentMethod":"Paystack (card)","reference":"RNT-PAY-005","lease":{"connect":{"id":2}}},
-  {"amountDue":800000,"amountPaid":800000,"dueDate":"2025-03-01T00:00:00Z","paymentDate":"2025-02-27T00:00:00Z","paymentStatus":"Paid","paymentMethod":"Paystack (bank)","reference":"RNT-PAY-006","lease":{"connect":{"id":4}}},
-  {"amountDue":4000000,"amountPaid":4000000,"dueDate":"2025-02-01T00:00:00Z","paymentDate":"2025-01-31T00:00:00Z","paymentStatus":"Paid","reference":"RNT-PAY-007","lease":{"connect":{"id":5}}},
-  {"amountDue":250000,"amountPaid":0,"dueDate":"2025-02-01T00:00:00Z","paymentStatus":"Overdue","lease":{"connect":{"id":6}}},
-  {"amountDue":8000000,"amountPaid":8000000,"dueDate":"2025-01-01T00:00:00Z","paymentDate":"2024-12-30T00:00:00Z","paymentStatus":"Paid","paymentMethod":"Bank Transfer","reference":"RNT-PAY-009","lease":{"connect":{"id":8}}},
-  {"amountDue":15000000,"amountPaid":15000000,"dueDate":"2025-02-01T00:00:00Z","paymentDate":"2025-01-28T00:00:00Z","paymentStatus":"Paid","paymentMethod":"Paystack (card)","reference":"RNT-PAY-010","lease":{"connect":{"id":9}}}
-]
+[]

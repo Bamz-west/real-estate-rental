@@ -1,10 +1,1 @@
-[
-  {"id":1,"applicationDate":"2024-12-20T00:00:00Z","status":"Approved","propertyId":1,"tenantCognitoId":"tnt-cog-001","name":"Oluwaseun Adeyinka","email":"seun.adeyinka@example.com","phoneNumber":"+234 811 111 1111","message":"I work on the Island and this location is perfect for me.","leaseId":1},
-  {"id":2,"applicationDate":"2025-01-10T00:00:00Z","status":"Approved","propertyId":2,"tenantCognitoId":"tnt-cog-002","name":"Ngozi Obi","email":"ngozi.obi@example.com","phoneNumber":"+234 812 222 2222","message":"Looking for a family home in Ikoyi.","leaseId":2},
-  {"id":3,"applicationDate":"2025-02-15T00:00:00Z","status":"Approved","propertyId":4,"tenantCognitoId":"tnt-cog-003","name":"Tunde Bakare","email":"tunde.bakare@example.com","phoneNumber":"+234 813 333 3333","message":"This mini flat is within my budget.","leaseId":4},
-  {"id":4,"applicationDate":"2025-01-20T00:00:00Z","status":"Approved","propertyId":5,"tenantCognitoId":"tnt-cog-004","name":"Amara Nwosu","email":"amara.nwosu@example.com","phoneNumber":"+234 814 444 4444","message":"My family needs the space this home offers.","leaseId":5},
-  {"id":5,"applicationDate":"2024-12-28T00:00:00Z","status":"Approved","propertyId":6,"tenantCognitoId":"tnt-cog-005","name":"Yusuf Abdullahi","email":"yusuf.abdullahi@example.com","phoneNumber":"+234 815 555 5555","message":"Affordable option close to my workplace.","leaseId":6},
-  {"id":6,"applicationDate":"2025-02-20T00:00:00Z","status":"Pending","propertyId":1,"tenantCognitoId":"tnt-cog-010","name":"Blessing Igwe","email":"blessing.igwe@example.com","phoneNumber":"+234 820 000 0000","message":"I am relocating to Lekki and need a serviced apartment."},
-  {"id":7,"applicationDate":"2025-03-01T00:00:00Z","status":"Pending","propertyId":9,"tenantCognitoId":"tnt-cog-011","name":"Kola Bamidele","email":"kola.bamidele@example.com","phoneNumber":"+234 821 111 2222","message":"Interested in the Banana Island penthouse."},
-  {"id":8,"applicationDate":"2025-02-25T00:00:00Z","status":"Denied","propertyId":8,"tenantCognitoId":"tnt-cog-012","name":"Nneka Okonkwo","email":"nneka.okonkwo@example.com","phoneNumber":"+234 822 333 4444","message":"The villa looks beautiful, I would love to rent it."}
-]
+[]

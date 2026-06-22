@@ -1,7 +1,12 @@
 import { Request, Response } from "express";
+import { S3Client } from "@aws-sdk/client-s3";
+import { Upload } from "@aws-sdk/lib-storage";
 import { prisma } from "../lib/prisma";
 import { sendMaintenanceStatusUpdate } from "../lib/email";
 import { tripleNotify } from "../lib/notifications";
+import { compressPropertyImage } from "../lib/imageCompression";
+
+const s3Client = new S3Client({ region: process.env.AWS_REGION });
 
 export const createMaintenanceRequest = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -20,6 +25,30 @@ export const createMaintenanceRequest = async (req: Request, res: Response): Pro
       return;
     }
 
+    // Photos of the issue (optional, multipart "photos" field)
+    const files = (req.files as Express.Multer.File[]) || [];
+    const photoUrls = (
+      await Promise.all(
+        files.map(async (file) => {
+          const compressed = await compressPropertyImage(file.buffer);
+          const baseName = (file.originalname || "img")
+            .replace(/\.[^.]+$/, "")
+            .replace(/[^a-zA-Z0-9._-]/g, "_")
+            .slice(0, 80) || "img";
+          const uploadResult = await new Upload({
+            client: s3Client,
+            params: {
+              Bucket: process.env.S3_BUCKET_NAME!,
+              Key: `maintenance/${Date.now()}-${baseName}.${compressed.ext}`,
+              Body: compressed.data,
+              ContentType: compressed.contentType,
+            },
+          }).done();
+          return uploadResult.Location as string;
+        })
+      )
+    ).filter((u): u is string => !!u);
+
     const request = await prisma.maintenanceRequest.create({
       data: {
         title, description,
@@ -27,6 +56,7 @@ export const createMaintenanceRequest = async (req: Request, res: Response): Pro
         priority: priority || "Medium",
         propertyId: Number(propertyId),
         tenantCognitoId: cognitoId,
+        photoUrls,
       },
       include: { property: { select: { name: true } } },
     });

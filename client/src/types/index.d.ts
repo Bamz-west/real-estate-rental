@@ -100,7 +100,9 @@ declare global {
   }
 
   interface CardProps {
-    property: Property;
+    // `availableUnits`, `landlordBadge` and `isOwnershipVerified` are server-side
+    // enrichments added by getProperties — not stored Prisma columns.
+    property: Property & { availableUnits?: number; landlordBadge?: string | null; isOwnershipVerified?: boolean };
     isFavorite: boolean;
     onFavoriteToggle: () => void;
     showFavoriteButton?: boolean;
@@ -108,7 +110,7 @@ declare global {
   }
 
   interface CardCompactProps {
-    property: Property;
+    property: Property & { availableUnits?: number; landlordBadge?: string | null; isOwnershipVerified?: boolean };
     isFavorite: boolean;
     onFavoriteToggle: () => void;
     showFavoriteButton?: boolean;

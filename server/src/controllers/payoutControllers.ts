@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
-import { periodRentForFrequency } from "../lib/rentPeriod";
-import { legalFeeForProperty, havynAgencyFee, agencyFeeFromPct } from "../lib/fees";
+import { firstPeriodRent } from "../lib/rentPeriod";
+import { legalFeeForProperty, havynAgencyFee, independentAgencyFee } from "../lib/fees";
 import { isHavynAgent } from "../lib/havynAgent";
 import { getLandlordAgencyDiscount } from "../lib/landlordPerks";
 import {
@@ -364,11 +364,12 @@ export const generateMoveInInvoice = async (
     }
 
     const p = lease.property;
-    // Bill the full first billing period (matches the move-in invoice path).
-    const rentAmount = periodRentForFrequency(p, lease.unitsLeased);
+    // Bill the first scheduled period, capped to the lease term (matches the
+    // move-in invoice + payment-schedule builder).
+    const rentAmount = firstPeriodRent(p, lease.startDate, lease.endDate, lease.unitsLeased);
     const agencyFee = isHavynAgent(p.managerCognitoId)
       ? havynAgencyFee(p, await getLandlordAgencyDiscount(p.landlordCognitoId), lease.unitsLeased)
-      : agencyFeeFromPct(p, p.agencyFeePct, lease.unitsLeased);
+      : independentAgencyFee(p, p.agencyFeePct, lease.unitsLeased);
     const legalFee = legalFeeForProperty(p, lease.unitsLeased);
     const serviceFee = p.serviceFee || null;
     const securityDeposit = lease.deposit;
@@ -494,9 +495,8 @@ export const payMoveInInvoice = async (
     const invoice = await prisma.moveInInvoice.findUnique({
       where: { id: Number(id) },
       include: {
-        application: {
-          include: { tenant: true },
-        },
+        application: { include: { tenant: true } },
+        lease: { include: { tenant: true } },
       },
     });
 
@@ -509,7 +509,9 @@ export const payMoveInInvoice = async (
     }
 
     const reference = `MOVIN-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
-    const tenantEmail = invoice.application?.tenant?.email || "";
+    // Move-in invoices carry an application; renewal invoices carry a lease.
+    const tenantEmail =
+      invoice.application?.tenant?.email || invoice.lease?.tenant?.email || "";
     const callbackUrl = `${process.env.APP_URL || "https://havyn.ng"}/tenants/invoices?verify_movein=${reference}&invoice_id=${invoice.id}`;
 
     const paystackResult = await initializeTransaction({

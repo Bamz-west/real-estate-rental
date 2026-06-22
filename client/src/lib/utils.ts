@@ -69,8 +69,14 @@ export const withToast = async <T>(
     const result = await mutationFn;
     if (success) toast.success(success);
     return result;
-  } catch (err) {
-    if (error) toast.error(error);
+  } catch (err: any) {
+    if (error) {
+      // Prefer the server's specific message (e.g. "Only 0 unit(s) available")
+      // over the generic fallback so the user understands why it failed.
+      const serverMsg =
+        err?.error?.data?.message ?? err?.data?.message ?? err?.message;
+      toast.error(serverMsg || error);
+    }
     throw err;
   }
 };

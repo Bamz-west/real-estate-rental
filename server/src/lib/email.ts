@@ -125,6 +125,68 @@ function formatNaira(amount: number): string {
   return `₦${amount.toLocaleString()}`;
 }
 
+// ── Onboarding Emails ──
+
+export async function sendWelcomeEmail(params: {
+  email: string;
+  name: string;
+  userType: "tenant" | "manager" | "landlord";
+}): Promise<void> {
+  params = escapeParams(params) as typeof params;
+
+  // Role-tailored next steps + primary CTA.
+  const config = {
+    tenant: {
+      intro: "Welcome to Havyn — the easier way to find and rent your next home in Nigeria.",
+      steps: [
+        "Browse verified listings and save your favourites",
+        "Complete your profile and ID verification to apply faster",
+        "Apply, pay and sign your lease entirely online",
+      ],
+      ctaLabel: "Find Your Home",
+      ctaUrl: `${APP_URL}/search`,
+    },
+    manager: {
+      intro: "Welcome to Havyn — your platform for listing, leasing and managing properties.",
+      steps: [
+        "Add your first property and upload its ownership/authority document",
+        "Complete agent verification to build trust with tenants",
+        "Manage applications, leases and payouts from one dashboard",
+      ],
+      ctaLabel: "List a Property",
+      ctaUrl: `${APP_URL}/managers/newproperty`,
+    },
+    landlord: {
+      intro: "Welcome to Havyn — list your property and let us handle the rest.",
+      steps: [
+        "Add your property and verify ownership to go live",
+        "Complete your profile and payout details to receive rent",
+        "Track applications, leases and earnings in real time",
+      ],
+      ctaLabel: "Get Started",
+      ctaUrl: `${APP_URL}/landlords/properties`,
+    },
+  }[params.userType];
+
+  await sendEmail({
+    to: params.email,
+    subject: `Welcome to ${APP_NAME}, ${params.name}!`,
+    html: `
+      <h2>Welcome aboard, ${params.name}! 🎉</h2>
+      <p>${config.intro}</p>
+      <p>Here's how to get started:</p>
+      ${config.steps
+        .map(
+          (s, i) =>
+            `<div class="detail-row"><span class="detail-label">Step ${i + 1}</span><span class="detail-value">${s}</span></div>`
+        )
+        .join("")}
+      <a href="${config.ctaUrl}" class="btn">${config.ctaLabel}</a>
+      <p style="font-size:13px;color:#71717a;margin-top:24px">Need a hand? Just reply to this email or reach us from the Support section in your dashboard.</p>
+    `,
+  });
+}
+
 // ── Application Emails ──
 
 export async function sendApplicationConfirmation(params: {
@@ -519,6 +581,108 @@ export async function sendMaintenanceStatusUpdate(params: {
       <div class="detail-row"><span class="detail-label">Request</span><span class="detail-value">${params.requestTitle}</span></div>
       <div class="detail-row"><span class="detail-label">Status</span><span class="detail-value">${params.status}</span></div>
       <a href="${APP_URL}/tenants/maintenance" class="btn">View Details</a>
+    `,
+  });
+}
+
+export async function sendPaymentOverdueNotice(params: {
+  tenantEmail: string;
+  tenantName: string;
+  propertyName: string;
+  amount: number;
+  dueDate: string;
+}): Promise<void> {
+  params = escapeParams(params) as typeof params;
+  await sendEmail({
+    to: params.tenantEmail,
+    subject: `Rent Overdue — ${params.propertyName}`,
+    html: `
+      <h2>Your Rent Payment is Overdue</h2>
+      <p>Hi ${params.tenantName},</p>
+      <p>Our records show that a rent payment for <strong>${params.propertyName}</strong> is now overdue. Please settle it as soon as possible to keep your tenancy in good standing.</p>
+      <div class="detail-row"><span class="detail-label">Property</span><span class="detail-value">${params.propertyName}</span></div>
+      <div class="detail-row"><span class="detail-label">Amount Due</span><span class="detail-value">${formatNaira(params.amount)}</span></div>
+      <div class="detail-row"><span class="detail-label">Was Due</span><span class="detail-value">${params.dueDate}</span></div>
+      <p>If you've already paid, you can ignore this message.</p>
+      <a href="${APP_URL}/tenants/billing" class="btn">Pay Now</a>
+    `,
+  });
+}
+
+// ── Payout Emails ──
+
+export async function sendPayoutCompletedNotification(params: {
+  recipientEmail: string;
+  recipientName: string;
+  amount: number;
+  feeType: string;
+  reference?: string;
+}): Promise<void> {
+  params = escapeParams(params) as typeof params;
+  const dashboardUrl = `${APP_URL}/managers/payouts`;
+  await sendEmail({
+    to: params.recipientEmail,
+    subject: `Payout Sent — ${formatNaira(params.amount)}`,
+    html: `
+      <h2>Your Payout Has Been Sent</h2>
+      <p>Hi ${params.recipientName},</p>
+      <p>A payout of <strong>${formatNaira(params.amount)}</strong> has been transferred to your bank account.</p>
+      <div class="detail-row"><span class="detail-label">Amount</span><span class="detail-value">${formatNaira(params.amount)}</span></div>
+      <div class="detail-row"><span class="detail-label">Type</span><span class="detail-value">${params.feeType}</span></div>
+      ${params.reference ? `<div class="detail-row"><span class="detail-label">Reference</span><span class="detail-value">${params.reference}</span></div>` : ""}
+      <p>Funds typically settle within 1–2 business days depending on your bank.</p>
+      <a href="${dashboardUrl}" class="btn">View Payouts</a>
+    `,
+  });
+}
+
+// ── Ownership / Listing Verification Emails ──
+
+export async function sendOwnershipReviewNotification(params: {
+  email: string;
+  name: string;
+  propertyName: string;
+  approved: boolean;
+  note?: string;
+}): Promise<void> {
+  params = escapeParams(params) as typeof params;
+  await sendEmail({
+    to: params.email,
+    subject: `Ownership Document ${params.approved ? "Approved" : "Rejected"} — ${params.propertyName}`,
+    html: `
+      <h2>Ownership ${params.approved ? "Verified ✓" : "Document Rejected"}</h2>
+      <p>Hi ${params.name},</p>
+      ${params.approved
+        ? `<p>Your ownership/authority document for <strong>${params.propertyName}</strong> has been verified. You can now submit the listing for review to publish it.</p>
+           <a href="${APP_URL}/managers/properties" class="btn">View Property</a>`
+        : `<p>Unfortunately, your ownership/authority document for <strong>${params.propertyName}</strong> was rejected.</p>
+           ${params.note ? `<div class="detail-row"><span class="detail-label">Reason</span><span class="detail-value">${params.note}</span></div>` : ""}
+           <p>Please upload a valid document and resubmit.</p>
+           <a href="${APP_URL}/managers/ownership" class="btn">Re-upload Document</a>`
+      }
+    `,
+  });
+}
+
+// ── Messaging Emails ──
+
+export async function sendNewMessageNotification(params: {
+  recipientEmail: string;
+  recipientName: string;
+  senderName: string;
+  preview: string;
+}): Promise<void> {
+  params = escapeParams(params) as typeof params;
+  await sendEmail({
+    to: params.recipientEmail,
+    subject: `New message from ${params.senderName}`,
+    html: `
+      <h2>You Have a New Message</h2>
+      <p>Hi ${params.recipientName},</p>
+      <p><strong>${params.senderName}</strong> sent you a message on ${APP_NAME}:</p>
+      <p style="padding:12px 16px;background:#f4f4f5;border-radius:8px;color:#3f3f46;font-style:italic">"${params.preview}"</p>
+      <p>Log in to read it and reply.</p>
+      <a href="${APP_URL}/messages" class="btn">Open Messages</a>
     `,
   });
 }

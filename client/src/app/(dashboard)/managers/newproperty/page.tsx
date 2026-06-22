@@ -38,7 +38,7 @@ const NewProperty = () => {
             securityDeposit: 500000,
             applicationFee: 50000,
             serviceFee: undefined,
-            agencyFeePct: undefined,
+            agencyFeePct: 10,
             legalFee: undefined,
             paymentFrequency: "Monthly",
             isPetsAllowed: true,
@@ -314,7 +314,7 @@ const NewProperty = () => {
                                 {!isLandlord && (
                                     <CustomFormField
                                         name="agencyFeePct"
-                                        label="Agency Fee (% of annual rent, max 10%)"
+                                        label="Agency Fee (% of annual rent, default 10%, max 10%)"
                                         type="number"
                                     />
                                 )}
@@ -334,7 +334,7 @@ const NewProperty = () => {
                                 {isLandlord ? (
                                     <p>• Agency fee: 10% of annual rent, managed by Havyn on your behalf.</p>
                                 ) : (
-                                    <p>• Agency fee: the percentage you set above, capped at 10% of annual rent.</p>
+                                    <p>• Agency fee: the percentage you set above (defaults to 10% if left blank), capped at 10% of annual rent. Enter 0 to waive it.</p>
                                 )}
                             </div>
 

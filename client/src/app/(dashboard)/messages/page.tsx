@@ -168,7 +168,7 @@ const MessagesContent = () => {
               <div
                 key={conv.id}
                 className={`p-4 cursor-pointer hover:bg-muted border-b border-muted transition-colors ${
-                  selectedConvId === conv.id ? "bg-primary-50 border-l-2 border-l-primary-700" : ""
+                  selectedConvId === conv.id ? "bg-primary-50 dark:bg-primary-950/40 border-l-2 border-l-primary-700" : ""
                 }`}
                 onClick={() => setSelectedConvId(conv.id)}
               >

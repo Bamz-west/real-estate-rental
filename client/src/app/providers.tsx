@@ -7,6 +7,7 @@ import { Authenticator } from "@aws-amplify/ui-react";
 import Auth from "./(auth)/authProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import PostHogProvider from "@/components/PostHogProvider";
+import CookieConsent from "@/components/CookieConsent";
 
 function ScrollToTop() {
     const pathname = usePathname();
@@ -28,6 +29,7 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
                         <Auth>
                             <ScrollToTop />
                             {children}
+                            <CookieConsent />
                         </Auth>
                     </Authenticator.Provider>
                 </PostHogProvider>

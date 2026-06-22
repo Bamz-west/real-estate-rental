@@ -179,6 +179,49 @@ export const opsCountersignLease = async (req: Request, res: Response): Promise<
 };
 
 /**
+ * GET /ops/renewals?propertyId=&q=&page=&pageSize=
+ * Pending lease-renewal requests on Havyn-managed properties. Tenants request
+ * renewals against the lease; for Havyn-managed properties there is no human
+ * manager inbox, so this queue is where they get processed. Approve/reject
+ * reuses processRenewal (admin-allowed) via PUT /ops/renewals/:id.
+ */
+export const getOpsRenewals = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { skip, take, page, pageSize } = paging(req);
+    const q = search(req);
+    const propertyId = intParam(req.query.propertyId);
+
+    const where: any = { property: { is: MANAGED }, renewalStatus: "Requested" };
+    if (propertyId) where.propertyId = propertyId;
+    if (q) {
+      where.OR = [
+        { property: { is: { name: { contains: q, mode: "insensitive" } } } },
+        { tenant: { is: { name: { contains: q, mode: "insensitive" } } } },
+        { tenant: { is: { email: { contains: q, mode: "insensitive" } } } },
+      ];
+    }
+
+    const [total, leases] = await Promise.all([
+      prisma.lease.count({ where }),
+      prisma.lease.findMany({
+        where,
+        // Soonest-expiring first: those tenants are closest to losing housing.
+        orderBy: { endDate: "asc" },
+        skip,
+        take,
+        include: {
+          property: { select: { id: true, name: true, paymentFrequency: true } },
+          tenant: { select: { name: true, email: true, phoneNumber: true } },
+        },
+      }),
+    ]);
+    res.json({ data: leases, total, page, pageSize });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching ops renewals: ${error.message}` });
+  }
+};
+
+/**
  * GET /ops/maintenance?status=&propertyId=&q=&page=&pageSize=
  * Maintenance requests on Havyn-managed properties. Status updates reuse the
  * existing /ops/maintenance/:id endpoint (updateMaintenanceStatus, admin-allowed).
@@ -522,6 +565,7 @@ export const getOpsSummary = async (_req: Request, res: Response): Promise<void>
       pendingBookings,
       staleApps,
       staleMaintenance,
+      pendingRenewals,
     ] = await Promise.all([
       prisma.application.count({ where: { ...propertyFilter, status: "Pending" } }),
       prisma.property.count({ where: MANAGED }),
@@ -537,6 +581,7 @@ export const getOpsSummary = async (_req: Request, res: Response): Promise<void>
       prisma.maintenanceRequest.count({
         where: { ...propertyFilter, status: { in: [...OPEN_MAINTENANCE] }, createdAt: { lt: threeDaysAgo } },
       }),
+      prisma.lease.count({ where: { ...propertyFilter, renewalStatus: "Requested" } }),
     ]);
 
     res.json({
@@ -547,6 +592,7 @@ export const getOpsSummary = async (_req: Request, res: Response): Promise<void>
       bookingsAwaitingConfirmation: pendingBookings,
       staleApplications: staleApps,
       staleMaintenance,
+      pendingRenewals,
     });
   } catch (error: any) {
     res.status(500).json({ message: `Error fetching ops summary: ${error.message}` });

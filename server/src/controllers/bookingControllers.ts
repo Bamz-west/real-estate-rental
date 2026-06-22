@@ -5,6 +5,7 @@ import { tripleNotify } from "../lib/notifications";
 import { initializeTransaction, verifyTransaction } from "../lib/paystack";
 import { handleBookingPaymentSuccess } from "../lib/bookingPayments";
 import { createPayoutsForBooking } from "../lib/payoutService";
+import { SHORTLET_MAX_NIGHTS } from "../lib/fees";
 
 // ─── Cancellation Refund Matrix ─────────────────────────────
 // Returns percentage of accommodation cost refunded
@@ -135,9 +136,16 @@ export const createBooking = async (
       return;
     }
 
-    if (property.maxNights && nights > property.maxNights) {
+    // Shortlets are the booking rail (nightly), not tenancies. Anything beyond
+    // 90 nights (~3 months) belongs on the long-let/lease rail and must not be
+    // booked here, regardless of a listing's own maxNights.
+    const effectiveMaxNights = Math.min(property.maxNights || SHORTLET_MAX_NIGHTS, SHORTLET_MAX_NIGHTS);
+    if (nights > effectiveMaxNights) {
       res.status(400).json({
-        message: `Maximum stay is ${property.maxNights} night(s)`,
+        message:
+          effectiveMaxNights === SHORTLET_MAX_NIGHTS
+            ? `Maximum shortlet stay is ${SHORTLET_MAX_NIGHTS} nights. For longer stays, apply for a lease.`
+            : `Maximum stay is ${effectiveMaxNights} night(s)`,
       });
       return;
     }

@@ -46,6 +46,16 @@ export default function OpsMaintenancePage() {
                   {m.priority && <Badge tone={m.priority === "High" || m.priority === "Urgent" ? "rose" : "muted"}>{m.priority}</Badge>}
                 </div>
                 <p className="text-xs text-muted-foreground truncate">{m.property?.name} · {m.tenant?.name}</p>
+                {m.photoUrls?.length > 0 && (
+                  <div className="flex gap-1.5 mt-2">
+                    {m.photoUrls.map((url: string, idx: number) => (
+                      <a key={idx} href={url} target="_blank" rel="noopener noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={url} alt={`Issue photo ${idx + 1}`} className="w-10 h-10 object-cover rounded-lg border border-border/50 hover:opacity-80 transition-opacity" />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <Badge tone={statusTone(m.status)}>{m.status}</Badge>

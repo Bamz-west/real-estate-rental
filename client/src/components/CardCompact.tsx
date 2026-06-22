@@ -51,7 +51,7 @@ const CardCompact = ({
                             Parking
                         </span>
                     )}
-                    {property.landlordBadge === "verified" && (
+                    {property.isOwnershipVerified && (
                         <span className="bg-sky-500/90 backdrop-blur-sm text-white text-[10px] font-semibold px-2 py-0.5 rounded-md w-fit flex items-center gap-0.5">
                             <ShieldCheck className="w-2.5 h-2.5" /> Verified
                         </span>

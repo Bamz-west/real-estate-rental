@@ -1,5 +1,5 @@
 [
-  {"id":1,"cognitoId":"adm-cog-001","name":"Seed SuperAdmin 1","email":"superadmin1@dev.local","role":"SuperAdmin","isActive":false},
+  {"id":1,"cognitoId":"adm-cog-001","name":"Seed SuperAdmin 1","email":"superadmin1@dev.local","role":"SuperAdmin","isActive":true},
   {"id":2,"cognitoId":"adm-cog-002","name":"Seed SuperAdmin 2","email":"superadmin2@dev.local","role":"SuperAdmin","isActive":false},
   {"id":3,"cognitoId":"adm-cog-003","name":"Seed Admin","email":"admin@dev.local","role":"Admin","isActive":true},
   {"id":4,"cognitoId":"adm-cog-004","name":"Seed FinanceAdmin","email":"finance@dev.local","role":"FinanceAdmin","isActive":true},

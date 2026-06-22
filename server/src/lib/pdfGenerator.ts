@@ -2,7 +2,7 @@ import PDFDocument from "pdfkit";
 import { Lease, Property, Tenant, Manager, Location } from "@prisma/client";
 import { prisma } from "./prisma";
 import { resolveLeaseClauses, ResolvedClauses } from "./leaseClauses";
-import { agencyFeeFromPct } from "./fees";
+import { independentAgencyFee } from "./fees";
 
 type LeaseWithRelations = Lease & {
   property: Property & { location: Location };
@@ -277,9 +277,44 @@ export async function generateLeasePdf(
     // Header row
     tableY = drawTableRow(doc, ["Item", "Amount", "Frequency"], colWidths, tableY, { bold: true, bg: BRAND_COLOR.replace("1a365d", "e2e8f0") });
 
-    // Data rows
-    const rentLabel = frequency === "Annually" ? "Annual Rent" : frequency === "Monthly" ? "Monthly Rent" : `${frequency} Rent`;
-    tableY = drawTableRow(doc, [rentLabel, formatCurrency(lease.rent), frequency], colWidths, tableY);
+    // Data rows. `lease.rent` is stored as the MONTHLY rent regardless of how the
+    // tenant is billed. Two figures matter and must both respect the lease TERM:
+    //   • the first installment (the move-in rent line) — one billing period, but
+    //     never longer than the lease itself; and
+    //   • the total contract rent — monthly × the term's whole months.
+    // A 6-month lease on an "Annually"-billed property must therefore show six
+    // months of rent, not a full year (and a 2-year lease shows 24 months).
+    const leaseStart = new Date(lease.startDate);
+    const leaseEnd = new Date(lease.endDate);
+    const intervalMonths =
+      frequency === "Annually" ? 12 : frequency === "Biannually" ? 6 : frequency === "Quarterly" ? 3 : 1;
+    const leaseMonths = Math.max(
+      1,
+      (leaseEnd.getFullYear() - leaseStart.getFullYear()) * 12 +
+        (leaseEnd.getMonth() - leaseStart.getMonth()) -
+        (leaseEnd.getDate() < leaseStart.getDate() ? 1 : 0)
+    );
+    const firstPeriodMonths = Math.min(intervalMonths, leaseMonths);
+    const periodRent = lease.rent * firstPeriodMonths;
+    const totalContractRent = lease.rent * leaseMonths;
+    const periodLabel =
+      firstPeriodMonths === 1
+        ? "Monthly Rent"
+        : firstPeriodMonths === leaseMonths
+        ? `Rent (full ${leaseMonths}-month term)`
+        : `Rent (first ${firstPeriodMonths}-month installment)`;
+    tableY = drawTableRow(doc, [periodLabel, formatCurrency(periodRent), frequency], colWidths, tableY);
+    // Show the full contract value whenever the term spans more than the first
+    // installment, so the tenant sees the total rent payable over the lease.
+    if (totalContractRent !== periodRent) {
+      tableY = drawTableRow(
+        doc,
+        [`Total Rent over ${leaseMonths}-month term`, formatCurrency(totalContractRent), "Contract"],
+        colWidths,
+        tableY,
+        { bg: LIGHT_BG }
+      );
+    }
     tableY = drawTableRow(doc, ["Security Deposit", formatCurrency(lease.deposit), "One-time"], colWidths, tableY, { bg: LIGHT_BG });
 
     if (property.serviceFee) {
@@ -287,7 +322,7 @@ export async function generateLeasePdf(
     }
     // Landlord (Havyn-managed) listings carry no stored naira agency fee — derive
     // it from the percentage so the agreement reflects the real move-in cost.
-    const agencyFee = property.agencyFee ?? agencyFeeFromPct(property, property.agencyFeePct) ?? 0;
+    const agencyFee = property.agencyFee ?? independentAgencyFee(property, property.agencyFeePct) ?? 0;
     if (agencyFee) {
       tableY = drawTableRow(doc, ["Agency Fee", formatCurrency(agencyFee), "One-time"], colWidths, tableY, { bg: LIGHT_BG });
     }
@@ -295,8 +330,9 @@ export async function generateLeasePdf(
       tableY = drawTableRow(doc, ["Legal Fee", formatCurrency(property.legalFee), "One-time"], colWidths, tableY);
     }
 
-    // Total row
-    const total = lease.rent + lease.deposit + (property.serviceFee || 0) + agencyFee + (property.legalFee || 0);
+    // Total row — uses the same period rent as the line above so the figures
+    // reconcile (one billing period of rent + the one-time move-in charges).
+    const total = periodRent + lease.deposit + (property.serviceFee || 0) + agencyFee + (property.legalFee || 0);
     tableY = drawTableRow(doc, ["TOTAL (Move-in Cost)", formatCurrency(total), ""], colWidths, tableY, { bold: true, bg: "#e2e8f0" });
 
     doc.y = tableY + 10;

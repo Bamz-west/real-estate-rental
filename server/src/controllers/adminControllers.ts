@@ -103,6 +103,31 @@ export const approveListing = async (req: Request, res: Response): Promise<void>
 
     const admin = await prisma.admin.findUnique({ where: { cognitoId: adminId } });
 
+    // Gate: a listing may only go Live once an ownership/authority document has
+    // been verified for it. Approving the listing without that check would
+    // defeat the whole point of the document step.
+    const existing = await prisma.property.findUnique({
+      where: { id: Number(id) },
+      select: { ownershipVerifiedAt: true },
+    });
+    if (!existing) {
+      res.status(404).json({ message: "Property not found" });
+      return;
+    }
+    if (!existing.ownershipVerifiedAt) {
+      const verifiedDoc = await prisma.ownershipVerification.findFirst({
+        where: { propertyId: Number(id), status: "Verified" },
+      });
+      if (!verifiedDoc) {
+        res.status(400).json({
+          code: "ownership_not_verified",
+          message:
+            "Approve an ownership/authority document for this property before making the listing Live.",
+        });
+        return;
+      }
+    }
+
     const property = await prisma.property.update({
       where: { id: Number(id) },
       data: {

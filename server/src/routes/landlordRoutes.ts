@@ -7,18 +7,17 @@ import {
   uploadProfileImage,
   submitVerificationDoc,
   getLandlordProperties,
+  getLandlordPropertyOverview,
   assignAgent,
   removeAgent,
   getLandlordAnalytics,
   submitOwnershipVerification,
   getMyOwnershipVerifications,
-  reviewOwnershipVerification,
-  getAllOwnershipVerifications,
   uploadManagementAgreement,
   uploadSignature,
   getSignature,
 } from "../controllers/landlordControllers";
-import { authMiddleware, requireSelf } from "../middleware/authMiddleware";
+import { requireSelf } from "../middleware/authMiddleware";
 import {
   validateBody,
   createLandlordSchema,
@@ -60,19 +59,22 @@ const docUpload = multer({
 
 router.post("/", validateBody(createLandlordSchema), createLandlord);
 
+// Static routes MUST precede "/:cognitoId" so they aren't captured as a param.
+// Scoped to the authenticated landlord (req.user.id) — no cognitoId needed.
+router.get("/analytics", getLandlordAnalytics);
+
 router.get("/:cognitoId", requireSelf(), getLandlord);
 router.put("/:cognitoId", requireSelf(), validateBody(updateLandlordSchema), updateLandlord);
 router.post("/:cognitoId/profile-image", requireSelf(), imageUpload.single("profileImage"), uploadProfileImage);
 router.post("/:cognitoId/verification-doc", requireSelf(), docUpload.single("verificationDoc"), submitVerificationDoc);
 router.get("/:cognitoId/properties", requireSelf(), getLandlordProperties);
+router.get("/:cognitoId/properties/:id", requireSelf(), getLandlordPropertyOverview);
 
 router.post("/:cognitoId/signature", requireSelf(), imageUpload.single("signature"), uploadSignature);
 router.get("/:cognitoId/signature", requireSelf(), getSignature);
 
 router.post("/assign-agent", assignAgent);
 router.post("/remove-agent", removeAgent);
-
-router.get("/analytics", getLandlordAnalytics);
 
 router.post(
   "/ownership-verification",
@@ -87,15 +89,10 @@ router.post(
   uploadManagementAgreement
 );
 
-router.get(
-  "/ownership-verifications/all",
-  authMiddleware(["admin"]),
-  getAllOwnershipVerifications
-);
-router.put(
-  "/ownership-verifications/:id/review",
-  authMiddleware(["admin"]),
-  reviewOwnershipVerification
-);
+// NOTE: the admin review endpoints (ownership-verifications/all and
+// ownership-verifications/:id/review) are mounted in index.ts BEFORE the
+// landlord-only auth gate, because they require the "admin" role and this
+// router sits behind authMiddleware(["landlord"]). Mounting them here would
+// make them permanently unreachable (a token can't be both landlord and admin).
 
 export default router;

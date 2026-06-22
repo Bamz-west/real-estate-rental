@@ -35,6 +35,7 @@ const AppSidebar = ({ userType, adminTier }: AppSidebarProps) => {
         { icon: LayoutDashboard, label: "Overview", href: "/admin/ops" },
         { icon: UserCheck, label: "Landlords", href: "/admin/ops/landlords" },
         { icon: Building, label: "Properties", href: "/admin/ops/properties" },
+        { icon: ShieldCheck, label: "Ownership Docs", href: "/admin/ops/ownership" },
         { icon: FileText, label: "Applications", href: "/admin/ops/applications" },
         { icon: ScrollText, label: "Leases", href: "/admin/ops/leases" },
         { icon: Wrench, label: "Maintenance", href: "/admin/ops/maintenance" },
@@ -62,6 +63,7 @@ const AppSidebar = ({ userType, adminTier }: AppSidebarProps) => {
         ] : userType === "manager"
         ? [
             { icon: Building, label: "Properties", href: "/managers/properties" },
+            { icon: Shield, label: "Ownership", href: "/managers/ownership" },
             { icon: FileText, label: "Applications", href: "/managers/applications" },
             { icon: ScrollText, label: "Leases", href: "/managers/leases" },
             { icon: CalendarDays, label: "Bookings", href: "/managers/bookings" },

@@ -6,17 +6,56 @@ import {
   verifyTransaction,
   validateWebhookSignature,
 } from "../lib/paystack";
-import { sendPaymentReceipt, sendPaymentReceivedManagerNotification } from "../lib/email";
+import { sendPaymentReceipt, sendPaymentReceivedManagerNotification, sendPayoutCompletedNotification } from "../lib/email";
 import { calculateRentScore } from "../lib/rentScore";
 import { handleAppFeeSuccess, handleMoveInPaymentSuccess } from "../lib/paymentHandlers";
 import { handleBookingPaymentSuccess } from "../lib/bookingPayments";
-import { tripleNotify } from "../lib/notifications";
+import { tripleNotify, resolveUserContact } from "../lib/notifications";
 import { generateReceiptPdf, generateGenericReceiptPdf } from "../lib/receiptPdfGenerator";
 import { createPayoutsForRentPayment } from "../lib/payoutService";
 import {
   getTenantFinancialActivity,
   getOwnerFinancialActivity,
 } from "../lib/financialActivity";
+import { safeRecordAudit } from "../lib/audit";
+
+// Tolerance (naira) when comparing the amount Paystack reports as paid against
+// the amount we expected to be outstanding. Guards against floating-point /
+// kobo-rounding noise while still surfacing genuine discrepancies.
+const AMOUNT_RECONCILE_TOLERANCE_NAIRA = 1;
+
+/**
+ * Compare the verified paid amount against the outstanding balance we expected
+ * and, on a material mismatch, record a reconciliation audit event. We do NOT
+ * reject the credit — Paystack's verify endpoint is authoritative that money
+ * actually arrived — but every over/under payment leaves a durable trail an
+ * admin can act on. (audit H-1)
+ */
+async function reconcilePaidAmount(params: {
+  paymentId: number;
+  reference: string;
+  expectedOutstandingNaira: number;
+  amountPaidNaira: number;
+  source: "verify" | "webhook";
+}): Promise<void> {
+  const { paymentId, reference, expectedOutstandingNaira, amountPaidNaira, source } = params;
+  const delta = amountPaidNaira - expectedOutstandingNaira;
+  if (Math.abs(delta) <= AMOUNT_RECONCILE_TOLERANCE_NAIRA) return;
+
+  await safeRecordAudit({
+    action: "payment.amount_mismatch",
+    entityType: "Payment",
+    entityId: paymentId,
+    metadata: {
+      reference,
+      source,
+      expectedOutstandingNaira,
+      amountPaidNaira,
+      deltaNaira: delta,
+      direction: delta > 0 ? "overpaid" : "underpaid",
+    },
+  });
+}
 
 // Generate a unique reference for each transaction
 function generateReference(): string {
@@ -206,7 +245,30 @@ export const verifyPaystackPayment = async (req: Request, res: Response): Promis
     const verification = await verifyTransaction(reference);
 
     if (verification.data.status === "success") {
+      // Defense-in-depth (audit MEDIUM-2): confirm the verified transaction is
+      // the one we asked about and that it carries a sane positive amount before
+      // crediting. The payment row is keyed by the unique `reference`, so a
+      // mismatch here means Paystack returned a different transaction — refuse
+      // to credit on it.
+      const verifiedRef = verification.data.reference;
+      if (verifiedRef && verifiedRef !== reference) {
+        res.status(400).json({ message: "Payment reference mismatch" });
+        return;
+      }
       const amountPaidNaira = verification.data.amount / 100; // kobo → Naira
+      if (!Number.isFinite(amountPaidNaira) || amountPaidNaira <= 0) {
+        res.status(400).json({ message: "Invalid payment amount" });
+        return;
+      }
+
+      // Surface any over/under payment vs. the expected outstanding balance.
+      await reconcilePaidAmount({
+        paymentId: payment.id,
+        reference,
+        expectedOutstandingNaira: payment.amountDue - payment.amountPaid,
+        amountPaidNaira,
+        source: "verify",
+      });
 
       // Idempotent atomic credit — only acts on a non-Paid row so concurrent
       // verify-redirect + webhook deliveries cannot double-credit.
@@ -325,6 +387,15 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
       if (payment && payment.paymentStatus !== "Paid") {
         const amountPaidNaira = amount / 100;
 
+        // Surface any over/under payment vs. the expected outstanding balance.
+        await reconcilePaidAmount({
+          paymentId: payment.id,
+          reference,
+          expectedOutstandingNaira: payment.amountDue - payment.amountPaid,
+          amountPaidNaira,
+          source: "webhook",
+        });
+
         // Atomic idempotent update — only succeeds if the row is still in a
         // non-paid state, preventing duplicate credits from retried webhooks.
         const updateResult = await prisma.payment.updateMany({
@@ -430,10 +501,32 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
     if (event.event === "transfer.success") {
       const ref = event.data.reference;
       if (ref) {
+        // Grab the settling payouts before flipping status so we can email the
+        // recipient a "payout sent" receipt. Havyn's own commission payouts
+        // ("havyn") have no external recipient, so they're skipped.
+        const settled = await prisma.payout.findMany({
+          where: { paystackTransferRef: ref },
+          select: { recipientCognitoId: true, recipientType: true, amount: true, feeType: true, paystackTransferRef: true },
+        });
+
         await prisma.payout.updateMany({
           where: { paystackTransferRef: ref },
           data: { status: "Completed" },
         });
+
+        for (const p of settled) {
+          if (p.recipientType === "havyn") continue;
+          const contact = await resolveUserContact(p.recipientCognitoId);
+          if (contact?.email) {
+            sendPayoutCompletedNotification({
+              recipientEmail: contact.email,
+              recipientName: contact.name,
+              amount: p.amount,
+              feeType: p.feeType,
+              reference: p.paystackTransferRef ?? undefined,
+            }).catch((err) => console.error("Payout email error:", err.message));
+          }
+        }
       }
     }
 
@@ -664,10 +757,14 @@ export const getOverduePayments = async (req: Request, res: Response): Promise<v
   try {
     const today = new Date();
 
+    // Read-only: this is a GET, so it must not mutate state. The transition of
+    // Pending → Overdue is owned by the cron job (markOverduePayments). We
+    // include both not-yet-flipped (Pending past due) and already-Overdue rows
+    // so the view is complete regardless of when cron last ran.
     const overduePayments = await prisma.payment.findMany({
       where: {
         dueDate: { lt: today },
-        paymentStatus: { in: ["Pending", "PartiallyPaid"] },
+        paymentStatus: { in: ["Pending", "PartiallyPaid", "Overdue"] },
       },
       include: {
         lease: {
@@ -678,16 +775,6 @@ export const getOverduePayments = async (req: Request, res: Response): Promise<v
         },
       },
       orderBy: { dueDate: "asc" },
-    });
-
-    await prisma.payment.updateMany({
-      where: {
-        dueDate: { lt: today },
-        paymentStatus: "Pending",
-      },
-      data: {
-        paymentStatus: "Overdue",
-      },
     });
 
     res.json(overduePayments);

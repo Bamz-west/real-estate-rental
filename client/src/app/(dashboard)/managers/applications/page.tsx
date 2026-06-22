@@ -10,11 +10,47 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { downloadWithAuth } from '@/lib/utils';
 
+// Isolated so keystrokes only re-render this small form, not every
+// ApplicationCard (which was causing card images to re-request per keystroke).
+const DenyForm = ({
+    onCancel,
+    onConfirm,
+}: {
+    onCancel: () => void;
+    onConfirm: (reason: string) => void;
+}) => {
+    const [reason, setReason] = useState("");
+    return (
+        <div className="px-4 pb-4 space-y-2">
+            <textarea
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Provide a reason for denying this application (required)..."
+                className="w-full p-3 rounded-xl border border-border bg-muted text-sm text-foreground resize-none focus:outline-none focus:ring-2 focus:ring-primary-500"
+                rows={3}
+                autoFocus
+            />
+            <div className="flex gap-2 justify-end">
+                <Button size="sm" variant="outline" className="rounded-xl text-sm" onClick={onCancel}>
+                    Cancel
+                </Button>
+                <Button
+                    size="sm"
+                    className="rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm"
+                    disabled={!reason.trim()}
+                    onClick={() => onConfirm(reason)}
+                >
+                    Confirm Deny
+                </Button>
+            </div>
+        </div>
+    );
+};
+
 const Applications = () => {
     const { data: authUser } = useGetAuthUserQuery();
     const [activeTab, setActiveTab] = useState("all");
     const [denyingId, setDenyingId] = useState<number | null>(null);
-    const [rejectionReason, setRejectionReason] = useState("");
 
     const {
         data: applications,
@@ -31,8 +67,8 @@ const Applications = () => {
         try {
             await updateApplicationStatus({ id, status, rejectionReason: reason }).unwrap();
             setDenyingId(null);
-            setRejectionReason("");
         } catch (error) {
+            // Toast feedback (incl. unit-limit messages) is surfaced by withToast.
             console.error("Failed to update application status:", error);
         }
     };
@@ -160,35 +196,13 @@ const Applications = () => {
                             </div>
                         </div>
 
-                        {/* Rejection reason form */}
+                        {/* Rejection reason form — local state so typing doesn't
+                            re-render the whole list (which re-requested card images). */}
                         {denyingId === application.id && (
-                            <div className="px-4 pb-4 space-y-2">
-                                <textarea
-                                    value={rejectionReason}
-                                    onChange={(e) => setRejectionReason(e.target.value)}
-                                    placeholder="Provide a reason for denying this application (required)..."
-                                    className="w-full p-3 rounded-xl border border-border bg-muted text-sm text-foreground resize-none focus:outline-none focus:ring-2 focus:ring-primary-500"
-                                    rows={3}
-                                />
-                                <div className="flex gap-2 justify-end">
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        className="rounded-xl text-sm"
-                                        onClick={() => { setDenyingId(null); setRejectionReason(""); }}
-                                    >
-                                        Cancel
-                                    </Button>
-                                    <Button
-                                        size="sm"
-                                        className="rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm"
-                                        disabled={!rejectionReason.trim()}
-                                        onClick={() => handleStatusChange(application.id, "Denied", rejectionReason)}
-                                    >
-                                        Confirm Deny
-                                    </Button>
-                                </div>
-                            </div>
+                            <DenyForm
+                                onCancel={() => setDenyingId(null)}
+                                onConfirm={(reason) => handleStatusChange(application.id, "Denied", reason)}
+                            />
                         )}
                     </ApplicationCard>
                 ))}

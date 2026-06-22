@@ -40,10 +40,14 @@ export const getMySubscription = async (req: Request, res: Response): Promise<vo
   try {
     const cognitoId = req.user?.id;
 
-    const subscription = await prisma.subscription.findFirst({
+    // Prefer the most recent *paid* entitled subscription. A stale Free row
+    // ordered ahead of a real Pro row would otherwise downgrade the manager's
+    // whole UI (analytics gate, badges) even though they're paying.
+    const entitledSubs = await prisma.subscription.findMany({
       where: { managerCognitoId: cognitoId, status: { in: ["Active", "CancelPending"] } },
       orderBy: { startDate: "desc" },
     });
+    const subscription = entitledSubs.find((s) => s.plan !== "Free") ?? entitledSubs[0];
 
     if (!subscription) {
       // Synthesize a Free tier response
@@ -287,18 +291,38 @@ export const cancelSubscription = async (req: Request, res: Response): Promise<v
 /**
  * POST /subscriptions/webhook — Signature-verified
  * Handles Paystack subscription lifecycle events.
+ *
+ * SECURITY (audit H-2): the route is mounted in index.ts with express.raw()
+ * BEFORE the global JSON parser so req.body is the exact bytes Paystack signed.
+ * HMAC-ing a re-serialized JSON.stringify(req.body) is NOT byte-identical to
+ * the wire payload (key order / whitespace / unicode escaping differ), which
+ * makes signature verification unreliable. We verify against the raw buffer,
+ * then JSON.parse it ourselves.
  */
 export const subscriptionWebhook = async (req: Request, res: Response): Promise<void> => {
   try {
-    const signature = req.headers["x-paystack-signature"] as string;
-    const rawBody = JSON.stringify(req.body);
+    const signature = req.headers["x-paystack-signature"] as string | undefined;
 
-    if (!validateWebhookSignature(rawBody, signature)) {
+    // Raw body required for trustworthy HMAC verification.
+    const rawBuffer: Buffer | undefined = Buffer.isBuffer(req.body) ? req.body : undefined;
+    if (!rawBuffer) {
+      res.status(400).json({ message: "Raw body required" });
+      return;
+    }
+
+    if (!validateWebhookSignature(rawBuffer, signature)) {
       res.status(401).json({ message: "Invalid signature" });
       return;
     }
 
-    const event = req.body;
+    let event: any;
+    try {
+      event = JSON.parse(rawBuffer.toString("utf8"));
+    } catch {
+      res.status(400).json({ message: "Invalid JSON" });
+      return;
+    }
+
     const metadata = event.data?.metadata;
 
     // ─── Manager subscription events ───

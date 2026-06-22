@@ -121,11 +121,19 @@ const ManagerLeasesPage = () => {
     ).length,
   };
 
-  const handleSignatureSave = async (blob: Blob) => {
-    if (!cognitoId) return;
+  // Returns true only once the signature is persisted server-side, so co-signing
+  // (which reads the manager's saved signatureUrl from the DB) never runs before
+  // the upload finishes. Replaces a fragile 500ms timer that could race it.
+  const handleSignatureSave = async (blob: Blob): Promise<boolean> => {
+    if (!cognitoId) return false;
     const formData = new FormData();
     formData.append("signature", blob, "signature.png");
-    await uploadSignature({ cognitoId, userType: "manager", file: formData });
+    try {
+      await uploadSignature({ cognitoId, userType: "manager", file: formData }).unwrap();
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const handleCounterSign = async (leaseId: number) => {
@@ -382,8 +390,9 @@ const ManagerLeasesPage = () => {
             </p>
             <SignaturePad
               onSave={async (blob) => {
-                await handleSignatureSave(blob);
-                setTimeout(() => handleSignAndCounterSign(), 500);
+                // Only co-sign once the signature is confirmed saved.
+                const saved = await handleSignatureSave(blob);
+                if (saved) await handleSignAndCounterSign();
               }}
               existingSignatureUrl={signatureData?.signatureUrl}
             />

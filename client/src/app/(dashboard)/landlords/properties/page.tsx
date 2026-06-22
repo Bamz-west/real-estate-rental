@@ -46,8 +46,9 @@ const LandlordPropertiesPage = () => {
       ) : (
         <div className="mt-6 grid gap-4">
           {properties.map((property: any) => (
-            <div
+            <Link
               key={property.id}
+              href={`/landlords/properties/${property.id}`}
               className="flex items-center gap-4 p-4 bg-card border border-border rounded-xl hover:shadow-md transition-shadow"
             >
               <div className="relative h-20 w-28 flex-shrink-0 rounded-lg overflow-hidden">
@@ -94,7 +95,7 @@ const LandlordPropertiesPage = () => {
                   )}
                 </div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}

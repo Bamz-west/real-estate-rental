@@ -2,6 +2,25 @@ import { prisma } from "./prisma";
 import { NotificationType } from "@prisma/client";
 import { emitToUser } from "./socket";
 
+/**
+ * Resolve a cognitoId to an email + display name, regardless of role.
+ * Used when a notification recipient could be a tenant, manager or landlord
+ * (e.g. chat messages and payouts) and we need to reach them by email.
+ */
+export async function resolveUserContact(
+  cognitoId: string
+): Promise<{ email: string; name: string; userType: "tenant" | "manager" | "landlord" } | null> {
+  const [tenant, manager, landlord] = await Promise.all([
+    prisma.tenant.findUnique({ where: { cognitoId }, select: { email: true, name: true } }),
+    prisma.manager.findUnique({ where: { cognitoId }, select: { email: true, name: true } }),
+    prisma.landlord.findUnique({ where: { cognitoId }, select: { email: true, name: true } }),
+  ]);
+  if (tenant?.email) return { email: tenant.email, name: tenant.name, userType: "tenant" };
+  if (manager?.email) return { email: manager.email, name: manager.name, userType: "manager" };
+  if (landlord?.email) return { email: landlord.email, name: landlord.name, userType: "landlord" };
+  return null;
+}
+
 export async function createNotification(params: {
   userCognitoId: string;
   userType: "tenant" | "manager" | "landlord" | "admin";

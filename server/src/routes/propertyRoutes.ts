@@ -14,7 +14,7 @@ import {
   getLeaseClauses,
   updateLeaseClauses,
 } from "../controllers/propertyControllers";
-import { getPropertyLeases } from "../controllers/leaseControllers";
+import { getPropertyLeases, getPropertyPayments } from "../controllers/leaseControllers";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { requireManagerProfileComplete, requireProfileComplete } from "../middleware/verificationMiddleware";
 import { validateQuery, getPropertiesQuerySchema } from "../lib/validations";
@@ -44,6 +44,7 @@ router.get("/", validateQuery(getPropertiesQuerySchema), getProperties);
 
 router.get("/:id", getProperty);
 router.get("/:propertyId/leases", authMiddleware(["manager"]), getPropertyLeases);
+router.get("/:propertyId/payments", authMiddleware(["manager", "landlord", "admin"]), getPropertyPayments);
 
 // Lease-agreement clause customization (owner manager/landlord or admin)
 router.get("/:id/lease-clauses", authMiddleware(["manager", "landlord", "admin"]), getLeaseClauses);

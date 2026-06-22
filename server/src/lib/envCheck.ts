@@ -1,0 +1,78 @@
+// ─── BOOT-TIME ENVIRONMENT SAFETY ───────────────────────────
+// Audit MEDIUM-3: several controls are gated on env vars whose misconfiguration
+// silently weakens or disables security (dev auth bypass, admin-origin
+// enforcement, CORS). A single wrong value in production can mean full auth
+// bypass. This module fails the process closed at boot rather than serving
+// traffic in an unsafe state.
+
+const isProd = process.env.NODE_ENV === "production";
+
+// Secrets/config the server cannot safely run without in production.
+const REQUIRED_IN_PROD = [
+  "DATABASE_URL",
+  "COGNITO_USER_POOL_ID",
+  "COGNITO_CLIENT_ID",
+  "ALLOWED_ORIGINS",
+  "PAYSTACK_SECRET_KEY",
+];
+
+// Recommended but non-fatal — log a loud warning so operators notice.
+const RECOMMENDED_IN_PROD = [
+  "ADMIN_ALLOWED_ORIGINS", // without it, adminOriginMiddleware is a no-op
+  "ADMIN_COGNITO_CLIENT_ID", // separate admin app client
+  "SMILE_PARTNER_ID",
+  "SES_WEBHOOK_SECRET",
+];
+
+export function assertProductionEnv(): void {
+  if (!isProd) {
+    // Even outside production, the dev auth bypass trusts client-supplied
+    // identity headers with no token. It is ONLY ever safe on a developer's
+    // local machine. If it's enabled on any deployed environment (staging /
+    // preview running with NODE_ENV != production), shout — this is the most
+    // common way a "non-prod" box becomes a full auth bypass. (audit L-2)
+    if (process.env.DEV_AUTH_BYPASS === "true") {
+      console.warn(
+        "[env] WARNING: DEV_AUTH_BYPASS=true and NODE_ENV is not 'production'. " +
+          "This disables real authentication. Ensure this is a LOCAL machine only — " +
+          "never a shared or internet-reachable environment."
+      );
+    }
+    return; // dev/staging may run with relaxed config
+  }
+
+  const fatal: string[] = [];
+
+  // 1. The dev auth bypass must NEVER be active in production. It trusts
+  //    client-supplied identity headers with no token.
+  if (process.env.DEV_AUTH_BYPASS === "true") {
+    fatal.push("DEV_AUTH_BYPASS must not be 'true' in production (auth bypass).");
+  }
+
+  // 2. Required secrets/config must be present.
+  for (const key of REQUIRED_IN_PROD) {
+    if (!process.env[key] || process.env[key]!.trim() === "") {
+      fatal.push(`${key} is required in production but is unset.`);
+    }
+  }
+
+  // 3. CORS must not silently fall back to the localhost-only default.
+  const origins = process.env.ALLOWED_ORIGINS || "";
+  if (isProd && origins.includes("localhost")) {
+    fatal.push("ALLOWED_ORIGINS contains 'localhost' in production.");
+  }
+
+  for (const key of RECOMMENDED_IN_PROD) {
+    if (!process.env[key] || process.env[key]!.trim() === "") {
+      console.warn(`[env] WARNING: ${key} is unset in production — review whether this control should be enabled.`);
+    }
+  }
+
+  if (fatal.length > 0) {
+    console.error("[env] Refusing to start due to unsafe production configuration:");
+    for (const msg of fatal) console.error(`  - ${msg}`);
+    process.exit(1);
+  }
+
+  console.log("[env] Production environment checks passed.");
+}

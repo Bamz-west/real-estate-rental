@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 import { invalidateSuppressionCache } from "../lib/email";
 import { safeRecordAudit } from "../lib/audit";
+import { verifySnsSignature, SnsSignedMessage } from "../lib/snsSignature";
 
 // ─── SES BOUNCE / COMPLAINT WEBHOOK ──────────────────────────
 // AWS SES publishes delivery events to an SNS topic; SNS POSTs them here.
@@ -12,11 +13,21 @@ import { safeRecordAudit } from "../lib/audit";
 //   * SubscriptionConfirmation — fetch the SubscribeURL once to confirm
 //   * Notification             — parse Message JSON for SES event payload
 //
-// We intentionally do NOT verify SNS signatures here (TODO: wire @aws-sdk/sns
-// MessageValidator) — instead the route is locked behind a shared-secret query
-// param + an IP allowlist provided via SES_WEBHOOK_SECRET env var. This is
-// pragmatic: the cost of a forged bounce is suppressing one address, which an
-// admin can manually unsuppress.
+// Defense in depth: shared-secret query param (SES_WEBHOOK_SECRET) AND
+// cryptographic SNS signature verification (lib/snsSignature) — a forged
+// envelope fails the RSA check even if the secret URL leaks.
+
+// Only AWS SNS confirmation endpoints are valid SubscribeURL targets.
+function isAllowedSnsUrl(raw: string): boolean {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:") return false;
+    // sns.<region>.amazonaws.com (and the .com.cn partition for completeness).
+    return /^sns\.[a-z0-9-]+\.amazonaws\.com(\.cn)?$/.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
 
 interface SnsEnvelope {
   Type?: string;
@@ -58,8 +69,25 @@ export async function sesEventWebhook(req: Request, res: Response): Promise<void
 
     const env = (typeof req.body === "string" ? JSON.parse(req.body) : req.body) as SnsEnvelope;
 
+    // Reject anything that doesn't carry a valid AWS signature.
+    const signatureOk = await verifySnsSignature(env as SnsSignedMessage);
+    if (!signatureOk) {
+      console.warn(`[ses-webhook] rejected message with invalid SNS signature (Type=${env.Type})`);
+      res.status(403).json({ message: "Invalid SNS signature" });
+      return;
+    }
+
     // SNS subscription confirmation — fetch the SubscribeURL to activate.
+    // SSRF guard (audit M-2): only ever fetch genuine AWS SNS confirmation URLs
+    // (https + host `sns.<region>.amazonaws.com`). A forged envelope carrying
+    // an attacker-controlled SubscribeURL must never coerce the server into
+    // making an arbitrary outbound request.
     if (env.Type === "SubscriptionConfirmation" && env.SubscribeURL) {
+      if (!isAllowedSnsUrl(env.SubscribeURL)) {
+        console.warn(`[ses-webhook] rejected non-SNS SubscribeURL: ${env.SubscribeURL}`);
+        res.status(400).json({ message: "Invalid SubscribeURL host" });
+        return;
+      }
       try {
         await fetch(env.SubscribeURL);
         console.log(`[ses-webhook] subscription confirmed: ${env.TopicArn}`);
