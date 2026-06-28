@@ -69,13 +69,17 @@ const KPICard = ({ title, value, icon: Icon, tint, glow, format, hint }: {
 );
 
 const ManagerAnalyticsPage = () => {
-  const { data: analytics, isLoading, isError, error, refetch } = useGetManagerAnalyticsQuery();
+  const { data: analytics, isLoading, isError, refetch } = useGetManagerAnalyticsQuery();
   const { data: subscription } = useGetMySubscriptionQuery();
   const [breakdownPeriod, setBreakdownPeriod] = useState("all");
   const { data: breakdown } = useGetPayoutBreakdownQuery({ period: breakdownPeriod });
   const { data: payouts } = useGetMyPayoutsQuery({});
 
-  const hasAnalytics = subscription?.tierConfig?.hasAnalytics !== false;
+  // Earnings KPIs + payout trend/breakdown are always free (uniform with the
+  // landlord page); only per-property performance is tier-gated. The analytics
+  // endpoint is the source of truth (it no longer 403s), with the subscription
+  // as a fallback while it loads.
+  const hasAnalytics = analytics?.hasAnalytics ?? (subscription?.tierConfig?.hasAnalytics !== false);
 
   if (isLoading) {
     return (
@@ -83,58 +87,6 @@ const ManagerAnalyticsPage = () => {
         <div className="flex flex-col items-center gap-3">
           <div className="w-7 h-7 border-[3px] border-primary-200 border-t-primary-700 rounded-full animate-spin" />
           <p className="text-sm text-muted-foreground">Loading analytics…</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Subscription gate: the API returns 403 + ANALYTICS_UPGRADE_REQUIRED for
-  // Free agents. Show a clean upsell (not a generic error) with a CTA to the
-  // subscription page.
-  const errStatus = (error as { status?: number } | undefined)?.status;
-  const errCode = (error as { data?: { code?: string } } | undefined)?.data?.code;
-  const needsUpgrade = errStatus === 403 || errCode === "ANALYTICS_UPGRADE_REQUIRED";
-
-  if (isError && needsUpgrade) {
-    return (
-      <div className="p-4 sm:p-6 max-w-5xl mx-auto">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-foreground">Analytics</h1>
-          <p className="text-sm text-muted-foreground mt-1">Portfolio performance, occupancy &amp; agency earnings at a glance</p>
-        </div>
-        <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card shadow-sm">
-          <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-primary-500/10 blur-3xl" />
-          <div className="relative p-8 sm:p-12 text-center max-w-lg mx-auto">
-            <div className="w-14 h-14 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shadow-lg shadow-primary-500/30">
-              <Lock className="w-7 h-7 text-white" />
-            </div>
-            <h2 className="text-xl font-bold text-foreground mb-2">Analytics is a premium feature</h2>
-            <p className="text-sm text-muted-foreground mb-6">
-              Upgrade to <span className="font-semibold text-foreground">Pro</span>,{" "}
-              <span className="font-semibold text-foreground">Agency</span> or{" "}
-              <span className="font-semibold text-foreground">Enterprise</span> to unlock earnings trends, fee
-              breakdowns, occupancy tracking and per-property performance insights.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-7 text-left">
-              {[
-                { icon: TrendingUp, label: "Earnings trends" },
-                { icon: Wallet, label: "Fee breakdowns" },
-                { icon: Building, label: "Per-property insights" },
-              ].map((f) => (
-                <div key={f.label} className="flex items-center gap-2 rounded-xl border border-border/50 bg-muted/30 px-3 py-2.5">
-                  <f.icon className="w-4 h-4 text-primary-600 shrink-0" />
-                  <span className="text-xs font-medium text-foreground">{f.label}</span>
-                </div>
-              ))}
-            </div>
-            <Link
-              href="/managers/subscription"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary-700 text-white text-sm font-semibold hover:bg-primary-800 transition-colors shadow-sm"
-            >
-              <Sparkles className="w-4 h-4" /> View plans
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
         </div>
       </div>
     );
@@ -207,8 +159,8 @@ const ManagerAnalyticsPage = () => {
         ))}
       </div>
 
-      {hasAnalytics ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Earnings trend + fee breakdown — always free (the agent's own money) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Earnings trend */}
           <div className="lg:col-span-2 bg-card border border-border/50 rounded-2xl p-6 shadow-sm">
             <h2 className="flex items-center gap-2 text-base font-semibold text-foreground mb-5">
@@ -282,8 +234,32 @@ const ManagerAnalyticsPage = () => {
               </>
             )}
           </div>
-        </div>
-      ) : null}
+      </div>
+
+      {/* Premium upsell — only per-property performance is gated, not earnings. */}
+      {!hasAnalytics && (
+        <Link
+          href="/managers/subscription"
+          className="block rounded-2xl border border-border/50 bg-card shadow-sm p-5 hover:shadow-md transition-shadow"
+        >
+          <div className="flex items-center gap-4">
+            <div className="shrink-0 w-12 h-12 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shadow-lg shadow-primary-500/30">
+              <Lock className="w-6 h-6 text-white" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-base font-semibold text-foreground flex items-center gap-1.5">
+                Unlock per-property analytics <Sparkles className="w-4 h-4 text-primary-600" />
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Your earnings are always free. Upgrade to <span className="font-medium text-foreground">Pro</span>,{" "}
+                <span className="font-medium text-foreground">Agency</span> or{" "}
+                <span className="font-medium text-foreground">Enterprise</span> for occupancy tracking and per-property performance.
+              </p>
+            </div>
+            <ArrowRight className="w-5 h-5 text-muted-foreground ml-auto shrink-0" />
+          </div>
+        </Link>
+      )}
 
       {/* Property performance */}
       {propertyPerformance?.length > 0 && (

@@ -5,7 +5,6 @@ import {
     sendNewApplicationNotification,
     sendApplicationStatusUpdate,
 } from "../lib/email";
-import { emitToUser } from "../lib/socket";
 import { initializeTransaction, verifyTransaction } from "../lib/paystack";
 import { handleAppFeeSuccess } from "../lib/paymentHandlers";
 import { VERIFICATION_FEE_NAIRA } from "../lib/fees";
@@ -13,6 +12,20 @@ import { approveApplicationCore, autoApproveIfEligible } from "../lib/applicatio
 import { intervalMonthsForFrequency } from "../lib/rentPeriod";
 import { PaymentFrequency } from "@prisma/client";
 import { tripleNotify } from "../lib/notifications";
+import { isHavynAgent } from "../lib/havynAgent";
+import { emitToOps } from "../lib/socket";
+
+/**
+ * Validate an occupant count from an untrusted request body. Returns the
+ * coerced integer, or null when the value is missing/invalid. The client Zod
+ * schema can be bypassed by a direct API call, so every write path that
+ * accepts numberOfOccupants must run this guard.
+ */
+function parseOccupants(value: unknown): number | null {
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 1 || n > 20) return null;
+    return n;
+}
 
 export const listApplications = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -195,6 +208,22 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
             return;
         }
 
+        // Guard numeric inputs — never trust the client. The form's Zod schema
+        // can be bypassed by a direct API call, so reject non-positive /
+        // non-integer counts here to protect DB integrity.
+        const occupants = parseOccupants(numberOfOccupants);
+        if (occupants === null) {
+            res.status(400).json({ message: "Number of occupants must be a whole number between 1 and 20" });
+            return;
+        }
+        if (unitsRequested !== undefined && unitsRequested !== null) {
+            const u = Number(unitsRequested);
+            if (!Number.isInteger(u) || u < 1) {
+                res.status(400).json({ message: "Units requested must be a positive whole number" });
+                return;
+            }
+        }
+
         // New applications always start as Pending. Status transitions happen
         // only through the manager-controlled updateApplicationStatus flow.
         const status = "Pending";
@@ -303,7 +332,7 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
                 monthlyIncome,
                 maritalStatus,
                 moveInDate: moveInDate ? new Date(moveInDate) : undefined,
-                numberOfOccupants,
+                numberOfOccupants: occupants,
                 hasPets,
                 petDetails,
                 currentAddress,
@@ -385,6 +414,15 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
                 : undefined,
         });
 
+        // Havyn-managed application: live-update the ops applications queue
+        // (the owner notification above targets the Havyn agent system id).
+        if (isHavynAgent(property.managerCognitoId)) {
+            emitToOps("new_application", {
+                applicationId: newApplication.id,
+                propertyName: property.name,
+            });
+        }
+
         // Auto-approve clearly-qualified applicants on Havyn-managed properties
         // so they skip the ops queue (fire-and-forget; failures leave Pending).
         autoApproveIfEligible(newApplication.id).catch((err) =>
@@ -410,6 +448,12 @@ export const updateApplication = async (req: Request, res: Response): Promise<vo
         const callerId = req.user?.id;
         if (!callerId) {
             res.status(401).json({ message: "Unauthorized" });
+            return;
+        }
+
+        const occupants = parseOccupants(numberOfOccupants);
+        if (occupants === null) {
+            res.status(400).json({ message: "Number of occupants must be a whole number between 1 and 20" });
             return;
         }
 
@@ -445,7 +489,7 @@ export const updateApplication = async (req: Request, res: Response): Promise<vo
                 name, email, phoneNumber, message,
                 employmentStatus, employerName, monthlyIncome, maritalStatus,
                 moveInDate: moveInDate ? new Date(moveInDate) : undefined,
-                numberOfOccupants, hasPets, petDetails,
+                numberOfOccupants: occupants, hasPets, petDetails,
                 currentAddress, preferredLeaseTerm,
             },
             include: { property: true, tenant: true },
@@ -511,9 +555,22 @@ export const resubmitApplication = async (req: Request, res: Response): Promise<
             return;
         }
 
+        const occupants = parseOccupants(numberOfOccupants);
+        if (occupants === null) {
+            res.status(400).json({ message: "Number of occupants must be a whole number between 1 and 20" });
+            return;
+        }
+        if (unitsRequested !== undefined && unitsRequested !== null) {
+            const u = Number(unitsRequested);
+            if (!Number.isInteger(u) || u < 1) {
+                res.status(400).json({ message: "Units requested must be a positive whole number" });
+                return;
+            }
+        }
+
         const application = await prisma.application.findUnique({
             where: { id: Number(id) },
-            include: { property: true },
+            include: { property: { include: { manager: true } } },
         });
 
         if (!application) {
@@ -546,7 +603,7 @@ export const resubmitApplication = async (req: Request, res: Response): Promise<
                 name, email, phoneNumber, message,
                 employmentStatus, employerName, monthlyIncome, maritalStatus,
                 moveInDate: moveInDate ? new Date(moveInDate) : undefined,
-                numberOfOccupants, hasPets, petDetails,
+                numberOfOccupants: occupants, hasPets, petDetails,
                 currentAddress, preferredLeaseTerm,
                 unitsRequested: Number(unitsRequested) || 1,
                 applicationDate: new Date(),
@@ -554,12 +611,57 @@ export const resubmitApplication = async (req: Request, res: Response): Promise<
             include: { property: true, tenant: true },
         });
 
-        // Notify manager of resubmission
-        emitToUser(application.property.managerCognitoId, "application_resubmitted", {
-            applicationId: updatedApplication.id,
-            tenantName: name || application.name,
-            propertyName: application.property.name,
+        // Notify the property owner (manager, or self-managing landlord) of the
+        // resubmission. Uses tripleNotify — persistent notification + socket +
+        // email — so an offline owner still sees it, mirroring the new-application
+        // path. (Previously this fired only a transient socket event that was lost
+        // if no one was connected, and went nowhere for Havyn-managed listings.)
+        let ownerCognitoId = application.property.managerCognitoId;
+        let ownerType: "manager" | "landlord" = "manager";
+        let ownerEmail: string | null = application.property.manager?.email || null;
+        let ownerName: string | null = application.property.manager?.name || null;
+
+        if (!application.property.manager && application.property.landlordCognitoId) {
+            const landlord = await prisma.landlord.findUnique({
+                where: { cognitoId: application.property.landlordCognitoId },
+                select: { cognitoId: true, name: true, email: true },
+            });
+            if (landlord) {
+                ownerCognitoId = landlord.cognitoId;
+                ownerType = "landlord";
+                ownerEmail = landlord.email;
+                ownerName = landlord.name;
+            }
+        }
+
+        const applicantName = name || application.name;
+        await tripleNotify({
+            userCognitoId: ownerCognitoId,
+            userType: ownerType,
+            type: "ApplicationUpdate",
+            title: "Application Resubmitted",
+            message: `${applicantName} resubmitted their application for "${application.property.name}".`,
+            metadata: { applicationId: updatedApplication.id, tenantName: applicantName, propertyName: application.property.name },
+            socketEvent: "application_resubmitted",
+            socketData: { applicationId: updatedApplication.id, tenantName: applicantName, propertyName: application.property.name },
+            emailFn: ownerEmail
+                ? () =>
+                    sendNewApplicationNotification({
+                        managerEmail: ownerEmail!,
+                        managerName: ownerName || "",
+                        tenantName: applicantName,
+                        propertyName: application.property.name,
+                    })
+                : undefined,
         });
+
+        // Havyn-managed: live-update the ops applications queue too.
+        if (isHavynAgent(application.property.managerCognitoId)) {
+            emitToOps("application_resubmitted", {
+                applicationId: updatedApplication.id,
+                propertyName: application.property.name,
+            });
+        }
 
         res.json(updatedApplication);
     } catch (error: any) {

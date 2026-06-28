@@ -31,6 +31,7 @@ export const ADMIN_ROUTE_TIERS: { href: string; allowed: AdminTier[] }[] = [
   { href: "/admin/dashboard", allowed: ALL },
   { href: "/admin/ops", allowed: ["SuperAdmin", "Admin", "PropertyOps"] },
   { href: "/admin/listings", allowed: ["SuperAdmin", "Admin", "ContentModerator"] },
+  { href: "/admin/ownership", allowed: ["SuperAdmin", "Admin"] },
   { href: "/admin/users", allowed: ["SuperAdmin", "Admin", "ContentModerator"] },
   { href: "/admin/subscriptions", allowed: ["SuperAdmin", "Admin"] },
   { href: "/admin/fraud", allowed: ["SuperAdmin", "Admin", "ContentModerator"] },

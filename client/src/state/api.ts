@@ -113,6 +113,10 @@ export interface OpsListArgs {
   q?: string;
   propertyId?: number;
   landlordCognitoId?: string;
+  // Portfolio assignment scope. "mine" / "unassigned" / all (default), or a
+  // specific agent id. PropertyOps agents are always scoped server-side.
+  assignment?: "mine" | "unassigned";
+  opsAgentId?: number;
   page?: number;
   pageSize?: number;
 }
@@ -124,6 +128,8 @@ const opsQs = (args: OpsListArgs = {}): string => {
   if (args.q) p.set("q", args.q);
   if (args.propertyId) p.set("propertyId", String(args.propertyId));
   if (args.landlordCognitoId) p.set("landlordCognitoId", args.landlordCognitoId);
+  if (args.assignment) p.set("assignment", args.assignment);
+  if (args.opsAgentId) p.set("opsAgentId", String(args.opsAgentId));
   if (args.page) p.set("page", String(args.page));
   if (args.pageSize) p.set("pageSize", String(args.pageSize));
   const s = p.toString();
@@ -135,6 +141,13 @@ export const api = createApi({
   reducerPath: "api",
   // Keep unused data cached longer (helps with poor network)
   keepUnusedDataFor: 300, // 5 minutes default
+  // Safety net for staleness: refetch active queries when the tab regains focus
+  // or the network reconnects. Real-time socket events still drive most live
+  // updates (see (dashboard)/layout.tsx EVENT_TAGS); this catches anything an
+  // event missed — especially admin/ops dashboards. setupListeners() in
+  // state/redux.tsx wires the browser focus/online events that trigger these.
+  refetchOnFocus: true,
+  refetchOnReconnect: true,
   // State that this API will manage and save in the Redux store
   tagTypes: ["Tenants", "Managers", "Properties", "PropertyDetails", "Leases", "Payments", "Applications", "AdminListings", "AdminUsers", "AdminReports", "AdminAnalytics", "Reviews", "Conversations", "Messages", "Notifications", "Maintenance", "SavedSearches", "AuthUser", "Subscriptions", "Bookings", "Refunds", "Landlords", "OwnershipVerifications", "PayoutAccounts", "PaymentSplits", "Invoices", "Escrow", "Payouts", "SupportTickets", "SupportTicketDetail", "FaqArticles", "CannedResponses", "LandlordSubscriptions", "Admins", "AdminInvitations", "AuditLog", "FourEyes", "PlatformSettings"],
   // This is where we define our endpoints
@@ -627,6 +640,27 @@ export const api = createApi({
       query: (cognitoId) => `ops/landlords/${cognitoId}`,
       providesTags: ["Landlords"],
     }),
+    getOpsAgents: build.query<
+      { data: { id: number; name: string; email: string; role: string; assignedLandlords: number }[] },
+      void
+    >({
+      query: () => "ops/agents",
+      providesTags: ["Admins"],
+    }),
+    assignOpsLandlord: build.mutation<any, { cognitoId: string; opsAgentId: number | null | "auto" }>({
+      query: ({ cognitoId, opsAgentId }) => ({
+        url: `ops/landlords/${cognitoId}/assignment`,
+        method: "PUT",
+        body: { opsAgentId },
+      }),
+      invalidatesTags: ["Landlords", "Admins"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Landlord assignment updated.",
+          error: "Failed to update assignment.",
+        });
+      },
+    }),
     getOpsProperties: build.query<OpsPaginated, OpsListArgs | void>({
       query: (args) => `ops/properties${opsQs(args || {})}`,
       providesTags: ["Properties"],
@@ -650,6 +684,29 @@ export const api = createApi({
         await withToast(queryFulfilled, {
           success: "Lease countersigned and activated.",
           error: "Failed to countersign lease.",
+        });
+      },
+    }),
+    // Lease lifecycle through the per-agent-scoped /ops endpoints (an ops agent
+    // can only act within their assigned book). Mirrors the manager mutations
+    // but hits /ops/leases/* instead of /leases/*.
+    opsReviewLeaseTermination: build.mutation<any, { id: number; action: "approve" | "reject"; note?: string }>({
+      query: ({ id, ...body }) => ({ url: `ops/leases/${id}/terminate-review`, method: "PUT", body }),
+      invalidatesTags: ["Leases", "Properties", "Escrow"],
+      async onQueryStarted({ action }, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: action === "approve" ? "Lease terminated." : "Termination request rejected.",
+          error: "Failed to review termination.",
+        });
+      },
+    }),
+    opsReleaseLeaseUnit: build.mutation<any, { id: number; unitId: number }>({
+      query: ({ id, unitId }) => ({ url: `ops/leases/${id}/release-unit`, method: "POST", body: { unitId } }),
+      invalidatesTags: ["Leases", "Properties", "Escrow", "Payments"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Unit released — lease updated.",
+          error: "Failed to release unit.",
         });
       },
     }),
@@ -1225,6 +1282,40 @@ export const api = createApi({
       invalidatesTags: ["Leases"],
       async onQueryStarted(_, { queryFulfilled }) {
         await withToast(queryFulfilled, { success: "Lease co-signed and activated!", error: "Failed to co-sign lease." });
+      },
+    }),
+
+    // ─── LEASE TERMINATION ───
+    requestLeaseTermination: build.mutation<any, { id: number; reason?: string; effectiveDate?: string }>({
+      query: ({ id, ...body }) => ({ url: `leases/${id}/terminate-request`, method: "POST", body }),
+      invalidatesTags: ["Leases"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Termination requested — your manager will review it.",
+          error: "Failed to request termination.",
+        });
+      },
+    }),
+
+    reviewLeaseTermination: build.mutation<any, { id: number; action: "approve" | "reject"; note?: string }>({
+      query: ({ id, ...body }) => ({ url: `leases/${id}/terminate-review`, method: "PUT", body }),
+      invalidatesTags: ["Leases", "Properties"],
+      async onQueryStarted({ action }, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: action === "approve" ? "Lease terminated." : "Termination request rejected.",
+          error: "Failed to review termination.",
+        });
+      },
+    }),
+
+    releaseLeaseUnit: build.mutation<any, { id: number; unitId: number }>({
+      query: ({ id, unitId }) => ({ url: `leases/${id}/release-unit`, method: "POST", body: { unitId } }),
+      invalidatesTags: ["Leases", "Properties"],
+      async onQueryStarted(_, { queryFulfilled }) {
+        await withToast(queryFulfilled, {
+          success: "Unit released — lease updated.",
+          error: "Failed to release unit.",
+        });
       },
     }),
 
@@ -2613,11 +2704,15 @@ export const {
   useGetOpsSummaryQuery,
   useGetOpsLandlordsQuery,
   useGetOpsLandlordQuery,
+  useGetOpsAgentsQuery,
+  useAssignOpsLandlordMutation,
   useGetOpsPropertiesQuery,
   useGetOpsPropertyQuery,
   useGetOpsApplicationsQuery,
   useGetOpsLeasesQuery,
   useOpsCountersignLeaseMutation,
+  useOpsReviewLeaseTerminationMutation,
+  useOpsReleaseLeaseUnitMutation,
   useGetOpsMaintenanceQuery,
   useOpsUpdateMaintenanceMutation,
   useGetOpsRenewalsQuery,
@@ -2674,6 +2769,9 @@ export const {
   // Tenant Leases
   useGetTenantLeasesQuery,
   useAcceptLeaseMutation,
+  useRequestLeaseTerminationMutation,
+  useReviewLeaseTerminationMutation,
+  useReleaseLeaseUnitMutation,
   useCounterSignLeaseMutation,
   // Lease Renewal
   useRequestLeaseRenewalMutation,

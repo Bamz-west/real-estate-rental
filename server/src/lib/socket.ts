@@ -1,11 +1,34 @@
 import { Server as HttpServer } from "http";
-import { Server as SocketServer } from "socket.io";
+import { Server as SocketServer, Socket } from "socket.io";
 import { CognitoJwtVerifier } from "aws-jwt-verify";
+import { prisma } from "./prisma";
 
 let io: SocketServer | null = null;
 
 // Maps cognitoId → Set of socketIds
 const userSockets = new Map<string, Set<string>>();
+
+// Roles allowed into the shared ops console room (mirrors /admin/ops access).
+const OPS_ROLES = ["SuperAdmin", "Admin", "PropertyOps"];
+
+// Join role-based rooms for admin/ops staff so platform events can reach their
+// dashboards. emitToUser only targets the cognitoIds of event *participants*
+// (tenant/manager/landlord); admins are never the participant, which is why
+// the ops/finance/ownership consoles previously only updated on manual refresh.
+async function joinAdminRooms(socket: Socket, cognitoId: string): Promise<void> {
+  try {
+    const admin = await prisma.admin.findUnique({
+      where: { cognitoId },
+      select: { role: true, isActive: true },
+    });
+    if (!admin || !admin.isActive) return;
+    socket.join("admins");
+    socket.join(`role:${admin.role}`);
+    if (OPS_ROLES.includes(admin.role)) socket.join("ops");
+  } catch (err) {
+    console.error("[Socket] joinAdminRooms error:", (err as Error).message);
+  }
+}
 
 let verifier: ReturnType<typeof CognitoJwtVerifier.create> | null = null;
 function getVerifier() {
@@ -100,6 +123,9 @@ export function initSocket(httpServer: HttpServer) {
     }
     userSockets.get(cognitoId)!.add(socket.id);
 
+    // Fire-and-forget: admin/ops staff also join role rooms for platform events.
+    void joinAdminRooms(socket, cognitoId);
+
     socket.on("disconnect", () => {
       const sockets = userSockets.get(cognitoId);
       if (sockets) {
@@ -125,6 +151,27 @@ export function emitToUser(cognitoId: string, event: string, data: any) {
 
 export function getIO(): SocketServer | null {
   return io;
+}
+
+// ─── Room broadcasts (admin/ops staff dashboards) ───────────
+export function emitToRoom(room: string, event: string, data: any) {
+  if (!io) return;
+  io.to(room).emit(event, data);
+}
+
+/** All connected admins (any role). */
+export function emitToAdmins(event: string, data: any) {
+  emitToRoom("admins", event, data);
+}
+
+/** Ops console audience: SuperAdmin, Admin, PropertyOps. */
+export function emitToOps(event: string, data: any) {
+  emitToRoom("ops", event, data);
+}
+
+/** A specific admin role, e.g. emitToRole("FinanceAdmin", …). */
+export function emitToRole(role: string, event: string, data: any) {
+  emitToRoom(`role:${role}`, event, data);
 }
 
 // True if the user currently has at least one live socket connection. Used to

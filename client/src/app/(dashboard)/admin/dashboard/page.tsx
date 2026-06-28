@@ -112,8 +112,8 @@ const AdminDashboard = () => {
 
       {/* KPI row */}
       <motion.div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" variants={stagger} initial="hidden" animate="visible">
-        <KPICard title="Total Revenue" value={fin.totalRevenue ?? 0} format={(n) => formatNaira(n)} icon={RevenueIcon}
-          tint="bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400" glow="bg-emerald-500" hint="All collected payments" />
+        <KPICard title="Net Revenue" value={fin.totalRevenue ?? 0} format={(n) => formatNaira(n)} icon={RevenueIcon}
+          tint="bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400" glow="bg-emerald-500" hint="Havyn earnings, net of platform costs" />
         <KPICard title="Total Listings" value={listings.total ?? 0} icon={PropertyIcon}
           tint="bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400" glow="bg-blue-500"
           hint={`${listings.pendingReview ?? 0} awaiting review`} />

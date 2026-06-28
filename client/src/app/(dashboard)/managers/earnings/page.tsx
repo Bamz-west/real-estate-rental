@@ -19,6 +19,7 @@ import {
   ArrowDownUp,
   PieChart,
 } from "lucide-react";
+import PayoutAccountBanner from "@/components/PayoutAccountBanner";
 
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat("en-NG", {
@@ -105,6 +106,11 @@ const EarningsPage = () => {
   return (
     <div className="p-8">
       <Header title="Earnings" subTitle="Tenant payments and your payout history" />
+
+      {/* Add-bank-account prompt — payouts stall until a bank account exists. */}
+      <div className="mt-6">
+        <PayoutAccountBanner href="/managers/bank-account" />
+      </div>
 
       {/* Summary Cards */}
       <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

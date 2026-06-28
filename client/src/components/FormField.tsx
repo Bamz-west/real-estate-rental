@@ -56,6 +56,11 @@ interface FormFieldProps {
   multiple?: boolean;
   isIcon?: boolean;
   initialValue?: string | number | boolean | string[];
+  // For type="number": clamp the browser spinner. Defaults guard against
+  // negatives across every numeric field that uses this component.
+  min?: number;
+  max?: number;
+  step?: number;
 }
 
 export const CustomFormField: React.FC<FormFieldProps> = ({
@@ -73,6 +78,9 @@ export const CustomFormField: React.FC<FormFieldProps> = ({
   multiple = false,
   isIcon = false,
   initialValue,
+  min = 0,
+  max,
+  step,
 }) => {
   const { control } = useFormContext();
 
@@ -165,7 +173,15 @@ export const CustomFormField: React.FC<FormFieldProps> = ({
           <Input
             type="number"
             placeholder={placeholder}
+            min={min}
+            max={max}
+            step={step}
             {...field}
+            onKeyDown={(e) => {
+              // Block the characters that let a user sneak a negative/exponent
+              // value past the spinner (min only constrains the arrows).
+              if (["-", "+", "e", "E"].includes(e.key)) e.preventDefault();
+            }}
             className={`border-border p-4 ${inputClassName}`}
             disabled={disabled}
           />

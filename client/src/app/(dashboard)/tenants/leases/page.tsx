@@ -4,6 +4,7 @@ import {
   useGetTenantLeasesQuery,
   useRequestLeaseRenewalMutation,
   useAcceptLeaseMutation,
+  useRequestLeaseTerminationMutation,
   useGetAuthUserQuery,
   useGetSignatureQuery,
   useUploadSignatureMutation,
@@ -40,7 +41,13 @@ const RENEWAL_GRACE_AFTER_DAYS = 14;
 const renewalStatusConfig: Record<string, { bg: string; text: string; dot: string; label: string }> = {
   Requested: { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-500", label: "Renewal Requested" },
   Approved: { bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-500", label: "Renewal Approved" },
-  Rejected: { bg: "bg-rose-50", text: "text-rose-700", dot: "bg-rose-500", label: "Renewal Rejected" },
+  Rejected: { bg: "bg-rose-50", text: "text-rose-700", dot: "bg-rose-500", label: "Rejected" },
+};
+
+const terminationStatusConfig: Record<string, { bg: string; text: string; dot: string; label: string }> = {
+  Requested: { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-500", label: "Termination Requested" },
+  Approved: { bg: "bg-rose-50", text: "text-rose-700", dot: "bg-rose-500", label: "Terminated" },
+  Rejected: { bg: "bg-muted", text: "text-muted-foreground", dot: "bg-muted-foreground", label: "Termination Declined" },
 };
 
 const leaseStatusConfig: Record<string, { bg: string; text: string; label: string }> = {
@@ -63,8 +70,10 @@ const LeasesPage = () => {
   const [uploadSignature] = useUploadSignatureMutation();
   const [requestRenewal] = useRequestLeaseRenewalMutation();
   const [acceptLease] = useAcceptLeaseMutation();
+  const [requestTermination] = useRequestLeaseTerminationMutation();
   const [renewingId, setRenewingId] = useState<number | null>(null);
   const [acceptingId, setAcceptingId] = useState<number | null>(null);
+  const [terminatingId, setTerminatingId] = useState<number | null>(null);
   const [renewNote, setRenewNote] = useState("");
   const [renewTerm, setRenewTerm] = useState<number>(12);
   const [showNoteFor, setShowNoteFor] = useState<number | null>(null);
@@ -112,6 +121,16 @@ const LeasesPage = () => {
     setShowSignModal(null);
     await acceptLease(showSignModal);
     setAcceptingId(null);
+  };
+
+  const handleRequestTermination = async (leaseId: number) => {
+    const reason = window.prompt(
+      "Why do you want to end this lease? (shared with your manager)"
+    );
+    if (reason === null) return; // cancelled
+    setTerminatingId(leaseId);
+    await requestTermination({ id: leaseId, reason: reason || undefined });
+    setTerminatingId(null);
   };
 
   if (isLoading)
@@ -207,6 +226,12 @@ const LeasesPage = () => {
                           {renewal.label}
                         </span>
                       )}
+                      {lease.terminationStatus && terminationStatusConfig[lease.terminationStatus] && (
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${terminationStatusConfig[lease.terminationStatus].bg} ${terminationStatusConfig[lease.terminationStatus].text}`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${terminationStatusConfig[lease.terminationStatus].dot}`} />
+                          {terminationStatusConfig[lease.terminationStatus].label}
+                        </span>
+                      )}
                       {isAccepted && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700">
                           <ShieldCheck className="w-3 h-3" />
@@ -299,6 +324,22 @@ const LeasesPage = () => {
                         )}
                       </>
                     )}
+
+                    {/* Request termination — active leases without a pending/approved request */}
+                    {lease.leaseStatus === "Active" &&
+                      lease.terminationStatus !== "Requested" &&
+                      lease.terminationStatus !== "Approved" && (
+                        <Button
+                          onClick={() => handleRequestTermination(lease.id)}
+                          disabled={terminatingId === lease.id}
+                          variant="outline"
+                          size="sm"
+                          className="rounded-xl border-rose-300 text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                        >
+                          <XCircle className="w-4 h-4 mr-1.5" />
+                          {terminatingId === lease.id ? "Requesting..." : "Request Termination"}
+                        </Button>
+                      )}
                   </div>
                 </div>
               </motion.div>

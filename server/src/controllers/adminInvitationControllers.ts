@@ -83,9 +83,21 @@ export async function deactivateAdmin(req: Request, res: Response): Promise<void
       }
     }
 
-    const updated = await prisma.admin.update({
-      where: { cognitoId },
-      data: { isActive: false },
+    // Deactivating an ops agent must not orphan their book: a deactivated agent
+    // can't log in, and their landlords would still point at them (FK not null),
+    // so the work would be invisible to everyone — including the admin
+    // "unassigned" triage view. Release the book to the unassigned pool in the
+    // same transaction so an admin can re-triage / reassign it.
+    const { updated, releasedCount } = await prisma.$transaction(async (tx) => {
+      const updated = await tx.admin.update({
+        where: { cognitoId },
+        data: { isActive: false },
+      });
+      const released = await tx.landlord.updateMany({
+        where: { assignedOpsAgentId: target.id },
+        data: { assignedOpsAgentId: null },
+      });
+      return { updated, releasedCount: released.count };
     });
 
     // Best-effort Cognito sync — disable + force sign-out so an active session
@@ -103,9 +115,10 @@ export async function deactivateAdmin(req: Request, res: Response): Promise<void
       entityId: target.id,
       before: { isActive: true },
       after: { isActive: false },
+      metadata: { opsBookReleased: releasedCount },
     });
 
-    res.json(updated);
+    res.json({ ...updated, opsBookReleased: releasedCount });
   } catch (err: any) {
     res.status(500).json({ message: `Error deactivating admin: ${err.message}` });
   }

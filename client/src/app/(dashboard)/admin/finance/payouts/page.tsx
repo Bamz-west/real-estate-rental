@@ -193,6 +193,12 @@ const AdminPayoutsPage = () => {
                       <span className="px-2 py-0.5 rounded-lg bg-muted text-xs font-medium text-muted-foreground capitalize">
                         {payout.feeType}
                       </span>
+                      {payout.recipientHasAccount === false && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 text-xs font-medium">
+                          <AlertTriangle className="w-3 h-3" />
+                          No bank account
+                        </span>
+                      )}
                     </div>
                     <p className="text-sm text-muted-foreground">
                       {payout.payment?.lease?.property?.name || payout.moveInInvoice?.application?.property?.name || "N/A"}
@@ -220,8 +226,9 @@ const AdminPayoutsPage = () => {
                       <Button
                         size="sm"
                         onClick={() => handleTrigger(payout.id)}
-                        disabled={actionId === payout.id && triggering}
-                        className="bg-blue-600 text-white rounded-xl hover:bg-blue-700"
+                        disabled={(actionId === payout.id && triggering) || payout.recipientHasAccount === false}
+                        title={payout.recipientHasAccount === false ? "Recipient has no bank account — payout will be held until they add one" : undefined}
+                        className="bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <Send className="w-3.5 h-3.5 mr-1" />
                         Trigger

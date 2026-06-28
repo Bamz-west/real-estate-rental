@@ -348,6 +348,7 @@ model Property {
   paymentSplit           PaymentSplit?
   payoutConfig           PropertyPayoutConfig?
   supportTickets         SupportTicket[]
+  units                  Unit[]
 
   @@index([status])
   @@index([neighborhood])
@@ -459,9 +460,16 @@ model Landlord {
   deletionScheduledAt   DateTime?
   createdAt             DateTime  @default(now())
 
+  // Ops portfolio assignment — which Havyn ops agent owns this landlord's book.
+  // Null = unassigned pool. Set by admin/superadmin or least-loaded auto-route.
+  assignedOpsAgentId    Int?
+
   properties             Property[]
   ownershipVerifications OwnershipVerification[]
   subscriptions          LandlordSubscription[]
+  assignedOpsAgent       Admin?                  @relation("OpsAssignments", fields: [assignedOpsAgentId], references: [id])
+
+  @@index([assignedOpsAgentId])
 }
 
 model OwnershipVerification {
@@ -570,10 +578,21 @@ model Lease {
   // Frozen, fully-resolved clause set captured at lease creation so historical
   // leases never change when a property's clause customization is later edited.
   clausesSnapshot     Json?
+  // Termination lifecycle. A tenant requests termination (status Requested);
+  // the manager/ops approves (Terminated + occupied units freed + deposit
+  // release) or rejects. For a multi-unit lease, releasing one unit decrements
+  // unitsLeased without ending the lease (see termination controller).
+  terminationStatus        String? // "Requested" | "Approved" | "Rejected"
+  terminationReason        String?
+  terminationRequestedAt   DateTime?
+  terminationEffectiveDate DateTime?
+  terminatedAt             DateTime?
+  terminationNote          String?
 
   property       Property        @relation(fields: [propertyId], references: [id])
   tenant         Tenant          @relation(fields: [tenantCognitoId], references: [cognitoId])
   application    Application?
+  occupiedUnits  Unit[]          @relation("UnitOccupancy")
   payments       Payment[]
   refunds        Refund[]
   escrowHolds    EscrowHold[]
@@ -582,6 +601,35 @@ model Lease {
   @@index([propertyId, leaseStatus])
   @@index([leaseStatus])
   @@index([tenantCognitoId])
+}
+
+enum UnitStatus {
+  Available
+  Occupied
+  Maintenance
+  Unavailable
+}
+
+// A physical, leasable unit within a property. Inventory + occupancy live here
+// (one row per unit, labelled e.g. "Unit 1"). currentLeaseId points to the
+// lease occupying it, so one lease can occupy many units (multi-unit) without
+// splitting the lease — billing still reads Lease.unitsLeased. Releasing a
+// single unit (partial cancellation) just clears currentLeaseId on that row.
+model Unit {
+  id             Int        @id @default(autoincrement())
+  propertyId     Int
+  label          String
+  status         UnitStatus @default(Available)
+  currentLeaseId Int?
+  createdAt      DateTime   @default(now())
+
+  property     Property @relation(fields: [propertyId], references: [id])
+  currentLease Lease?   @relation("UnitOccupancy", fields: [currentLeaseId], references: [id])
+
+  @@unique([propertyId, label])
+  @@index([propertyId])
+  @@index([status])
+  @@index([currentLeaseId])
 }
 
 model Payment {
@@ -673,9 +721,10 @@ model Admin {
   isActive  Boolean   @default(true)
   createdAt DateTime  @default(now())
 
-  actions         AdminAction[]
-  reports         Report[]        @relation("AssignedReports")
-  assignedTickets SupportTicket[] @relation("AssignedTickets")
+  actions              AdminAction[]
+  reports              Report[]        @relation("AssignedReports")
+  assignedTickets      SupportTicket[] @relation("AssignedTickets")
+  opsAssignedLandlords Landlord[]      @relation("OpsAssignments")
 }
 
 model AdminAction {

@@ -19,11 +19,26 @@ import {
 } from "lucide-react";
 
 const statCards = [
-  { key: "totalRevenue", label: "Total Revenue", icon: DollarSign, color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-950/30" },
-  { key: "havynCommission", label: "Havyn Commission", icon: TrendingUp, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-50 dark:bg-blue-950/30" },
+  { key: "netRevenue", label: "Net Revenue", icon: TrendingUp, color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50 dark:bg-emerald-950/30" },
+  { key: "grossRevenue", label: "Gross Revenue", icon: DollarSign, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-50 dark:bg-blue-950/30" },
   { key: "escrowBalance", label: "Escrow Balance", icon: Shield, color: "text-purple-600 dark:text-purple-400", bg: "bg-purple-50 dark:bg-purple-950/30" },
   { key: "outstandingBalance", label: "Outstanding", icon: AlertTriangle, color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-50 dark:bg-amber-950/30" },
 ];
+
+// Friendly labels for RevenueLedger entry types (the keys returned in
+// overview.revenueByType). These are Havyn's revenue streams — they sum to
+// Gross Revenue, so agency/legal/service/commission are all visible here.
+const REVENUE_SOURCE_LABELS: Record<string, string> = {
+  RevenueRentCommission: "Rent commission",
+  RevenueApplicationFee: "Application fees",
+  RevenueLegalFee: "Legal / agreement fees",
+  RevenueServiceFee: "Service fees",
+  RevenueAgencyFee: "Agency fees",
+  RevenueBookingCommission: "Booking commission",
+  RevenueLatePenalty: "Late penalties",
+  RevenueListingPromotion: "Listing promotions",
+  RevenueSubscription: "Subscriptions",
+};
 
 const payoutStatusConfig: Record<string, { icon: any; color: string }> = {
   Pending: { icon: Clock, color: "text-amber-600" },
@@ -44,17 +59,25 @@ const AdminFinancePage = () => {
   }
 
   const overview = data || {
-    totalRevenue: 0,
-    havynCommission: 0,
+    netRevenue: 0,
+    grossRevenue: 0,
+    platformCosts: 0,
+    revenueByType: {} as Record<string, number>,
     escrowBalance: 0,
     outstandingBalance: 0,
     payoutsByStatus: {},
     monthlyRevenue: [],
   };
 
+  const revenueSources = Object.entries(
+    (overview.revenueByType as Record<string, number>) || {}
+  )
+    .filter(([, amount]) => amount !== 0)
+    .sort(([, a], [, b]) => b - a);
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6">
-      <Header title="Financial Overview" subTitle="Platform revenue, payouts, and escrow at a glance" />
+      <Header title="Financial Overview" subTitle="Havyn revenue (net of platform costs), payouts, and escrow at a glance" />
 
       {/* Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -82,6 +105,49 @@ const AdminFinancePage = () => {
           );
         })}
       </div>
+
+      {/* Revenue by Source */}
+      {revenueSources.length > 0 && (
+        <div className="bg-card rounded-2xl border border-border/50 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-foreground">Revenue by Source</h3>
+            <span className="text-xs text-muted-foreground">
+              Sums to Gross Revenue {"₦"}{overview.grossRevenue?.toLocaleString() || "0"}
+            </span>
+          </div>
+          <div className="space-y-2">
+            {revenueSources.map(([type, amount]) => {
+              const maxAmount = revenueSources[0][1] || 1;
+              const pct = maxAmount > 0 ? (amount / maxAmount) * 100 : 0;
+              return (
+                <div key={type} className="flex items-center gap-3">
+                  <span className="text-sm text-muted-foreground w-44 shrink-0 truncate">
+                    {REVENUE_SOURCE_LABELS[type] || type}
+                  </span>
+                  <div className="flex-1 bg-muted rounded-full h-5 overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.max(pct, 2)}%` }}
+                      transition={{ duration: 0.6, ease: "easeOut" }}
+                      className="h-full bg-emerald-600 rounded-full"
+                    />
+                  </div>
+                  <span className="text-sm font-semibold text-foreground w-28 text-right shrink-0">
+                    {"₦"}{amount.toLocaleString()}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          {overview.platformCosts > 0 && (
+            <p className="text-xs text-muted-foreground mt-4 pt-3 border-t border-border/50">
+              Net Revenue {"₦"}{overview.netRevenue?.toLocaleString() || "0"} = Gross {"₦"}
+              {overview.grossRevenue?.toLocaleString() || "0"} less {"₦"}
+              {overview.platformCosts?.toLocaleString() || "0"} platform costs (Paystack, SMS/email, KYC, AI).
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Payout Status Breakdown */}
       <div className="bg-card rounded-2xl border border-border/50 p-6">
