@@ -9,7 +9,6 @@ import {
   createTransferRecipient,
   resolveAccountNumber,
   listBanks,
-  initiateTransfer,
   createSplitGroup,
   initializeTransaction,
   verifyTransaction,
@@ -780,68 +779,34 @@ export const getPayouts = async (
 };
 
 // ─── Trigger Payout Transfer (Admin) ────────────────────────
+// Delegates to the shared payout service so a single-row trigger behaves
+// exactly like the cron / bulk path: Havyn's own payouts auto-complete with no
+// transfer, recipients missing bank details are parked as BlockedNoAccount (not
+// hard-Failed), and the failure reason is persisted for the Retry button.
 export const triggerPayout = async (
   req: Request,
   res: Response
 ): Promise<void> => {
   try {
-    const { id } = req.params;
+    const result = await triggerPayoutTransfer(Number(req.params.id));
 
-    const payout = await prisma.payout.findUnique({
-      where: { id: Number(id) },
-    });
-
-    if (!payout) {
-      res.status(404).json({ message: "Payout not found" });
+    if (result.success) {
+      res.json({ message: "Transfer initiated", reference: result.reference });
       return;
     }
 
-    if (payout.status !== "Pending") {
-      res
-        .status(400)
-        .json({ message: "Payout is not in Pending status" });
-      return;
-    }
-
-    // Get recipient's payout account
-    const account = await prisma.payoutAccount.findFirst({
-      where: { cognitoId: payout.recipientCognitoId },
-    });
-
-    if (!account?.paystackRecipientCode) {
-      res
-        .status(400)
-        .json({ message: "Recipient has no verified payout account" });
-      return;
-    }
-
-    const ref = `PYT-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
-
-    try {
-      await initiateTransfer({
-        amount: Math.round(payout.amount * 100), // kobo
-        recipient: account.paystackRecipientCode,
-        reason: `${payout.feeType} payout`,
-        reference: ref,
-      });
-
-      await prisma.payout.update({
-        where: { id: payout.id },
-        data: {
-          status: "Sent",
-          paystackTransferRef: ref,
-        },
-      });
-
-      res.json({ message: "Transfer initiated", reference: ref });
-    } catch (err: any) {
-      await prisma.payout.update({
-        where: { id: payout.id },
-        data: { status: "Failed" },
-      });
-      res
-        .status(500)
-        .json({ message: `Transfer failed: ${err.message}` });
+    // Map service outcomes to HTTP status codes.
+    const error = result.error || "Payout could not be processed";
+    if (error === "Payout not found") {
+      res.status(404).json({ message: error });
+    } else if (error === "Payout is not Pending") {
+      res.status(400).json({ message: "Payout is not in Pending status" });
+    } else if (error === "Recipient has no verified payout account") {
+      // Parked as BlockedNoAccount; unblocks automatically once they add a bank.
+      res.status(409).json({ message: error });
+    } else {
+      // Upstream transfer rejected (row is now Failed with the reason saved).
+      res.status(502).json({ message: `Transfer failed: ${error}` });
     }
   } catch (error: any) {
     res
@@ -941,6 +906,26 @@ export const getAllPayouts = async (
       prisma.payout.count({ where }),
     ]);
 
+    // Annotate each row with whether its recipient can actually be paid — i.e.
+    // has a PayoutAccount carrying a Paystack recipient code (the exact gate
+    // triggerPayoutTransfer applies). "havyn" is internal and always payable.
+    // This lets the admin queue flag rows that will park as BlockedNoAccount
+    // BEFORE a (bulk-)trigger is attempted (block-at-source).
+    const recipientIds = Array.from(
+      new Set(payouts.filter((p) => p.recipientType !== "havyn").map((p) => p.recipientCognitoId))
+    );
+    const accounts = recipientIds.length
+      ? await prisma.payoutAccount.findMany({
+          where: { cognitoId: { in: recipientIds }, paystackRecipientCode: { not: null } },
+          select: { cognitoId: true },
+        })
+      : [];
+    const payableSet = new Set(accounts.map((a) => a.cognitoId));
+    const payoutsWithAccount = payouts.map((p) => ({
+      ...p,
+      recipientHasAccount: p.recipientType === "havyn" || payableSet.has(p.recipientCognitoId),
+    }));
+
     // Summary stats
     const summary = await prisma.payout.groupBy({
       by: ["status"],
@@ -948,16 +933,23 @@ export const getAllPayouts = async (
       _count: true,
     });
 
+    // Shape the summary as a status-keyed object (matching the client's card
+    // lookup `summary[status]` and the convention used by getFinancialOverview's
+    // payoutsByStatus) rather than an array, and nest pagination so the header
+    // count resolves. Returning an array here is what made every card read 0.
+    const summaryByStatus: Record<string, { count: number; amount: number }> = {};
+    for (const s of summary) {
+      summaryByStatus[s.status] = { count: s._count, amount: s._sum.amount || 0 };
+    }
+
     res.json({
-      payouts,
-      total,
-      page: pageNum,
-      totalPages: Math.ceil(total / limitNum),
-      summary: summary.map((s) => ({
-        status: s.status,
-        count: s._count,
-        amount: s._sum.amount || 0,
-      })),
+      payouts: payoutsWithAccount,
+      pagination: {
+        total,
+        page: pageNum,
+        totalPages: Math.ceil(total / limitNum),
+      },
+      summary: summaryByStatus,
     });
   } catch (error: any) {
     res.status(500).json({ message: `Error fetching all payouts: ${error.message}` });

@@ -2,6 +2,13 @@ import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 import { HAVYN_AGENT_COGNITO_ID } from "../lib/havynAgent";
 import { autoCountersignHavynLease } from "../lib/havynLeaseSigning";
+import { safeRecordAudit } from "../lib/audit";
+import {
+  reviewLeaseTermination,
+  releaseLeaseUnit,
+  getLeasePayments,
+} from "./leaseControllers";
+import { downloadLeasePdf } from "./leasePdfControllers";
 
 // ─── HAVYN OPS CONSOLE ──────────────────────────────────────
 // Operational endpoints for Havyn staff (PropertyOps role) acting as the
@@ -38,6 +45,78 @@ function intParam(v: unknown): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+// ─── OPS PORTFOLIO ASSIGNMENT ───────────────────────────────
+// requirePropertyOps stashes the loaded admin row on req.admin.
+function requesterRole(req: Request): string | undefined {
+  return (req as Request & { admin?: { role?: string } }).admin?.role;
+}
+function requesterAdminId(req: Request): number | undefined {
+  return (req as Request & { admin?: { id?: number } }).admin?.id;
+}
+
+// Admins that can own a landlord book / be auto-routed to.
+const ASSIGNABLE_OPS_ROLES = ["PropertyOps", "Admin"] as const;
+
+/**
+ * Property `where` fragment scoping the Havyn-managed portfolio to the
+ * requester's ops assignment. A PropertyOps agent sees ONLY their assigned
+ * book — the landlords explicitly assigned to them — for clean accountability.
+ * The unassigned pool (and landlord-less properties) is an admin triage
+ * concern, not something an ops agent self-serves from. SuperAdmin/Admin see
+ * everything, optionally narrowed by ?assignment=mine|unassigned or
+ * ?opsAgentId=. The assignment predicate is nested under AND so it never
+ * clobbers a sibling search OR.
+ */
+function managedScope(req: Request): any {
+  const base: any = { ...MANAGED };
+  const role = requesterRole(req);
+  const adminId = requesterAdminId(req);
+  const assignment = typeof req.query.assignment === "string" ? req.query.assignment : undefined;
+  const opsAgentId = intParam(req.query.opsAgentId);
+
+  const assignedTo = (id: number) => ({ landlord: { is: { assignedOpsAgentId: id } } });
+  const unassigned = {
+    OR: [{ landlordCognitoId: null }, { landlord: { is: { assignedOpsAgentId: null } } }],
+  };
+
+  if (role === "PropertyOps") {
+    // Strictly the agent's own book — no unassigned/landlord-less pool.
+    base.AND = [assignedTo(adminId ?? -1)];
+    return base;
+  }
+  if (assignment === "unassigned") base.AND = [unassigned];
+  else if (assignment === "mine" && adminId) base.AND = [assignedTo(adminId)];
+  else if (opsAgentId) base.AND = [assignedTo(opsAgentId)];
+  return base;
+}
+
+/** Landlord `where` fragment for the same assignment scope (landlord entity). */
+function landlordScope(req: Request): any {
+  const role = requesterRole(req);
+  const adminId = requesterAdminId(req);
+  const assignment = typeof req.query.assignment === "string" ? req.query.assignment : undefined;
+  const opsAgentId = intParam(req.query.opsAgentId);
+  if (role === "PropertyOps") {
+    // Strictly the agent's own book.
+    return { assignedOpsAgentId: adminId ?? -1 };
+  }
+  if (assignment === "unassigned") return { assignedOpsAgentId: null };
+  if (assignment === "mine" && adminId) return { assignedOpsAgentId: adminId };
+  if (opsAgentId) return { assignedOpsAgentId: opsAgentId };
+  return {};
+}
+
+/** Least-loaded assignable ops agent (fewest landlords), for auto-routing. */
+async function pickLeastLoadedOpsAgent(): Promise<number | null> {
+  const agents = await prisma.admin.findMany({
+    where: { isActive: true, role: { in: ASSIGNABLE_OPS_ROLES as unknown as any } },
+    select: { id: true, _count: { select: { opsAssignedLandlords: true } } },
+  });
+  if (agents.length === 0) return null;
+  agents.sort((a, b) => a._count.opsAssignedLandlords - b._count.opsAssignedLandlords);
+  return agents[0].id;
+}
+
 /**
  * GET /ops/applications?status=&propertyId=&q=&page=&pageSize=
  * Applications on Havyn-managed properties, with affordability/concurrency
@@ -49,7 +128,7 @@ export const getOpsApplications = async (req: Request, res: Response): Promise<v
     const q = search(req);
     const propertyId = intParam(req.query.propertyId);
 
-    const where: any = { property: { is: MANAGED } };
+    const where: any = { property: { is: managedScope(req) } };
     if (typeof req.query.status === "string") where.status = req.query.status;
     if (propertyId) where.propertyId = propertyId;
     if (q) {
@@ -121,7 +200,7 @@ export const getOpsLeases = async (req: Request, res: Response): Promise<void> =
     const q = search(req);
     const propertyId = intParam(req.query.propertyId);
 
-    const where: any = { property: { is: MANAGED } };
+    const where: any = { property: { is: managedScope(req) } };
     if (typeof req.query.status === "string") where.leaseStatus = req.query.status;
     if (propertyId) where.propertyId = propertyId;
     if (q) {
@@ -140,8 +219,16 @@ export const getOpsLeases = async (req: Request, res: Response): Promise<void> =
         skip,
         take,
         include: {
-          property: { select: { id: true, name: true } },
-          tenant: { select: { name: true, email: true } },
+          property: {
+            select: {
+              id: true,
+              name: true,
+              location: { select: { address: true, city: true } },
+              landlord: { select: { name: true } },
+            },
+          },
+          tenant: { select: { name: true, email: true, phoneNumber: true } },
+          occupiedUnits: { select: { id: true, label: true }, orderBy: { label: "asc" } },
         },
       }),
     ]);
@@ -159,12 +246,10 @@ export const getOpsLeases = async (req: Request, res: Response): Promise<void> =
 export const opsCountersignLease = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = Number(req.params.id);
-    const lease = await prisma.lease.findUnique({
-      where: { id },
-      select: { id: true, leaseStatus: true, property: { select: { managerCognitoId: true } } },
-    });
-    if (!lease || lease.property.managerCognitoId !== HAVYN) {
-      res.status(404).json({ message: "Havyn-managed lease not found" });
+    // Scope to the requester's assigned book (PropertyOps) / the managed
+    // portfolio (Admin/SuperAdmin) — not just "any Havyn lease".
+    if (!(await leaseInOpsScope(req, id))) {
+      res.status(404).json({ message: "Havyn-managed lease not found in your portfolio" });
       return;
     }
     const acted = await autoCountersignHavynLease(id);
@@ -172,10 +257,71 @@ export const opsCountersignLease = async (req: Request, res: Response): Promise<
       res.status(400).json({ message: "Lease is not awaiting Havyn co-signature" });
       return;
     }
+    await safeRecordAudit({
+      action: "lease.countersigned",
+      entityType: "Lease",
+      entityId: id,
+      after: { leaseStatus: "Active", signedBy: "Havyn (ops)" },
+    });
     res.json({ message: "Lease countersigned and activated", leaseId: id });
   } catch (error: any) {
     res.status(500).json({ message: `Error countersigning lease: ${error.message}` });
   }
+};
+
+// ─── SCOPED LEASE ACTIONS ───────────────────────────────────
+// The ops console performs lease lifecycle actions (terminate-review,
+// release-unit, PDF, payments) through these wrappers rather than the generic
+// /leases endpoints, so a PropertyOps agent can only act within their assigned
+// book. Each wrapper proves the lease is inside `managedScope(req)` — which for
+// PropertyOps is exactly their assigned landlords — then delegates to the
+// shared lease controller (which already enforces the admin/Havyn-managed
+// invariants and writes the audit entry).
+
+/** True if `leaseId` is a Havyn-managed lease within the requester's ops scope. */
+async function leaseInOpsScope(req: Request, leaseId: number): Promise<boolean> {
+  if (!Number.isFinite(leaseId)) return false;
+  const found = await prisma.lease.findFirst({
+    where: { id: leaseId, property: { is: managedScope(req) } },
+    select: { id: true },
+  });
+  return !!found;
+}
+
+/** PUT /ops/leases/:id/terminate-review */
+export const opsReviewLeaseTermination = async (req: Request, res: Response): Promise<void> => {
+  if (!(await leaseInOpsScope(req, Number(req.params.id)))) {
+    res.status(404).json({ message: "Lease not found in your portfolio" });
+    return;
+  }
+  return reviewLeaseTermination(req, res);
+};
+
+/** POST /ops/leases/:id/release-unit */
+export const opsReleaseLeaseUnit = async (req: Request, res: Response): Promise<void> => {
+  if (!(await leaseInOpsScope(req, Number(req.params.id)))) {
+    res.status(404).json({ message: "Lease not found in your portfolio" });
+    return;
+  }
+  return releaseLeaseUnit(req, res);
+};
+
+/** GET /ops/leases/:id/pdf */
+export const opsDownloadLeasePdf = async (req: Request, res: Response): Promise<void> => {
+  if (!(await leaseInOpsScope(req, Number(req.params.id)))) {
+    res.status(404).json({ message: "Lease not found in your portfolio" });
+    return;
+  }
+  return downloadLeasePdf(req, res);
+};
+
+/** GET /ops/leases/:id/payments */
+export const opsGetLeasePayments = async (req: Request, res: Response): Promise<void> => {
+  if (!(await leaseInOpsScope(req, Number(req.params.id)))) {
+    res.status(404).json({ message: "Lease not found in your portfolio" });
+    return;
+  }
+  return getLeasePayments(req, res);
 };
 
 /**
@@ -191,7 +337,7 @@ export const getOpsRenewals = async (req: Request, res: Response): Promise<void>
     const q = search(req);
     const propertyId = intParam(req.query.propertyId);
 
-    const where: any = { property: { is: MANAGED }, renewalStatus: "Requested" };
+    const where: any = { property: { is: managedScope(req) }, renewalStatus: "Requested" };
     if (propertyId) where.propertyId = propertyId;
     if (q) {
       where.OR = [
@@ -232,7 +378,7 @@ export const getOpsMaintenance = async (req: Request, res: Response): Promise<vo
     const q = search(req);
     const propertyId = intParam(req.query.propertyId);
 
-    const where: any = { property: { is: MANAGED } };
+    const where: any = { property: { is: managedScope(req) } };
     if (typeof req.query.status === "string") where.status = req.query.status;
     if (propertyId) where.propertyId = propertyId;
     if (q) {
@@ -273,7 +419,7 @@ export const getOpsBookings = async (req: Request, res: Response): Promise<void>
     const q = search(req);
     const propertyId = intParam(req.query.propertyId);
 
-    const where: any = { property: { is: MANAGED } };
+    const where: any = { property: { is: managedScope(req) } };
     if (typeof req.query.status === "string") where.status = req.query.status;
     if (propertyId) where.propertyId = propertyId;
     if (q) {
@@ -313,7 +459,7 @@ export const getOpsProperties = async (req: Request, res: Response): Promise<voi
     const q = search(req);
     const landlordCognitoId = typeof req.query.landlordCognitoId === "string" ? req.query.landlordCognitoId : undefined;
 
-    const where: any = { ...MANAGED };
+    const where: any = managedScope(req);
     if (landlordCognitoId) where.landlordCognitoId = landlordCognitoId;
     if (q) {
       where.OR = [
@@ -470,13 +616,18 @@ export const getOpsLandlords = async (req: Request, res: Response): Promise<void
     const { skip, take, page, pageSize } = paging(req);
     const q = search(req);
 
-    const where: any = { properties: { some: MANAGED } };
+    const ands: any[] = [{ properties: { some: MANAGED } }];
+    const scope = landlordScope(req);
+    if (Object.keys(scope).length) ands.push(scope);
     if (q) {
-      where.OR = [
-        { name: { contains: q, mode: "insensitive" } },
-        { email: { contains: q, mode: "insensitive" } },
-      ];
+      ands.push({
+        OR: [
+          { name: { contains: q, mode: "insensitive" } },
+          { email: { contains: q, mode: "insensitive" } },
+        ],
+      });
     }
+    const where: any = { AND: ands };
 
     const [total, landlords] = await Promise.all([
       prisma.landlord.count({ where }),
@@ -485,7 +636,16 @@ export const getOpsLandlords = async (req: Request, res: Response): Promise<void
         orderBy: { name: "asc" },
         skip,
         take,
-        select: { cognitoId: true, name: true, email: true, phoneNumber: true, isVerified: true, profileImageUrl: true },
+        select: {
+          cognitoId: true,
+          name: true,
+          email: true,
+          phoneNumber: true,
+          isVerified: true,
+          profileImageUrl: true,
+          assignedOpsAgentId: true,
+          assignedOpsAgent: { select: { id: true, name: true } },
+        },
       }),
     ]);
 
@@ -520,7 +680,16 @@ export const getOpsLandlord = async (req: Request, res: Response): Promise<void>
     const cognitoId = req.params.cognitoId;
     const landlord = await prisma.landlord.findUnique({
       where: { cognitoId },
-      select: { cognitoId: true, name: true, email: true, phoneNumber: true, isVerified: true, profileImageUrl: true },
+      select: {
+        cognitoId: true,
+        name: true,
+        email: true,
+        phoneNumber: true,
+        isVerified: true,
+        profileImageUrl: true,
+        assignedOpsAgentId: true,
+        assignedOpsAgent: { select: { id: true, name: true } },
+      },
     });
     if (!landlord) {
       res.status(404).json({ message: "Landlord not found" });
@@ -551,9 +720,10 @@ export const getOpsLandlord = async (req: Request, res: Response): Promise<void>
 /**
  * GET /ops/summary — counts + SLA/aging signals for the ops overview.
  */
-export const getOpsSummary = async (_req: Request, res: Response): Promise<void> => {
+export const getOpsSummary = async (req: Request, res: Response): Promise<void> => {
   try {
-    const propertyFilter = { property: { is: MANAGED } };
+    const scoped = managedScope(req);
+    const propertyFilter = { property: { is: scoped } };
     const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
 
@@ -568,7 +738,7 @@ export const getOpsSummary = async (_req: Request, res: Response): Promise<void>
       pendingRenewals,
     ] = await Promise.all([
       prisma.application.count({ where: { ...propertyFilter, status: "Pending" } }),
-      prisma.property.count({ where: MANAGED }),
+      prisma.property.count({ where: scoped }),
       prisma.lease.count({ where: { ...propertyFilter, leaseStatus: { in: ["Pending", "TenantSigned"] } } }),
       prisma.maintenanceRequest.count({
         where: { ...propertyFilter, status: { in: [...OPEN_MAINTENANCE] } },
@@ -596,5 +766,102 @@ export const getOpsSummary = async (_req: Request, res: Response): Promise<void>
     });
   } catch (error: any) {
     res.status(500).json({ message: `Error fetching ops summary: ${error.message}` });
+  }
+};
+
+// ─── PORTFOLIO ASSIGNMENT (SuperAdmin / Admin only) ─────────
+
+/**
+ * GET /ops/agents — assignable ops agents with their current landlord load, for
+ * the assignment dropdown and load visibility. Admin/SuperAdmin only.
+ */
+export const getOpsAgents = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const agents = await prisma.admin.findMany({
+      where: { isActive: true, role: { in: ASSIGNABLE_OPS_ROLES as unknown as any } },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        _count: { select: { opsAssignedLandlords: true } },
+      },
+      orderBy: { name: "asc" },
+    });
+    res.json({
+      data: agents.map((a) => ({
+        id: a.id,
+        name: a.name,
+        email: a.email,
+        role: a.role,
+        assignedLandlords: a._count.opsAssignedLandlords,
+      })),
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching ops agents: ${error.message}` });
+  }
+};
+
+/**
+ * PUT /ops/landlords/:cognitoId/assignment — assign, reassign, or clear a
+ * landlord's owning ops agent. Admin/SuperAdmin only (a PropertyOps agent can't
+ * reassign their own book). body: { opsAgentId: number | null | "auto" }.
+ */
+export const assignOpsLandlord = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const cognitoId = req.params.cognitoId;
+    const { opsAgentId } = req.body as { opsAgentId: number | null | "auto" };
+
+    const landlord = await prisma.landlord.findUnique({
+      where: { cognitoId },
+      select: { cognitoId: true, assignedOpsAgentId: true },
+    });
+    if (!landlord) {
+      res.status(404).json({ message: "Landlord not found" });
+      return;
+    }
+
+    let agentId: number | null;
+    if (opsAgentId === "auto") {
+      agentId = await pickLeastLoadedOpsAgent();
+      if (agentId === null) {
+        res.status(400).json({ message: "No active ops agents available to auto-assign" });
+        return;
+      }
+    } else if (opsAgentId === null || opsAgentId === undefined) {
+      agentId = null;
+    } else {
+      const n = Number(opsAgentId);
+      const agent = await prisma.admin.findFirst({
+        where: { id: n, isActive: true, role: { in: ASSIGNABLE_OPS_ROLES as unknown as any } },
+      });
+      if (!agent) {
+        res.status(400).json({ message: "Invalid ops agent" });
+        return;
+      }
+      agentId = n;
+    }
+
+    const updated = await prisma.landlord.update({
+      where: { cognitoId },
+      data: { assignedOpsAgentId: agentId },
+      select: {
+        cognitoId: true,
+        name: true,
+        assignedOpsAgentId: true,
+        assignedOpsAgent: { select: { id: true, name: true } },
+      },
+    });
+
+    await safeRecordAudit({
+      action: "ops.landlord_assignment",
+      entityType: "Landlord",
+      entityId: cognitoId,
+      metadata: { from: landlord.assignedOpsAgentId, to: agentId, by: requesterAdminId(req) },
+    });
+
+    res.json(updated);
+  } catch (error: any) {
+    res.status(500).json({ message: `Error assigning landlord: ${error.message}` });
   }
 };

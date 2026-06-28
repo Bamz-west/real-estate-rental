@@ -2,7 +2,7 @@ import express from "express";
 import { authMiddleware } from "../middleware/authMiddleware";
 import { adminOriginMiddleware } from "../middleware/adminOriginMiddleware";
 import { requireActiveAdminSession } from "../middleware/adminSessionMiddleware";
-import { requirePropertyOps } from "../middleware/adminRoleMiddleware";
+import { requirePropertyOps, requireAdminRole } from "../middleware/adminRoleMiddleware";
 import {
   getOpsApplications,
   getOpsSummary,
@@ -15,6 +15,12 @@ import {
   getOpsProperty,
   getOpsLandlords,
   getOpsLandlord,
+  getOpsAgents,
+  assignOpsLandlord,
+  opsReviewLeaseTermination,
+  opsReleaseLeaseUnit,
+  opsDownloadLeasePdf,
+  opsGetLeasePayments,
 } from "../controllers/opsControllers";
 import { updateMaintenanceStatus } from "../controllers/maintenanceControllers";
 import { confirmBooking } from "../controllers/bookingControllers";
@@ -30,6 +36,14 @@ router.use(requireActiveAdminSession);
 router.use(requirePropertyOps());
 
 router.get("/summary", getOpsSummary);
+// Portfolio assignment — restricted to SuperAdmin/Admin (PropertyOps can't
+// reassign their own book). Must precede the parameterized landlord routes.
+router.get("/agents", requireAdminRole(["SuperAdmin", "Admin"]), getOpsAgents);
+router.put(
+  "/landlords/:cognitoId/assignment",
+  requireAdminRole(["SuperAdmin", "Admin"]),
+  assignOpsLandlord
+);
 router.get("/landlords", getOpsLandlords);
 router.get("/landlords/:cognitoId", getOpsLandlord);
 router.get("/properties", getOpsProperties);
@@ -37,6 +51,11 @@ router.get("/properties/:id", getOpsProperty);
 router.get("/applications", getOpsApplications);
 router.get("/leases", getOpsLeases);
 router.post("/leases/:id/countersign", opsCountersignLease);
+// Lease lifecycle, scoped to the agent's assigned book (see opsControllers).
+router.put("/leases/:id/terminate-review", opsReviewLeaseTermination);
+router.post("/leases/:id/release-unit", opsReleaseLeaseUnit);
+router.get("/leases/:id/pdf", opsDownloadLeasePdf);
+router.get("/leases/:id/payments", opsGetLeasePayments);
 router.get("/renewals", getOpsRenewals);
 router.put("/renewals/:id", processRenewal);
 router.get("/maintenance", getOpsMaintenance);

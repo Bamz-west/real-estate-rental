@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { prisma } from "./prisma";
-import { initiateTransfer } from "./paystack";
+import { initiateTransfer, verifyTransfer } from "./paystack";
 import { safeRecordAudit } from "./audit";
 import { resolvePayoutConfig } from "./propertyPayoutConfig";
 import {
@@ -14,6 +14,7 @@ import {
 import { BOOKING_COMMISSION_PCT } from "./fees";
 import { isHavynAgent } from "./havynAgent";
 import { getLandlordSettlementHoldUntil } from "./landlordPerks";
+import { emitToAdmins } from "./socket";
 
 const HAVYN_PLATFORM_ID = "HAVYN_PLATFORM";
 const MAX_RETRY_COUNT = 3;
@@ -447,6 +448,7 @@ export async function triggerPayoutTransfer(payoutId: number): Promise<{
       where: { id: payoutId },
       data: { status: "Completed", lastAttemptAt: new Date() },
     });
+    emitToAdmins("payout_updated", { payoutId, status: "Completed" });
     return { success: true };
   }
 
@@ -472,6 +474,7 @@ export async function triggerPayoutTransfer(payoutId: number): Promise<{
       entityId: payoutId,
       metadata: { recipientCognitoId: payout.recipientCognitoId },
     });
+    emitToAdmins("payout_updated", { payoutId, status: "BlockedNoAccount" });
     return { success: false, error: "Recipient has no verified payout account" };
   }
 
@@ -490,12 +493,14 @@ export async function triggerPayoutTransfer(payoutId: number): Promise<{
       data: { status: "Sent", paystackTransferRef: ref, lastAttemptAt: new Date() },
     });
 
+    emitToAdmins("payout_updated", { payoutId, status: "Sent" });
     return { success: true, reference: ref };
   } catch (err: any) {
     await prisma.payout.update({
       where: { id: payoutId },
       data: { status: "Failed", failureReason: err.message, lastAttemptAt: new Date() },
     });
+    emitToAdmins("payout_updated", { payoutId, status: "Failed" });
     return { success: false, error: err.message };
   }
 }
@@ -560,4 +565,95 @@ export async function unblockPayoutsWithAccounts(): Promise<{
     unblocked++;
   }
   return { scanned: blocked.length, unblocked };
+}
+
+// ─── STUCK-"SENT" RECONCILIATION ────────────────────────────
+// The only path that flips Sent→Completed/Failed/Reversed is the Paystack
+// `transfer.*` webhook. If that webhook is missed (misconfigured endpoint,
+// downtime, dropped delivery), a payout sits in Sent forever. This job is the
+// safety net: it re-queries Paystack for the true transfer status of payouts
+// that have been Sent longer than `staleMinutes` and applies the same
+// transitions the webhook would have. Idempotent — only touches rows still in
+// Sent, so it can never race a webhook that already settled the row.
+export async function reconcileSentPayouts(opts?: {
+  staleMinutes?: number;
+  limit?: number;
+}): Promise<{ scanned: number; completed: number; failed: number; reversed: number; pending: number; errored: number }> {
+  const staleMinutes = opts?.staleMinutes ?? 30;
+  const limit = opts?.limit ?? 200;
+  const cutoff = new Date(Date.now() - staleMinutes * 60 * 1000);
+
+  const stuck = await prisma.payout.findMany({
+    where: {
+      status: "Sent",
+      paystackTransferRef: { not: null },
+      // Settled rows carry lastAttemptAt (set when we marked them Sent). Only
+      // reconcile ones that have had time for the webhook to arrive first.
+      lastAttemptAt: { lte: cutoff },
+    },
+    select: { id: true, paystackTransferRef: true, recipientCognitoId: true },
+    take: limit,
+  });
+  if (stuck.length === 0) {
+    return { scanned: 0, completed: 0, failed: 0, reversed: 0, pending: 0, errored: 0 };
+  }
+
+  let completed = 0, failed = 0, reversed = 0, pending = 0, errored = 0;
+
+  for (const payout of stuck) {
+    const ref = payout.paystackTransferRef!;
+    let result;
+    try {
+      result = await verifyTransfer(ref);
+    } catch (err: any) {
+      errored++;
+      console.error(`[RECONCILE] verifyTransfer failed for payout #${payout.id} (${ref}): ${err.message}`);
+      continue;
+    }
+
+    // Map Paystack transfer status → payout status. Only act on a terminal
+    // outcome; "pending"/"otp" mean it's genuinely still in flight, so leave it.
+    let newStatus: "Completed" | "Failed" | "Reversed" | null = null;
+    let failureReason: string | null = null;
+    if (result.status === "success") newStatus = "Completed";
+    else if (result.status === "failed" || result.status === "abandoned") {
+      newStatus = "Failed";
+      failureReason = `Transfer ${result.status} (reconciled)`;
+    } else if (result.status === "reversed") {
+      newStatus = "Reversed";
+      failureReason = "Transfer reversed (reconciled)";
+    }
+
+    if (!newStatus) {
+      pending++;
+      continue;
+    }
+
+    // Guard against a webhook landing between our read and write: only flip a
+    // row that is still Sent.
+    const updated = await prisma.payout.updateMany({
+      where: { id: payout.id, status: "Sent" },
+      data: { status: newStatus, ...(failureReason ? { failureReason } : {}) },
+    });
+    if (updated.count === 0) {
+      // A webhook beat us to it — nothing to do.
+      continue;
+    }
+
+    await safeRecordAudit({
+      action: `payout.reconciled_${newStatus.toLowerCase()}`,
+      entityType: "Payout",
+      entityId: payout.id,
+      before: { status: "Sent" },
+      after: { status: newStatus },
+      metadata: { paystackTransferRef: ref, paystackStatus: result.status },
+    });
+    emitToAdmins("payout_updated", { payoutId: payout.id, status: newStatus });
+
+    if (newStatus === "Completed") completed++;
+    else if (newStatus === "Failed") failed++;
+    else reversed++;
+  }
+
+  return { scanned: stuck.length, completed, failed, reversed, pending, errored };
 }

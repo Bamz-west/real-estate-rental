@@ -1,6 +1,13 @@
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
+import { koboToNaira } from "../lib/revenueLedger";
 
+// Headline financial figures for the admin dashboard. Revenue is sourced from
+// RevenueLedger — the authoritative, signed-kobo record of what Havyn actually
+// earns (rent commission, agency, legal, service, booking commission, late
+// penalties, subscriptions, …) net of platform costs. The old version summed
+// gross rent payments only, which (a) is GMV, not revenue, and (b) ignored every
+// move-in fee and all booking income — which is why the numbers never tallied.
 export const getFinancialOverview = async (
   _req: Request,
   res: Response
@@ -9,16 +16,29 @@ export const getFinancialOverview = async (
     const now = new Date();
     const twelveMonthsAgo = new Date(now.getFullYear() - 1, now.getMonth(), 1);
 
+    const REVENUE_TYPES = [
+      "RevenueRentCommission",
+      "RevenueApplicationFee",
+      "RevenueLegalFee",
+      "RevenueServiceFee",
+      "RevenueAgencyFee",
+      "RevenueBookingCommission",
+      "RevenueLatePenalty",
+      "RevenueListingPromotion",
+      "RevenueSubscription",
+    ] as const;
+
     const [
-      totalRevenue,
+      ledgerByType,
       outstandingBalance,
       payoutsByStatus,
       escrowBalance,
-      monthlyRevenue,
+      monthlyLedger,
     ] = await Promise.all([
-      prisma.payment.aggregate({
-        where: { paymentStatus: "Paid" },
-        _sum: { amountPaid: true },
+      // All-time totals per ledger entry type (revenue + cost + adjustment).
+      prisma.revenueLedger.groupBy({
+        by: ["type"],
+        _sum: { amountKobo: true },
       }),
 
       prisma.payment.aggregate({
@@ -37,30 +57,39 @@ export const getFinancialOverview = async (
         _sum: { amount: true },
       }),
 
-      prisma.payment.findMany({
+      // Bounded window for the monthly chart — revenue entries only.
+      prisma.revenueLedger.findMany({
         where: {
-          paymentStatus: "Paid",
-          paymentDate: { gte: twelveMonthsAgo },
+          type: { in: REVENUE_TYPES as unknown as any },
+          eventTime: { gte: twelveMonthsAgo },
         },
-        select: { amountPaid: true, paymentDate: true },
+        select: { amountKobo: true, eventTime: true },
       }),
     ]);
 
-    const havynCommission = payoutsByStatus
-      .filter(() => true)
-      .reduce((acc, g) => acc, 0);
-
-    const havynTotal = await prisma.payout.aggregate({
-      where: { recipientType: "havyn", status: { in: ["Completed", "Sent", "Pending"] } },
-      _sum: { amount: true },
-    });
+    // Fold the per-type ledger totals into gross revenue, costs, adjustments,
+    // and a per-source breakdown (naira).
+    let grossRevenueKobo = 0n;
+    let costKobo = 0n; // stored negative
+    let adjustmentKobo = 0n;
+    const revenueByType: Record<string, number> = {};
+    for (const g of ledgerByType) {
+      const sum = g._sum.amountKobo ?? 0n;
+      if (g.type.startsWith("Revenue")) {
+        grossRevenueKobo += sum;
+        revenueByType[g.type] = koboToNaira(sum);
+      } else if (g.type.startsWith("Cost")) {
+        costKobo += sum;
+      } else {
+        adjustmentKobo += sum;
+      }
+    }
+    const netRevenueKobo = grossRevenueKobo + costKobo + adjustmentKobo;
 
     const monthlyMap: Record<string, number> = {};
-    for (const p of monthlyRevenue) {
-      if (p.paymentDate) {
-        const key = `${p.paymentDate.getFullYear()}-${String(p.paymentDate.getMonth() + 1).padStart(2, "0")}`;
-        monthlyMap[key] = (monthlyMap[key] || 0) + p.amountPaid;
-      }
+    for (const r of monthlyLedger) {
+      const key = `${r.eventTime.getFullYear()}-${String(r.eventTime.getMonth() + 1).padStart(2, "0")}`;
+      monthlyMap[key] = (monthlyMap[key] || 0) + koboToNaira(r.amountKobo);
     }
 
     const monthlyData = Object.entries(monthlyMap)
@@ -76,9 +105,12 @@ export const getFinancialOverview = async (
     }
 
     res.json({
-      totalRevenue: totalRevenue._sum.amountPaid || 0,
+      // Havyn's earnings (from the ledger), not gross tenant payments.
+      grossRevenue: koboToNaira(grossRevenueKobo),
+      netRevenue: koboToNaira(netRevenueKobo),
+      platformCosts: koboToNaira(costKobo < 0n ? -costKobo : costKobo),
+      revenueByType,
       outstandingBalance: outstandingBalance._sum.amountDue || 0,
-      havynCommission: havynTotal._sum.amount || 0,
       escrowBalance: escrowBalance._sum.amount || 0,
       payoutsByStatus: statusSummary,
       monthlyRevenue: monthlyData,

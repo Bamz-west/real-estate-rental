@@ -383,6 +383,8 @@ const ApplicationModal = ({
                   name="numberOfOccupants"
                   label="Number of Occupants"
                   type="number"
+                  min={1}
+                  max={20}
                   placeholder="How many people will live here?"
                 />
                 {isMultiUnit && (
@@ -390,6 +392,7 @@ const ApplicationModal = ({
                     name="unitsRequested"
                     label={`Units Requested (${(property as any)?.availableUnits ?? property?.totalUnits} available)`}
                     type="number"
+                    min={1}
                     placeholder="How many units do you need?"
                   />
                 )}

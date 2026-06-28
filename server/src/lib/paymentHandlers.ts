@@ -205,6 +205,27 @@ export async function handleRenewalInvoicePaid(invoiceId: number): Promise<{
         });
       }
     }
+
+    // Carry the occupied units over to the renewed lease so occupancy stays
+    // attached to the live lease (otherwise units stay pinned to the expiring
+    // one). The predecessor is the same tenant+property lease that was marked
+    // renewalStatus="Approved"; the most recent is this renewal's direct parent.
+    const priorLease = await tx.lease.findFirst({
+      where: {
+        propertyId: lease.propertyId,
+        tenantCognitoId: lease.tenantCognitoId,
+        id: { not: lease.id },
+        renewalStatus: "Approved",
+      },
+      orderBy: { endDate: "desc" },
+      select: { id: true },
+    });
+    if (priorLease) {
+      await tx.unit.updateMany({
+        where: { currentLeaseId: priorLease.id },
+        data: { currentLeaseId: lease.id, status: "Occupied" },
+      });
+    }
   });
 
   // Reduced renewal agency fee → Havyn revenue.
@@ -362,6 +383,36 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
           });
         }
       }
+    }
+
+    // Allocate physical units to this lease (occupancy). Take Available units
+    // first; create any shortfall so occupancy stays consistent even if the
+    // unit inventory lagged behind totalUnits. One lease can occupy many units
+    // (multi-unit) — billing still reads Lease.unitsLeased.
+    const available = await tx.unit.findMany({
+      where: { propertyId: application.propertyId, status: "Available", currentLeaseId: null },
+      orderBy: { label: "asc" },
+      take: unitsLeased,
+      select: { id: true },
+    });
+    const allocatedIds = available.map((u) => u.id);
+    if (allocatedIds.length > 0) {
+      await tx.unit.updateMany({
+        where: { id: { in: allocatedIds } },
+        data: { status: "Occupied", currentLeaseId: newLease.id },
+      });
+    }
+    const shortfall = unitsLeased - allocatedIds.length;
+    if (shortfall > 0) {
+      const existingCount = await tx.unit.count({ where: { propertyId: application.propertyId } });
+      await tx.unit.createMany({
+        data: Array.from({ length: shortfall }, (_, i) => ({
+          propertyId: application.propertyId,
+          label: `Unit ${existingCount + i + 1}`,
+          status: "Occupied" as const,
+          currentLeaseId: newLease.id,
+        })),
+      });
     }
 
     // Connect tenant to property

@@ -22,11 +22,16 @@ const SingleListing = () => {
 
     const isShortlet = property?.listingMode === "Shortlet" || property?.listingMode === "Both";
 
+    // Use the property's own uploaded photos. Fall back to a placeholder only
+    // when a listing genuinely has none — never to another property's images.
+    const galleryImages =
+        property?.photoUrls && property.photoUrls.length > 0
+            ? property.photoUrls
+            : ["/placeholder.jpg"];
+
     return (
         <div className="bg-background min-h-screen">
-            <ImagePreviews
-                images={["/singlelisting-2.jpg", "/singlelisting-3.jpg"]}
-            />
+            <ImagePreviews images={galleryImages} />
 
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
                 <div className="flex flex-col lg:flex-row gap-8">

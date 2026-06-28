@@ -7,6 +7,7 @@ import { compressProfileImage } from "../lib/imageCompression";
 import { LANDLORD_SUBSCRIPTION_TIERS } from "../lib/landlordSubscriptionTiers";
 import { findConflictingProfileRole } from "../lib/roleGuard";
 import { tripleNotify, resolveUserContact } from "../lib/notifications";
+import { emitToOps } from "../lib/socket";
 import { sendOwnershipReviewNotification, sendWelcomeEmail } from "../lib/email";
 
 const s3Client = new S3Client({
@@ -436,6 +437,12 @@ export const submitOwnershipVerification = async (
       },
     });
 
+    // Live-update the ownership review queue (top-level Ownership tab + ops).
+    emitToOps("ownership_submitted", {
+      verificationId: verification.id,
+      propertyId: verification.propertyId,
+    });
+
     res.status(201).json(verification);
   } catch (error: any) {
     res
@@ -513,6 +520,13 @@ export const reviewOwnershipVerification = async (
         data: { ownershipVerifiedAt: new Date() },
       });
     }
+
+    // Live-update the ownership review queue + listing surfaces for staff.
+    emitToOps("ownership_reviewed", {
+      verificationId: updated.id,
+      propertyId: updated.propertyId,
+      status: newStatus,
+    });
 
     // Notify whoever submitted the document (landlord or managing agent).
     const recipientId = verification.submittedByCognitoId || verification.landlordCognitoId;
@@ -638,20 +652,19 @@ export const getLandlordAnalytics = async (
   try {
     const landlordCognitoId = req.user!.id;
 
-    // Tier-gate: analytics requires Professional or higher
+    // Earnings vs. analytics: a landlord's own money (earnings KPIs, payout
+    // trend, recent payouts) is ALWAYS available — it is not a premium feature.
+    // Only the deeper *analytics* (per-property performance, occupancy, market
+    // benchmarking and forecasting) are tier-gated. So we never 403 here; we
+    // compute the free earnings payload for everyone and attach the premium
+    // sections only when the plan allows, flagging `hasAnalytics` for the client.
     const landlordSub = await prisma.landlordSubscription.findFirst({
       where: { landlordCognitoId, status: "Active" },
       select: { plan: true },
     });
     const plan = landlordSub?.plan || "Basic";
     const tierConfig = LANDLORD_SUBSCRIPTION_TIERS[plan];
-    if (!tierConfig.hasAnalytics) {
-      res.status(403).json({
-        message: "Analytics requires a Professional or Portfolio subscription",
-        code: "ANALYTICS_UPGRADE_REQUIRED",
-      });
-      return;
-    }
+    const hasAnalytics = !!tierConfig.hasAnalytics;
 
     // Get all landlord's properties
     const properties = await prisma.property.findMany({
@@ -822,6 +835,7 @@ export const getLandlordAnalytics = async (
     }
 
     res.json({
+      hasAnalytics,
       summary: {
         totalProperties: properties.length,
         liveProperties: properties.filter((p) => p.status === "Live").length,
@@ -834,8 +848,11 @@ export const getLandlordAnalytics = async (
         pendingEarnings: Math.round(pendingEarnings),
         totalViews30d: totalViews,
       },
+      // Free: a landlord's own earnings over time.
       earningsChart,
-      propertyPerformance,
+      // Premium: deeper per-property performance + advanced insights are
+      // withheld on plans without analytics (advanced is already tier-gated).
+      propertyPerformance: hasAnalytics ? propertyPerformance : [],
       advanced,
     });
   } catch (error: any) {

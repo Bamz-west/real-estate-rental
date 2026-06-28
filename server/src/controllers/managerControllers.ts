@@ -8,6 +8,7 @@ import { compressProfileImage } from "../lib/imageCompression";
 import { SUBSCRIPTION_TIERS } from "../lib/subscriptionTiers";
 import { findConflictingProfileRole } from "../lib/roleGuard";
 import { sendWelcomeEmail } from "../lib/email";
+import { emitToOps } from "../lib/socket";
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
@@ -336,6 +337,12 @@ export const submitOwnershipDocument = async (req: Request, res: Response): Prom
             },
         });
 
+        // Live-update the ownership review queue (top-level Ownership tab + ops).
+        emitToOps("ownership_submitted", {
+            verificationId: verification.id,
+            propertyId: verification.propertyId,
+        });
+
         res.status(201).json(verification);
     } catch (error: any) {
         res.status(500).json({ message: `Error submitting ownership document: ${error.message}` });
@@ -470,13 +477,12 @@ export const getManagerAnalytics = async (req: Request, res: Response): Promise<
         const managerSub = entitledSubs.find((s) => s.plan !== "Free") ?? entitledSubs[0];
         const plan = managerSub?.plan || "Free";
         const tierConfig = SUBSCRIPTION_TIERS[plan];
-        if (!tierConfig.hasAnalytics) {
-            res.status(403).json({
-                message: "Analytics requires a Pro, Agency or Enterprise subscription",
-                code: "ANALYTICS_UPGRADE_REQUIRED",
-            });
-            return;
-        }
+        // Earnings vs. analytics (uniform with getLandlordAnalytics): an agent's
+        // own earnings KPIs + payout trend are ALWAYS free — never 403 here.
+        // Only the deeper per-property performance/occupancy analytics are
+        // tier-gated. Compute everything, attach the premium section only when
+        // entitled, and flag `hasAnalytics` for the client.
+        const hasAnalytics = !!tierConfig.hasAnalytics;
 
         // Managed properties
         const properties = await prisma.property.findMany({
@@ -566,6 +572,7 @@ export const getManagerAnalytics = async (req: Request, res: Response): Promise<
         }));
 
         res.json({
+            hasAnalytics,
             summary: {
                 totalProperties: properties.length,
                 liveProperties: properties.filter((p) => p.status === "Live").length,
@@ -579,7 +586,7 @@ export const getManagerAnalytics = async (req: Request, res: Response): Promise<
                 totalViews30d: totalViews,
             },
             earningsChart,
-            propertyPerformance,
+            propertyPerformance: hasAnalytics ? propertyPerformance : [],
         });
     } catch (error: any) {
         res.status(500).json({ message: `Error fetching analytics: ${error.message}` });

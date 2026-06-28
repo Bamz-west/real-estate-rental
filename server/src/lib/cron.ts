@@ -4,7 +4,7 @@ import { recalculateAllRentScores } from "./rentScore";
 import { emitToUser } from "./socket";
 import { sendVerificationExpired, sendSlaWarning, sendPaymentOverdueNotice } from "./email";
 import { tripleNotify } from "./notifications";
-import { triggerPayoutTransfer, retryFailedPayout, unblockPayoutsWithAccounts } from "./payoutService";
+import { triggerPayoutTransfer, retryFailedPayout, unblockPayoutsWithAccounts, reconcileSentPayouts } from "./payoutService";
 import { executeAccountDeletion } from "./accountDeletionService";
 import { verifyAuditChainIntegrity, safeRecordAudit } from "./audit";
 import { runDailyReconciliation } from "./reconciliationService";
@@ -452,6 +452,26 @@ async function unblockPayoutsCron() {
 }
 
 /**
+ * Safety net for payouts stuck in "Sent": re-queries Paystack for their true
+ * transfer status and applies the same Sent→Completed/Failed/Reversed
+ * transitions the `transfer.*` webhook would, in case that webhook was missed.
+ * Runs every 30 min; only touches rows Sent for >30 min so the webhook gets
+ * first crack.
+ */
+async function reconcileSentPayoutsCron() {
+  try {
+    const result = await reconcileSentPayouts();
+    if (result.completed || result.failed || result.reversed || result.errored) {
+      console.log(
+        `[CRON] Reconciled ${result.scanned} Sent payouts → ${result.completed} completed, ${result.failed} failed, ${result.reversed} reversed, ${result.pending} still pending, ${result.errored} errored.`
+      );
+    }
+  } catch (err: any) {
+    console.error("[CRON] Reconcile Sent payouts error:", err.message);
+  }
+}
+
+/**
  * Phase 4: caution-deposit escrow lifecycle.
  *  - Held holds whose lease ended → flip to PendingRelease, set 7-day claim window.
  *  - PendingRelease past claim window with no pending DepositClaim → Released
@@ -660,6 +680,9 @@ export function startCronJobs() {
 
   // Every 15 minutes — auto-unblock payouts where recipient added an account
   cron.schedule("*/15 * * * *", unblockPayoutsCron);
+
+  // Every 30 minutes — reconcile payouts stuck in "Sent" (missed transfer webhook)
+  cron.schedule("*/30 * * * *", reconcileSentPayoutsCron);
 
   // Daily at 04:30 — caution-deposit escrow lifecycle transitions
   cron.schedule("30 4 * * *", escrowLifecycleCron);

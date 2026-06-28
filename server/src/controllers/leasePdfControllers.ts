@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 import { generateLeasePdf } from "../lib/pdfGenerator";
+import { isHavynAgent } from "../lib/havynAgent";
 
 export const downloadLeasePdf = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -30,12 +31,16 @@ export const downloadLeasePdf = async (req: Request, res: Response): Promise<voi
       return;
     }
 
-    // Allow tenant, manager, or landlord of the property to download
+    // Allow tenant, manager, or landlord of the property to download. Havyn
+    // ops (admin) may download any lease on a Havyn-managed property — they act
+    // as the managing agent.
     const isTenant = lease.tenantCognitoId === cognitoId;
     const isManager = lease.property.managerCognitoId === cognitoId;
     const isLandlord = lease.property.landlordCognitoId === cognitoId;
+    const isHavynOps =
+      req.user?.role === "admin" && isHavynAgent(lease.property.managerCognitoId);
 
-    if (!isTenant && !isManager && !isLandlord) {
+    if (!isTenant && !isManager && !isLandlord && !isHavynOps) {
       res.status(403).json({ message: "You do not have access to this lease" });
       return;
     }

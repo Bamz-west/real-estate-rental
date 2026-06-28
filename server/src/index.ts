@@ -278,14 +278,20 @@ app.use("/refunds", refundRoutes);
 // role, so they MUST be mounted before the landlord-only gate below — otherwise
 // the landlord auth gate makes them unreachable.
 import { getAllOwnershipVerifications, reviewOwnershipVerification } from "./controllers/landlordControllers";
+import { requireAdminRole } from "./middleware/adminRoleMiddleware";
+// Separation of duties: ownership/authority verification is a governance task,
+// restricted to SuperAdmin/Admin. PropertyOps (day-to-day operations) is
+// intentionally excluded — it must not vet ownership of the book it manages.
 app.get(
   "/landlords/ownership-verifications/all",
   authMiddleware(["admin"]),
+  requireAdminRole(["SuperAdmin", "Admin"]),
   getAllOwnershipVerifications
 );
 app.put(
   "/landlords/ownership-verifications/:id/review",
   authMiddleware(["admin"]),
+  requireAdminRole(["SuperAdmin", "Admin"]),
   reviewOwnershipVerification
 );
 

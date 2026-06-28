@@ -28,7 +28,10 @@ const docTypeLabels: Record<string, string> = {
   PowerOfAttorney: "Power of Attorney",
 };
 
-const OwnershipReviewPage = () => {
+// Ownership & authority document review. Shared between the top-level admin
+// Ownership tab (/admin/ownership) and the PropertyOps console
+// (/admin/ops/ownership) so the two never drift.
+const OwnershipReview = () => {
   const [status, setStatus] = useState<string>("Pending");
   const { data: verifications = [], isLoading } =
     useGetAllOwnershipVerificationsQuery({ status });
@@ -163,4 +166,4 @@ const OwnershipReviewPage = () => {
   );
 };
 
-export default OwnershipReviewPage;
+export default OwnershipReview;

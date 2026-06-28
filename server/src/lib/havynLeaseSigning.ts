@@ -15,7 +15,7 @@ import { isHavynAgent } from "./havynAgent";
 export async function autoCountersignHavynLease(leaseId: number): Promise<boolean> {
   const lease = await prisma.lease.findUnique({
     where: { id: leaseId },
-    include: { property: { include: { manager: true } }, tenant: true },
+    include: { property: { include: { manager: true, landlord: true } }, tenant: true },
   });
   if (!lease) return false;
   if (!isHavynAgent(lease.property.managerCognitoId)) return false;
@@ -27,12 +27,20 @@ export async function autoCountersignHavynLease(leaseId: number): Promise<boolea
   });
   const signatureUrl = setting?.value || lease.property.manager?.signatureUrl || null;
 
+  // Record that Havyn signed AS the landlord's authorised managing agent — the
+  // authority delegated at ownership/authority verification. Surfacing the
+  // owner on the signature keeps the chain of authority explicit on the lease.
+  const landlordName = lease.property.landlord?.name?.trim();
+  const signedByName = landlordName
+    ? `Havyn Property Management (on behalf of ${landlordName})`
+    : "Havyn Property Management";
+
   await prisma.lease.update({
     where: { id: leaseId },
     data: {
       managerSignedAt: new Date(),
       managerSignedIp: "havyn-auto",
-      managerSignedByName: "Havyn Property Management",
+      managerSignedByName: signedByName,
       managerSignatureUrl: signatureUrl,
       leaseStatus: "Active",
     },

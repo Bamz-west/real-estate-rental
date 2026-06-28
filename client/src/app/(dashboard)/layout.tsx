@@ -51,9 +51,16 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
             lease_activated: ["Leases", "Properties", "Invoices"],
             renewal_requested: ["Leases"],
             renewal_processed: ["Leases", "Invoices"],
+            lease_termination_requested: ["Leases"],
+            lease_termination_reviewed: ["Leases", "Properties", "Escrow"],
+            lease_unit_released: ["Leases", "Escrow", "Payments"],
             // Payments / payouts
             payment_received: ["Payments", "Leases", "Invoices", "Payouts"],
             payment_overdue: ["Payments", "Leases"],
+            payout_updated: ["Payouts"],
+            // Ownership / authority review (admin Ownership tab + ops console)
+            ownership_submitted: ["OwnershipVerifications"],
+            ownership_reviewed: ["OwnershipVerifications", "Properties", "AdminListings"],
             // Escrow / deposits / refunds
             deposit_held: ["Escrow", "Leases"],
             deposit_released: ["Escrow", "Refunds"],

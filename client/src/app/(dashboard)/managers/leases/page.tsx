@@ -4,6 +4,8 @@ import { useState } from "react";
 import {
   useGetLeasesQuery,
   useCounterSignLeaseMutation,
+  useReviewLeaseTerminationMutation,
+  useReleaseLeaseUnitMutation,
   useGetAuthUserQuery,
   useGetSignatureQuery,
   useUploadSignatureMutation,
@@ -75,7 +77,10 @@ const ManagerLeasesPage = () => {
   );
   const [uploadSignature] = useUploadSignatureMutation();
   const [counterSign] = useCounterSignLeaseMutation();
+  const [reviewTermination] = useReviewLeaseTerminationMutation();
+  const [releaseUnit] = useReleaseLeaseUnitMutation();
   const [signingId, setSigningId] = useState<number | null>(null);
+  const [terminationActionId, setTerminationActionId] = useState<number | null>(null);
   const [showSignModal, setShowSignModal] = useState<number | null>(null);
   const [activeFilter, setActiveFilter] = useState<FilterTab>("all");
 
@@ -144,6 +149,26 @@ const ManagerLeasesPage = () => {
     setSigningId(leaseId);
     await counterSign(leaseId);
     setSigningId(null);
+  };
+
+  const handleReleaseUnit = async (leaseId: number, unitId: number) => {
+    if (!window.confirm("Release this unit from the lease? Rent and remaining payments will be reduced to the new unit count.")) return;
+    await releaseUnit({ id: leaseId, unitId });
+  };
+
+  const handleReviewTermination = async (leaseId: number, action: "approve" | "reject") => {
+    let note: string | undefined;
+    if (action === "reject") {
+      note = window.prompt("Reason for declining (shared with the tenant):") || undefined;
+      if (note === undefined) return; // cancelled
+    } else if (
+      !window.confirm("Approve termination? The lease will end, its units freed, and any deposit enters the release window.")
+    ) {
+      return;
+    }
+    setTerminationActionId(leaseId);
+    await reviewTermination({ id: leaseId, action, note });
+    setTerminationActionId(null);
   };
 
   const handleSignAndCounterSign = async () => {
@@ -242,11 +267,15 @@ const ManagerLeasesPage = () => {
                       <h3 className="font-semibold text-foreground truncate">
                         {lease.property?.name}
                       </h3>
-                      {lease.unitNumber && (
+                      {lease.unitsLeased > 1 ? (
+                        <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-primary-50 text-primary-700 dark:bg-primary-950/30 dark:text-primary-400">
+                          {lease.unitsLeased} units{lease.unitNumbers ? ` · ${lease.unitNumbers}` : ""}
+                        </span>
+                      ) : lease.unitNumber ? (
                         <span className="text-xs text-muted-foreground">
                           Unit {lease.unitNumber}
                         </span>
-                      )}
+                      ) : null}
                     </div>
 
                     {/* Location */}
@@ -296,6 +325,62 @@ const ManagerLeasesPage = () => {
                         {lease.rent?.toLocaleString()}/mo
                       </div>
                     </div>
+
+                    {/* Pending termination request */}
+                    {lease.terminationStatus === "Requested" && (
+                      <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/20 dark:border-rose-900 p-3">
+                        <p className="text-sm font-medium text-rose-700 dark:text-rose-400">
+                          Tenant requested to end this lease
+                        </p>
+                        {lease.terminationReason && (
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            &ldquo;{lease.terminationReason}&rdquo;
+                          </p>
+                        )}
+                        <div className="flex gap-2 mt-2">
+                          <Button
+                            size="sm"
+                            onClick={() => handleReviewTermination(lease.id, "approve")}
+                            disabled={terminationActionId === lease.id}
+                            className="bg-rose-600 text-white rounded-xl hover:bg-rose-700"
+                          >
+                            Approve &amp; terminate
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleReviewTermination(lease.id, "reject")}
+                            disabled={terminationActionId === lease.id}
+                            className="rounded-xl"
+                          >
+                            Decline
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Release a single unit (partial cancellation) — multi-unit active leases */}
+                    {lease.leaseStatus === "Active" &&
+                      lease.unitsLeased > 1 &&
+                      lease.occupiedUnits?.length > 1 && (
+                        <div className="mt-3 flex items-center gap-2">
+                          <span className="text-xs text-muted-foreground">Release one unit:</span>
+                          <select
+                            defaultValue=""
+                            onChange={(e) => {
+                              const unitId = Number(e.target.value);
+                              if (unitId) handleReleaseUnit(lease.id, unitId);
+                              e.target.value = "";
+                            }}
+                            className="px-2 py-1 rounded-lg border border-border bg-card text-xs text-foreground"
+                          >
+                            <option value="">Choose unit…</option>
+                            {lease.occupiedUnits.map((u: any) => (
+                              <option key={u.id} value={u.id}>{u.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
 
                     {/* Status Badges */}
                     <div className="flex items-center gap-3 mt-3 flex-wrap">

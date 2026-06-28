@@ -8,6 +8,9 @@ import {
 } from "../lib/email";
 import { isHavynAgent } from "../lib/havynAgent";
 import { autoCountersignHavynLease } from "../lib/havynLeaseSigning";
+import { emitToOps } from "../lib/socket";
+import { monthlyRentForProperty } from "../lib/rentPeriod";
+import { safeRecordAudit } from "../lib/audit";
 
 export const getLeases = async (req: Request, res: Response): Promise<void> => {
     try {
@@ -39,6 +42,7 @@ export const getLeases = async (req: Request, res: Response): Promise<void> => {
             include: {
                 tenant: { select: { cognitoId: true, name: true, email: true, phoneNumber: true } },
                 property: { include: { location: true } },
+                occupiedUnits: { select: { id: true, label: true }, orderBy: { label: "asc" } },
             },
             orderBy: { endDate: "desc" },
         });
@@ -395,6 +399,11 @@ export const getLeasePayments = async (req: Request, res: Response): Promise<voi
             res.status(403).json({ message: "Access Denied" });
             return;
         }
+        // Havyn ops (admin) may view payments only for Havyn-managed leases.
+        if (callerRole === "admin" && !isHavynAgent(lease.property.managerCognitoId)) {
+            res.status(403).json({ message: "This lease is not managed by Havyn" });
+            return;
+        }
 
         const payments = await prisma.payment.findMany({
             where: { leaseId: Number(id) },
@@ -403,5 +412,300 @@ export const getLeasePayments = async (req: Request, res: Response): Promise<voi
         res.json(payments);
     } catch (error: any) {
         res.status(500).json({ message: `Error retrieving lease payments: ${error.message}` });
+    }
+};
+
+// ─── LEASE TERMINATION ──────────────────────────────────────
+const TERMINABLE_STATUSES = ["Active", "Signed", "TenantSigned"];
+const CLAIM_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+// POST /leases/:id/terminate-request — tenant asks to end their lease early.
+// Owner/ops then approves (full termination) or rejects.
+export const requestLeaseTermination = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const leaseId = Number(req.params.id);
+        const tenantId = req.user?.id;
+        const { reason, effectiveDate } = req.body as { reason?: string; effectiveDate?: string };
+
+        const lease = await prisma.lease.findUnique({
+            where: { id: leaseId },
+            include: {
+                property: { select: { name: true, managerCognitoId: true, landlordCognitoId: true, manager: { select: { email: true, name: true } } } },
+                tenant: { select: { name: true } },
+            },
+        });
+        if (!lease) { res.status(404).json({ message: "Lease not found" }); return; }
+        if (lease.tenantCognitoId !== tenantId) { res.status(403).json({ message: "Access Denied" }); return; }
+        if (!TERMINABLE_STATUSES.includes(lease.leaseStatus)) {
+            res.status(400).json({ message: "Only an active lease can be terminated" }); return;
+        }
+        if (lease.terminationStatus === "Requested") {
+            res.status(400).json({ message: "A termination request is already pending" }); return;
+        }
+
+        await prisma.lease.update({
+            where: { id: leaseId },
+            data: {
+                terminationStatus: "Requested",
+                terminationReason: reason || null,
+                terminationRequestedAt: new Date(),
+                terminationEffectiveDate: effectiveDate ? new Date(effectiveDate) : null,
+                terminationNote: null,
+            },
+        });
+
+        // Notify the property owner (manager / self-managing landlord), and the
+        // ops console for Havyn-managed properties.
+        const ownerCognitoId = lease.property.managerCognitoId;
+        await tripleNotify({
+            userCognitoId: ownerCognitoId,
+            userType: "manager",
+            type: "SystemAlert",
+            title: "Lease termination requested",
+            message: `${lease.tenant?.name || "A tenant"} requested to end their lease for "${lease.property.name}".`,
+            metadata: { leaseId, propertyName: lease.property.name },
+            socketEvent: "lease_termination_requested",
+            socketData: { leaseId, propertyName: lease.property.name },
+        });
+        if (isHavynAgent(lease.property.managerCognitoId)) {
+            emitToOps("lease_termination_requested", { leaseId, propertyName: lease.property.name });
+        }
+
+        res.json({ message: "Termination requested" });
+    } catch (error: any) {
+        res.status(500).json({ message: `Error requesting termination: ${error.message}` });
+    }
+};
+
+// PUT /leases/:id/terminate-review — owner/ops approves or rejects a request.
+// Approve = full termination: lease Terminated, all occupied units freed, and
+// any held deposit moved into the 7-day claim window (existing escrow flow).
+export const reviewLeaseTermination = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const leaseId = Number(req.params.id);
+        const callerId = req.user?.id;
+        const callerRole = req.user?.role;
+        const { action, note } = req.body as { action: "approve" | "reject"; note?: string };
+
+        const lease = await prisma.lease.findUnique({
+            where: { id: leaseId },
+            include: { property: { select: { name: true, managerCognitoId: true, landlordCognitoId: true } } },
+        });
+        if (!lease) { res.status(404).json({ message: "Lease not found" }); return; }
+
+        const isMgr = lease.property.managerCognitoId === callerId;
+        const isOwner = lease.property.landlordCognitoId === callerId;
+        if (callerRole !== "admin" && !isMgr && !isOwner) {
+            res.status(403).json({ message: "Access Denied" }); return;
+        }
+        // Admin (Havyn ops) acts as the managing agent — only on Havyn-managed
+        // leases, never on independent managers'/landlords' leases.
+        if (callerRole === "admin" && !isHavynAgent(lease.property.managerCognitoId)) {
+            res.status(403).json({ message: "This lease is not managed by Havyn" }); return;
+        }
+        if (lease.terminationStatus !== "Requested") {
+            res.status(400).json({ message: "No pending termination request for this lease" }); return;
+        }
+
+        if (action === "reject") {
+            await prisma.lease.update({
+                where: { id: leaseId },
+                data: { terminationStatus: "Rejected", terminationNote: note || null },
+            });
+            await tripleNotify({
+                userCognitoId: lease.tenantCognitoId,
+                userType: "tenant",
+                type: "SystemAlert",
+                title: "Termination request declined",
+                message: `Your request to end the lease for "${lease.property.name}" was declined.${note ? ` Note: ${note}` : ""}`,
+                metadata: { leaseId, propertyName: lease.property.name },
+                socketEvent: "lease_termination_reviewed",
+                socketData: { leaseId, status: "Rejected" },
+            });
+            await safeRecordAudit({
+                action: "lease.termination_rejected",
+                entityType: "Lease",
+                entityId: leaseId,
+                after: { terminationStatus: "Rejected", note: note || null },
+                metadata: { propertyId: lease.propertyId, tenantCognitoId: lease.tenantCognitoId },
+            });
+            res.json({ message: "Termination rejected" });
+            return;
+        }
+
+        // Approve = full termination.
+        await prisma.$transaction(async (tx) => {
+            await tx.lease.update({
+                where: { id: leaseId },
+                data: {
+                    leaseStatus: "Terminated",
+                    terminationStatus: "Approved",
+                    terminatedAt: new Date(),
+                    terminationEffectiveDate: lease.terminationEffectiveDate ?? new Date(),
+                    terminationNote: note || null,
+                },
+            });
+            // Free every unit this lease occupied.
+            await tx.unit.updateMany({
+                where: { currentLeaseId: leaseId },
+                data: { status: "Available", currentLeaseId: null },
+            });
+            // Move any still-held deposit into the 7-day claim window so the
+            // existing escrow lifecycle (claim / release) takes over.
+            await tx.escrowHold.updateMany({
+                where: { leaseId, status: "Held" },
+                data: { status: "PendingRelease", claimWindowEndsAt: new Date(Date.now() + CLAIM_WINDOW_MS) },
+            });
+        });
+
+        await tripleNotify({
+            userCognitoId: lease.tenantCognitoId,
+            userType: "tenant",
+            type: "SystemAlert",
+            title: "Lease terminated",
+            message: `Your lease for "${lease.property.name}" has been terminated. Any held deposit enters the standard release window.`,
+            metadata: { leaseId, propertyName: lease.property.name },
+            socketEvent: "lease_termination_reviewed",
+            socketData: { leaseId, status: "Approved" },
+        });
+        if (isHavynAgent(lease.property.managerCognitoId)) {
+            emitToOps("lease_termination_reviewed", { leaseId, status: "Approved" });
+        }
+
+        await safeRecordAudit({
+            action: "lease.terminated",
+            entityType: "Lease",
+            entityId: leaseId,
+            before: { leaseStatus: lease.leaseStatus, terminationStatus: "Requested" },
+            after: { leaseStatus: "Terminated", terminationStatus: "Approved", note: note || null },
+            metadata: { propertyId: lease.propertyId, tenantCognitoId: lease.tenantCognitoId },
+        });
+
+        res.json({ message: "Lease terminated" });
+    } catch (error: any) {
+        res.status(500).json({ message: `Error reviewing termination: ${error.message}` });
+    }
+};
+
+// POST /leases/:id/release-unit — owner/ops releases ONE unit of a multi-unit
+// lease (partial cancellation amendment): frees the unit, decrements the unit
+// count, recomputes go-forward rent, and scales unpaid scheduled payments. The
+// lease continues for the remaining units. Use full termination for the last unit.
+export const releaseLeaseUnit = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const leaseId = Number(req.params.id);
+        const callerId = req.user?.id;
+        const callerRole = req.user?.role;
+        const { unitId } = req.body as { unitId: number };
+
+        const lease = await prisma.lease.findUnique({
+            where: { id: leaseId },
+            include: { property: true },
+        });
+        if (!lease) { res.status(404).json({ message: "Lease not found" }); return; }
+
+        const isMgr = lease.property.managerCognitoId === callerId;
+        const isOwner = lease.property.landlordCognitoId === callerId;
+        if (callerRole !== "admin" && !isMgr && !isOwner) {
+            res.status(403).json({ message: "Access Denied" }); return;
+        }
+        // Admin (Havyn ops) acts as the managing agent — only on Havyn-managed leases.
+        if (callerRole === "admin" && !isHavynAgent(lease.property.managerCognitoId)) {
+            res.status(403).json({ message: "This lease is not managed by Havyn" }); return;
+        }
+        if (lease.unitsLeased <= 1) {
+            res.status(400).json({ message: "Use full termination for a single-unit lease" }); return;
+        }
+
+        const unit = await prisma.unit.findUnique({ where: { id: Number(unitId) } });
+        if (!unit || unit.currentLeaseId !== leaseId) {
+            res.status(400).json({ message: "That unit is not occupied by this lease" }); return;
+        }
+
+        const oldUnits = lease.unitsLeased;
+        const newUnits = oldUnits - 1;
+        const newRent = monthlyRentForProperty(lease.property, newUnits);
+
+        let releasedDeposit = 0;
+        await prisma.$transaction(async (tx) => {
+            await tx.unit.update({
+                where: { id: unit.id },
+                data: { status: "Available", currentLeaseId: null },
+            });
+
+            // Prorate the security deposit. One unit's share is split off into a
+            // PendingRelease hold so the standard 7-day claim/release window (and
+            // any landlord deposit claim) governs the refund; the remainder stays
+            // held for the units the tenant keeps.
+            const heldDeposit = await tx.escrowHold.findFirst({
+                where: { leaseId, type: "SecurityDeposit", status: "Held" },
+            });
+            let newDeposit: number;
+            if (heldDeposit && heldDeposit.amount > 0) {
+                releasedDeposit = Math.round(heldDeposit.amount / oldUnits);
+                await tx.escrowHold.update({
+                    where: { id: heldDeposit.id },
+                    data: { amount: heldDeposit.amount - releasedDeposit },
+                });
+                await tx.escrowHold.create({
+                    data: {
+                        leaseId,
+                        tenantCognitoId: lease.tenantCognitoId,
+                        amount: releasedDeposit,
+                        type: "SecurityDeposit",
+                        status: "PendingRelease",
+                        claimWindowEndsAt: new Date(Date.now() + CLAIM_WINDOW_MS),
+                    },
+                });
+                newDeposit = Math.max(0, lease.deposit - releasedDeposit);
+            } else {
+                // No escrow on file — keep the lease's recorded deposit proportional.
+                newDeposit = Math.round((lease.deposit * newUnits) / oldUnits);
+            }
+
+            await tx.lease.update({
+                where: { id: leaseId },
+                data: { unitsLeased: newUnits, rent: newRent, deposit: newDeposit },
+            });
+            // Scale unpaid scheduled payments to the reduced unit count.
+            const pending = await tx.payment.findMany({
+                where: { leaseId, paymentStatus: { in: ["Pending", "Overdue"] } },
+                select: { id: true, amountDue: true },
+            });
+            for (const p of pending) {
+                await tx.payment.update({
+                    where: { id: p.id },
+                    data: { amountDue: Math.round((p.amountDue * newUnits) / oldUnits) },
+                });
+            }
+        });
+
+        const depositNote =
+            releasedDeposit > 0
+                ? ` ₦${releasedDeposit.toLocaleString()} of your deposit enters the release window.`
+                : "";
+        await tripleNotify({
+            userCognitoId: lease.tenantCognitoId,
+            userType: "tenant",
+            type: "SystemAlert",
+            title: "Unit released",
+            message: `One unit of your lease for "${lease.property.name}" was released. Your lease now covers ${newUnits} unit(s) at ₦${newRent.toLocaleString()}/mo.${depositNote}`,
+            metadata: { leaseId, unitId: unit.id, unitsLeased: newUnits, releasedDeposit },
+            socketEvent: "lease_unit_released",
+            socketData: { leaseId, unitsLeased: newUnits },
+        });
+
+        await safeRecordAudit({
+            action: "lease.unit_released",
+            entityType: "Lease",
+            entityId: leaseId,
+            before: { unitsLeased: oldUnits, rent: lease.rent, deposit: lease.deposit },
+            after: { unitsLeased: newUnits, rent: newRent, releasedUnitId: unit.id, releasedDeposit },
+            metadata: { propertyId: lease.propertyId, tenantCognitoId: lease.tenantCognitoId },
+        });
+
+        res.json({ message: "Unit released", unitsLeased: newUnits, rent: newRent, releasedDeposit });
+    } catch (error: any) {
+        res.status(500).json({ message: `Error releasing unit: ${error.message}` });
     }
 };

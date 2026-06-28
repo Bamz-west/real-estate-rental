@@ -6,6 +6,7 @@ import { isTenantProfileComplete, isManagerProfileComplete } from "../lib/profil
 import { emitToUser } from "../lib/socket";
 import { sendVerificationApproved, sendVerificationRejected } from "../lib/email";
 import { recordAudit } from "../lib/audit";
+import { koboToNaira } from "../lib/revenueLedger";
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
@@ -857,7 +858,7 @@ export const getAnalyticsOverview = async (req: Request, res: Response): Promise
       totalApplications,
       approvedApplications,
       activeLeases,
-      totalRevenue,
+      netRevenueAgg,
       pendingPayments,
       maintenanceOpen,
     ] = await Promise.all([
@@ -871,7 +872,10 @@ export const getAnalyticsOverview = async (req: Request, res: Response): Promise
       prisma.application.count(),
       prisma.application.count({ where: { status: "Approved" } }),
       prisma.lease.count({ where: { endDate: { gte: new Date() } } }),
-      prisma.payment.aggregate({ where: { paymentStatus: "Paid" }, _sum: { amountPaid: true } }),
+      // Net Havyn revenue from the authoritative ledger (revenue − costs ±
+      // adjustments), not gross rent. Keeps this KPI consistent with the
+      // finance dashboard so the two pages can't disagree.
+      prisma.revenueLedger.aggregate({ _sum: { amountKobo: true } }),
       prisma.payment.aggregate({ where: { paymentStatus: { in: ["Pending", "Overdue"] } }, _sum: { amountDue: true } }),
       prisma.maintenanceRequest.count({ where: { status: { in: ["Submitted", "Acknowledged", "InProgress"] } } }),
     ]);
@@ -883,9 +887,9 @@ export const getAnalyticsOverview = async (req: Request, res: Response): Promise
     windowStart.setHours(0, 0, 0, 0);
 
     const trendRows = await prisma.$queryRaw<{ month: Date; revenue: number }[]>`
-      SELECT date_trunc('month', "paymentDate") AS month, COALESCE(SUM("amountPaid"), 0)::float AS revenue
-      FROM "Payment"
-      WHERE "paymentStatus" = 'Paid' AND "paymentDate" >= ${windowStart}
+      SELECT date_trunc('month', "eventTime") AS month, COALESCE(SUM("amountKobo"), 0)::float / 100 AS revenue
+      FROM "RevenueLedger"
+      WHERE "type"::text LIKE 'Revenue%' AND "eventTime" >= ${windowStart}
       GROUP BY 1
       ORDER BY 1
     `;
@@ -922,7 +926,7 @@ export const getAnalyticsOverview = async (req: Request, res: Response): Promise
       },
       financial: {
         activeLeases,
-        totalRevenue: totalRevenue._sum.amountPaid || 0,
+        totalRevenue: koboToNaira(netRevenueAgg._sum.amountKobo ?? 0n),
         pendingPayments: pendingPayments._sum.amountDue || 0,
       },
       maintenance: {

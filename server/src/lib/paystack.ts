@@ -4,6 +4,21 @@ import crypto from "crypto";
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY!;
 const PAYSTACK_BASE_URL = "https://api.paystack.co";
 
+/**
+ * Whether outbound transfers (payouts) should be simulated instead of hitting
+ * Paystack. Test secret keys cannot perform third-party transfers, so a real
+ * call just 400s — which is what broke manual payouts in dev. Rules:
+ *   - SIMULATE_PAYSTACK_TRANSFERS=true|false  → explicit override, always wins
+ *   - otherwise simulate whenever we're NOT on a live (sk_live_) secret key
+ * Live keys never simulate, so production behaviour is unchanged.
+ */
+export function isPaystackSimulated(): boolean {
+  const flag = process.env.SIMULATE_PAYSTACK_TRANSFERS;
+  if (flag === "true") return true;
+  if (flag === "false") return false;
+  return !(PAYSTACK_SECRET_KEY || "").startsWith("sk_live_");
+}
+
 const paystackApi = axios.create({
   baseURL: PAYSTACK_BASE_URL,
   headers: {
@@ -177,6 +192,27 @@ export async function initiateTransfer(params: {
   reason?: string;
   reference?: string;
 }): Promise<any> {
+  // Dev/test: short-circuit the real transfer (test keys 400 on /transfer).
+  // Mirrors Paystack's success envelope so callers mark the payout "Sent" just
+  // like production; the final Sent→Completed flip happens via the transfer
+  // webhook, which doesn't fire in dev.
+  if (isPaystackSimulated()) {
+    console.warn(
+      `[PAYSTACK][SIM] Simulated transfer of ${params.amount} kobo to ${params.recipient} (ref ${params.reference})`
+    );
+    return {
+      status: true,
+      message: "Transfer queued (simulated)",
+      data: {
+        reference: params.reference,
+        transfer_code: `TRF_sim_${crypto.randomBytes(6).toString("hex")}`,
+        status: "success",
+        amount: params.amount,
+        recipient: params.recipient,
+      },
+    };
+  }
+
   const { data } = await paystackApi.post("/transfer", {
     source: "balance",
     ...params,
@@ -232,4 +268,25 @@ export async function initiateRefund(params: {
 }): Promise<any> {
   const { data } = await paystackApi.post("/refund", params);
   return data;
+}
+
+/**
+ * Verify the current status of a transfer by its reference. Used to reconcile
+ * payouts stuck in "Sent" when the transfer webhook was missed/never delivered.
+ * Paystack returns data.status ∈ success | failed | reversed | pending | otp |
+ * abandoned. In simulated mode (test keys), mirror initiateTransfer and report
+ * success so dev payouts can still settle without a webhook.
+ */
+export async function verifyTransfer(reference: string): Promise<{
+  status: "success" | "failed" | "reversed" | "pending" | "otp" | "abandoned" | "unknown";
+  raw?: any;
+}> {
+  if (isPaystackSimulated()) {
+    return { status: "success" };
+  }
+  const { data } = await paystackApi.get(
+    `/transfer/verify/${encodeURIComponent(reference)}`
+  );
+  const status = (data?.data?.status as string) || "unknown";
+  return { status: status as any, raw: data };
 }
