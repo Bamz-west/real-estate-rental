@@ -3,7 +3,15 @@
 import Card from "@/components/Card";
 import Header from "@/components/Header";
 import Loading from "@/components/Loading";
-import { useGetAuthUserQuery, useGetPropertiesQuery, useGetTenantQuery } from "@/state/api";
+import {
+  useAddFavoritePropertyMutation,
+  useGetAuthUserQuery,
+  useGetPropertiesQuery,
+  useGetTenantQuery,
+  useRemoveFavoritePropertyMutation,
+} from "@/state/api";
+import VerificationPrompt from "@/components/VerificationPrompt";
+import { Property } from "@/types/prismaTypes";
 import { Heart } from "lucide-react";
 
 const Favorites = () => {
@@ -24,6 +32,29 @@ const Favorites = () => {
   );
   const favoritedProperties = propertiesData?.properties;
 
+  const [addFavorite] = useAddFavoritePropertyMutation();
+  const [removeFavorite] = useRemoveFavoritePropertyMutation();
+
+  const handleFavoriteToggle = async (propertyId: number) => {
+    if (!authUser) return;
+
+    const isFavorite = tenant?.favorites?.some(
+      (fav: Property) => fav.id === propertyId
+    );
+
+    if (isFavorite) {
+      await removeFavorite({
+        cognitoId: authUser.cognitoInfo.userId,
+        propertyId,
+      });
+    } else {
+      await addFavorite({
+        cognitoId: authUser.cognitoInfo.userId,
+        propertyId,
+      });
+    }
+  };
+
   if (isLoading) return <Loading />;
 
   if (error) return <div>Error Loading Favorites</div>
@@ -35,14 +66,18 @@ const Favorites = () => {
         subTitle="Browse and manage your saved property listings"
       />
 
+      <div className="mb-6">
+        <VerificationPrompt settingsHref="/tenants/settings" />
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {favoritedProperties?.map((property) => (
           <Card
             key={property.id}
             property={property}
             isFavorite={true}
-            onFavoriteToggle={() => {}}
-            showFavoriteButton={false}
+            onFavoriteToggle={() => handleFavoriteToggle(property.id)}
+            showFavoriteButton={true}
             propertyLink={`/search/${property.id}`}
           />
         ))}

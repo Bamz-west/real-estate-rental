@@ -1,10 +1,16 @@
 "use client";
 
-import { useGetMyRefundsQuery } from "@/state/api";
+import {
+  useGetMyRefundsQuery,
+  useRequestRefundMutation,
+  useGetTenantLeasesQuery,
+  useGetMyBookingsQuery,
+} from "@/state/api";
 import Header from "@/components/Header";
+import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
-import { RotateCcw, Clock, CheckCircle, XCircle, Loader2, Home } from "lucide-react";
-import { useState } from "react";
+import { RotateCcw, Clock, CheckCircle, XCircle, Loader2, Home, Plus, X } from "lucide-react";
+import { useMemo, useState } from "react";
 
 const statusConfig: Record<string, { bg: string; text: string; icon: any }> = {
   Pending: { bg: "bg-amber-50 dark:bg-amber-950/30", text: "text-amber-700 dark:text-amber-400", icon: Clock },
@@ -24,6 +30,7 @@ const reasonLabels: Record<string, string> = {
 const TenantRefundsPage = () => {
   const { data: refunds = [], isLoading } = useGetMyRefundsQuery();
   const [filter, setFilter] = useState("all");
+  const [showRequest, setShowRequest] = useState(false);
 
   const filtered = filter === "all" ? refunds : refunds.filter((r: any) => r.status === filter);
 
@@ -37,7 +44,17 @@ const TenantRefundsPage = () => {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
-      <Header title="Refunds" subTitle="Track your refund requests and history" />
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <Header title="Refunds" subTitle="Track your refund requests and history" />
+        <Button
+          onClick={() => setShowRequest(true)}
+          className="bg-primary-700 text-white rounded-xl hover:bg-primary-800 self-start sm:self-auto"
+          size="sm"
+        >
+          <Plus className="w-4 h-4 mr-1.5" />
+          Request a refund
+        </Button>
+      </div>
 
       {/* Filter Tabs */}
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -68,6 +85,14 @@ const TenantRefundsPage = () => {
           <p className="text-muted-foreground text-sm">
             {filter === "all" ? "No refund requests yet" : `No ${filter.toLowerCase()} refunds`}
           </p>
+          {filter === "all" && (
+            <button
+              onClick={() => setShowRequest(true)}
+              className="text-primary-700 text-sm font-medium mt-2 hover:underline"
+            >
+              Request a refund
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-3">
@@ -118,7 +143,7 @@ const TenantRefundsPage = () => {
 
                   <div className="flex flex-col items-end gap-2">
                     <span className="text-lg font-bold text-foreground">
-                      {"\u20A6"}{refund.amount?.toLocaleString()}
+                      {"₦"}{refund.amount?.toLocaleString()}
                     </span>
                     <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${config.bg} ${config.text}`}>
                       <StatusIcon className={`w-3 h-3 ${refund.status === "Processing" ? "animate-spin" : ""}`} />
@@ -131,6 +156,177 @@ const TenantRefundsPage = () => {
           })}
         </div>
       )}
+
+      {showRequest && <RequestRefundModal onClose={() => setShowRequest(false)} />}
+    </div>
+  );
+};
+
+// ─── Request Refund Modal ───────────────────────────────────
+type RefundKind = "booking" | "lease";
+
+const RequestRefundModal = ({ onClose }: { onClose: () => void }) => {
+  const [requestRefund, { isLoading: submitting }] = useRequestRefundMutation();
+  const { data: leases = [], isLoading: leasesLoading } = useGetTenantLeasesQuery();
+  const { data: bookings = [], isLoading: bookingsLoading } = useGetMyBookingsQuery({});
+
+  const [kind, setKind] = useState<RefundKind>("booking");
+  const [selectedId, setSelectedId] = useState<string>("");
+  const [notes, setNotes] = useState("");
+
+  // Bookings still upcoming and not already cancelled — eligible to cancel.
+  const eligibleBookings = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return (bookings || []).filter((b: any) => {
+      const status = (b.status || "").toLowerCase();
+      const checkIn = b.checkIn ? new Date(b.checkIn) : null;
+      return status !== "cancelled" && status !== "refunded" && (!checkIn || checkIn >= today);
+    });
+  }, [bookings]);
+
+  // Leases carrying a deposit — eligible for a deposit-return request.
+  const eligibleLeases = useMemo(
+    () => (leases || []).filter((l: any) => (l.deposit ?? 0) > 0),
+    [leases]
+  );
+
+  const options = kind === "booking" ? eligibleBookings : eligibleLeases;
+  const loadingOptions = kind === "booking" ? bookingsLoading : leasesLoading;
+
+  const switchKind = (k: RefundKind) => {
+    setKind(k);
+    setSelectedId("");
+  };
+
+  const handleSubmit = async () => {
+    if (!selectedId) return;
+    const body: any = { notes: notes.trim() || undefined };
+    if (kind === "booking") {
+      body.bookingId = Number(selectedId);
+      body.reason = "Cancellation";
+    } else {
+      body.leaseId = Number(selectedId);
+      body.reason = "DepositReturn";
+    }
+    try {
+      await requestRefund(body).unwrap();
+      onClose();
+    } catch {
+      // withToast on the mutation surfaces the error (e.g. duplicate request).
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={onClose}>
+      <div
+        className="bg-card rounded-2xl border border-border/50 shadow-xl w-full max-w-md p-6 space-y-5"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">Request a refund</h2>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              We&apos;ll review your request and process eligible refunds to your payment method.
+            </p>
+          </div>
+          <button onClick={onClose} className="p-1 hover:bg-muted rounded-lg transition-colors">
+            <X className="w-5 h-5 text-muted-foreground" />
+          </button>
+        </div>
+
+        {/* Refund type */}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            onClick={() => switchKind("booking")}
+            className={`px-3 py-2 rounded-xl border text-sm font-medium transition-colors ${
+              kind === "booking"
+                ? "border-primary-500 bg-primary-50 dark:bg-primary-950/20 text-primary-700 dark:text-primary-300"
+                : "border-border bg-card text-muted-foreground hover:border-border"
+            }`}
+          >
+            Booking cancellation
+          </button>
+          <button
+            onClick={() => switchKind("lease")}
+            className={`px-3 py-2 rounded-xl border text-sm font-medium transition-colors ${
+              kind === "lease"
+                ? "border-primary-500 bg-primary-50 dark:bg-primary-950/20 text-primary-700 dark:text-primary-300"
+                : "border-border bg-card text-muted-foreground hover:border-border"
+            }`}
+          >
+            Deposit return
+          </button>
+        </div>
+
+        {/* Entity picker */}
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-foreground">
+            {kind === "booking" ? "Select a booking" : "Select a lease"}
+          </label>
+          {loadingOptions ? (
+            <div className="text-sm text-muted-foreground py-2">Loading…</div>
+          ) : options.length === 0 ? (
+            <div className="text-sm text-muted-foreground rounded-lg border border-border/50 bg-muted/30 px-3 py-3">
+              {kind === "booking"
+                ? "You have no upcoming bookings eligible for cancellation."
+                : "You have no leases with a refundable deposit."}
+            </div>
+          ) : (
+            <select
+              value={selectedId}
+              onChange={(e) => setSelectedId(e.target.value)}
+              className="w-full h-11 px-3 rounded-lg border border-input bg-background text-sm text-foreground focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+            >
+              <option value="">Choose…</option>
+              {kind === "booking"
+                ? options.map((b: any) => (
+                    <option key={b.id} value={b.id}>
+                      {b.property?.name || `Booking #${b.id}`}
+                      {b.checkIn ? ` — ${new Date(b.checkIn).toLocaleDateString("en-NG", { month: "short", day: "numeric", year: "numeric" })}` : ""}
+                    </option>
+                  ))
+                : options.map((l: any) => (
+                    <option key={l.id} value={l.id}>
+                      {l.property?.name || `Lease #${l.id}`}
+                      {l.deposit ? ` — deposit ₦${l.deposit.toLocaleString()}` : ""}
+                    </option>
+                  ))}
+            </select>
+          )}
+          {kind === "booking" && (
+            <p className="text-xs text-muted-foreground">
+              The refundable amount is determined by the property&apos;s cancellation policy.
+            </p>
+          )}
+        </div>
+
+        {/* Notes */}
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-foreground">Notes (optional)</label>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={3}
+            placeholder="Add any context for the reviewer…"
+            className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/20 resize-none"
+          />
+        </div>
+
+        <div className="flex gap-2 justify-end pt-1">
+          <Button variant="outline" onClick={onClose} className="rounded-xl" size="sm">
+            Cancel
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            disabled={submitting || !selectedId}
+            className="bg-primary-700 text-white rounded-xl hover:bg-primary-800 disabled:opacity-50"
+            size="sm"
+          >
+            {submitting ? "Submitting…" : "Submit request"}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -74,6 +74,19 @@ export default function SignUpPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  // Our Cognito pool is configured with email as an *alias*, not as the
+  // username itself. That means the username cannot be an email-format string
+  // ("Username cannot be of email format, since user pool is configured for
+  // email alias"). We generate an opaque username instead and set the email as
+  // an attribute — the email alias still lets the user sign in by email later.
+  // Keep it stable across the confirm/resend steps (those address the user by
+  // the actual username, since the email alias isn't active until verified).
+  const usernameRef = useRef<string>(
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `u-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
+
   const [code, setCode] = useState("");
   const [deliveryHint, setDeliveryHint] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
@@ -120,7 +133,7 @@ export default function SignUpPage() {
       const normalizedEmail = email.trim().toLowerCase();
       const e164Phone = toE164Nigeria(cleanedPhone);
       const result = await signUp({
-        username: normalizedEmail,
+        username: usernameRef.current,
         password,
         options: {
           userAttributes: {
@@ -135,7 +148,7 @@ export default function SignUpPage() {
       if (result.isSignUpComplete) {
         // No verification step required — sign in directly.
         await safeSignOut();
-        await signIn({ username: normalizedEmail, password });
+        await signIn({ username: usernameRef.current, password });
         router.replace("/");
         return;
       }
@@ -161,14 +174,13 @@ export default function SignUpPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const normalizedEmail = email.trim().toLowerCase();
       await confirmSignUp({
-        username: normalizedEmail,
+        username: usernameRef.current,
         confirmationCode: code.trim(),
       });
       // Auto sign-in so the user doesn't have to re-enter credentials.
       await safeSignOut();
-      await signIn({ username: normalizedEmail, password });
+      await signIn({ username: usernameRef.current, password });
       router.replace("/");
     } catch (err) {
       const message =
@@ -187,7 +199,7 @@ export default function SignUpPage() {
     setResending(true);
     try {
       const out = await resendSignUpCode({
-        username: email.trim().toLowerCase(),
+        username: usernameRef.current,
       });
       const dest = out.destination;
       setResentNotice(
