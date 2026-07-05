@@ -59,6 +59,13 @@ export const requestRefund = async (
         return;
       }
 
+      // Only a paid booking can be refunded — otherwise there's no money to
+      // return and the computed amount would be fabricated.
+      if (!booking.paidAt) {
+        res.status(400).json({ message: "This booking has not been paid, so there is nothing to refund." });
+        return;
+      }
+
       refundReason = "Cancellation";
       const policy = booking.property.cancellationPolicy || "NonRefundable";
       const daysUntil = Math.ceil(
@@ -69,7 +76,10 @@ export const requestRefund = async (
         booking.nightlyRate * booking.nights * booking.unitsBooked;
       amount = (accommodationCost * pct) / 100 + booking.cautionDeposit;
     } else if (leaseId) {
-      // Deposit return refund
+      // Deposit return refund — must be backed by an actual escrow hold that
+      // hasn't already been released. Previously this refunded lease.deposit
+      // unconditionally, which allowed a refund to be requested before the
+      // deposit was ever held, or a second time after it was already returned.
       const lease = await prisma.lease.findUnique({
         where: { id: Number(leaseId) },
       });
@@ -79,8 +89,44 @@ export const requestRefund = async (
         return;
       }
 
+      const hold = await prisma.escrowHold.findFirst({
+        where: { leaseId: Number(leaseId), type: "SecurityDeposit" },
+        orderBy: { id: "desc" },
+      });
+
+      if (!hold) {
+        res.status(400).json({ message: "No security deposit is held in escrow for this lease." });
+        return;
+      }
+      // Already fully settled — nothing left to return to the tenant.
+      if (["Released", "PartialRelease"].includes(hold.status)) {
+        res.status(400).json({ message: "This security deposit has already been released." });
+        return;
+      }
+
+      // A completed deposit return for this lease means it's already been paid
+      // back — block a duplicate (processRefund doesn't flip escrow status, so
+      // the hold check above wouldn't catch this case on its own).
+      const alreadyReturned = await prisma.refund.findFirst({
+        where: {
+          leaseId: Number(leaseId),
+          reason: "DepositReturn",
+          status: { in: ["Completed", "Processing"] },
+        },
+      });
+      if (alreadyReturned) {
+        res.status(409).json({ message: "This deposit has already been returned." });
+        return;
+      }
+
       refundReason = "DepositReturn";
-      amount = lease.deposit;
+      // Refund the un-released portion of the held deposit (guards against a
+      // partial prior release).
+      amount = hold.amount - (hold.releasedAmount ?? 0);
+      if (amount <= 0) {
+        res.status(400).json({ message: "No deposit balance remains to refund." });
+        return;
+      }
     } else if (paymentId) {
       // Overpayment refund
       const payment = await prisma.payment.findUnique({
@@ -214,13 +260,34 @@ export const reviewRefund = async (
     }
 
     if (action === "approve") {
+      // An admin may only REDUCE the refund (e.g. deduct for damages), never
+      // inflate it above the originally-requested amount. Without this clamp a
+      // single admin could approve an arbitrarily large payout — and because the
+      // ≥₦1M four-eyes gate keys off this stored amount, inflation here would
+      // also let them stay under the second-approver threshold.
+      let finalAmount = refund.amount;
+      if (adjustedAmount !== undefined && adjustedAmount !== null) {
+        const adj = Number(adjustedAmount);
+        if (!Number.isFinite(adj) || adj < 0) {
+          res.status(400).json({ message: "adjustedAmount must be a non-negative number" });
+          return;
+        }
+        if (adj > refund.amount) {
+          res.status(400).json({
+            message: `Adjusted amount (₦${adj.toLocaleString()}) cannot exceed the requested refund (₦${refund.amount.toLocaleString()}).`,
+          });
+          return;
+        }
+        finalAmount = adj;
+      }
+
       await prisma.refund.update({
         where: { id: Number(id) },
         data: {
           status: "Approved",
           approvedBy: adminCognitoId,
           notes: notes || null,
-          amount: adjustedAmount ? Number(adjustedAmount) : refund.amount,
+          amount: finalAmount,
         },
       });
     } else if (action === "reject") {

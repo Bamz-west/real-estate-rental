@@ -1,6 +1,7 @@
 "use client";
 
 import RequireAdminTier from "@/components/RequireAdminTier";
+import AdminExportButton from "@/components/AdminExportButton";
 import {
   useGetAdminEscrowHoldsQuery,
   useReleaseDepositMutation,
@@ -69,7 +70,24 @@ const AdminEscrowPage = () => {
         <Link href="/admin/finance" className="p-1.5 hover:bg-muted rounded-lg transition-colors">
           <ArrowLeft className="w-5 h-5 text-muted-foreground" />
         </Link>
-        <Header title="Escrow Management" subTitle={`${pagination.total} escrow holds`} />
+        <Header
+          title="Escrow Management"
+          subTitle={`${pagination.total} escrow holds`}
+          action={
+            <div className="flex flex-wrap gap-2">
+              <AdminExportButton
+                endpoint="admin/financial/escrow/export"
+                filename="havyn-escrow.csv"
+                label="Export escrow"
+              />
+              <AdminExportButton
+                endpoint="admin/financial/deposit-claims/export"
+                filename="havyn-deposit-claims.csv"
+                label="Export claims"
+              />
+            </div>
+          }
+        />
       </div>
 
       {/* Filter Tabs */}

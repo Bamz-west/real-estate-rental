@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useGetOpsMaintenanceQuery, useOpsUpdateMaintenanceMutation } from "@/state/api";
 import { Wrench } from "lucide-react";
-import { OpsToolbar, OpsPagination, OpsLoading, OpsEmpty, Badge, statusTone } from "@/components/ops/primitives";
+import { OpsToolbar, OpsPagination, OpsLoading, OpsEmpty, Badge, statusTone, AgingBadge } from "@/components/ops/primitives";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -44,6 +44,9 @@ export default function OpsMaintenancePage() {
                 <div className="flex items-center gap-2">
                   <p className="font-medium text-foreground truncate">{m.title}</p>
                   {m.priority && <Badge tone={m.priority === "High" || m.priority === "Urgent" ? "rose" : "muted"}>{m.priority}</Badge>}
+                  {(m.status === "Submitted" || m.status === "Acknowledged") && (
+                    <AgingBadge since={m.createdAt} warnH={24} breachH={72} />
+                  )}
                 </div>
                 <p className="text-xs text-muted-foreground truncate">{m.property?.name} · {m.tenant?.name}</p>
                 {m.photoUrls?.length > 0 && (

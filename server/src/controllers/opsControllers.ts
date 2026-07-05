@@ -9,6 +9,7 @@ import {
   getLeasePayments,
 } from "./leaseControllers";
 import { downloadLeasePdf } from "./leasePdfControllers";
+import { processRenewal } from "./leaseRenewalControllers";
 
 // ─── HAVYN OPS CONSOLE ──────────────────────────────────────
 // Operational endpoints for Havyn staff (PropertyOps role) acting as the
@@ -863,5 +864,254 @@ export const assignOpsLandlord = async (req: Request, res: Response): Promise<vo
     res.json(updated);
   } catch (error: any) {
     res.status(500).json({ message: `Error assigning landlord: ${error.message}` });
+  }
+};
+
+// ─── GLOBAL OPS SEARCH ──────────────────────────────────────
+/**
+ * GET /ops/search?q=
+ * Cross-entity jump search for the ops command bar. Returns a handful of top
+ * matches across landlords, properties, tenants and leases — all constrained to
+ * the requester's managed/assigned scope (same predicates as the list pages),
+ * so an agent can never surface a record outside their book. Each hit carries a
+ * `href` the command bar navigates to on select.
+ */
+export const getOpsSearch = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const q = search(req);
+    if (!q || q.length < 2) {
+      res.json({ landlords: [], properties: [], tenants: [], leases: [] });
+      return;
+    }
+    const like = { contains: q, mode: "insensitive" as const };
+    const PER = 6;
+
+    // Property + landlord scope for THIS requester (PropertyOps → own book).
+    const propScope = managedScope(req);
+    const llScope = landlordScope(req);
+
+    const [landlords, properties, leases] = await Promise.all([
+      prisma.landlord.findMany({
+        where: {
+          AND: [
+            { properties: { some: MANAGED } },
+            ...(Object.keys(llScope).length ? [llScope] : []),
+            { OR: [{ name: like }, { email: like }] },
+          ],
+        },
+        take: PER,
+        select: { cognitoId: true, name: true, email: true },
+      }),
+      prisma.property.findMany({
+        where: {
+          AND: [propScope, { OR: [{ name: like }, { location: { is: { city: like } } }] }],
+        },
+        take: PER,
+        select: { id: true, name: true, location: { select: { city: true } } },
+      }),
+      prisma.lease.findMany({
+        where: {
+          AND: [
+            { property: { is: propScope } },
+            {
+              OR: [
+                { tenant: { is: { name: like } } },
+                { tenant: { is: { email: like } } },
+                { property: { is: { name: like } } },
+              ],
+            },
+          ],
+        },
+        orderBy: { id: "desc" },
+        take: PER,
+        select: {
+          id: true,
+          leaseStatus: true,
+          property: { select: { id: true, name: true } },
+          tenant: { select: { name: true } },
+        },
+      }),
+    ]);
+
+    // Tenants are surfaced via their leases on managed properties (a tenant has
+    // no direct manager link), de-duplicated by cognitoId.
+    const tenantLeases = await prisma.lease.findMany({
+      where: {
+        AND: [
+          { property: { is: propScope } },
+          { tenant: { is: { OR: [{ name: like }, { email: like }] } } },
+        ],
+      },
+      orderBy: { id: "desc" },
+      take: PER * 3,
+      select: {
+        tenantCognitoId: true,
+        tenant: { select: { name: true, email: true } },
+      },
+    });
+    const seen = new Set<string>();
+    const tenants: { cognitoId: string; name: string; email: string }[] = [];
+    for (const l of tenantLeases) {
+      if (!l.tenant || seen.has(l.tenantCognitoId)) continue;
+      seen.add(l.tenantCognitoId);
+      tenants.push({ cognitoId: l.tenantCognitoId, name: l.tenant.name, email: l.tenant.email });
+      if (tenants.length >= PER) break;
+    }
+
+    res.json({
+      landlords: landlords.map((l) => ({
+        type: "landlord",
+        id: l.cognitoId,
+        title: l.name,
+        subtitle: l.email,
+        href: `/admin/ops/landlords/${l.cognitoId}`,
+      })),
+      properties: properties.map((p) => ({
+        type: "property",
+        id: p.id,
+        title: p.name,
+        subtitle: p.location?.city ?? "",
+        href: `/admin/ops/properties/${p.id}`,
+      })),
+      tenants: tenants.map((t) => ({
+        type: "tenant",
+        id: t.cognitoId,
+        title: t.name,
+        subtitle: t.email,
+        // Tenants have no standalone ops page — jump to a lease search for them.
+        href: `/admin/ops/leases?q=${encodeURIComponent(t.email)}`,
+      })),
+      leases: leases.map((l) => ({
+        type: "lease",
+        id: l.id,
+        title: `${l.tenant?.name ?? "Lease"} · ${l.property?.name ?? ""}`,
+        subtitle: l.leaseStatus,
+        href: `/admin/ops/leases?q=${encodeURIComponent(l.tenant?.name ?? "")}`,
+      })),
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error running ops search: ${error.message}` });
+  }
+};
+
+// ─── BULK ACTIONS ───────────────────────────────────────────
+/** Coerce a request body `ids` field into a clean number[] (deduped, finite). */
+function parseIds(body: unknown): number[] {
+  const raw = (body as { ids?: unknown })?.ids;
+  if (!Array.isArray(raw)) return [];
+  const out = new Set<number>();
+  for (const v of raw) {
+    const n = Number(v);
+    if (Number.isFinite(n)) out.add(n);
+  }
+  return [...out];
+}
+
+const MAX_BULK = 50;
+
+/**
+ * POST /ops/leases/bulk-countersign   body: { ids: number[] }
+ * Countersign many TenantSigned leases at once. Each id is independently
+ * scope-checked (an agent can only act within their book) and processed; the
+ * response reports per-id success/failure so a partial batch is transparent.
+ */
+export const opsBulkCountersignLeases = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const ids = parseIds(req.body).slice(0, MAX_BULK);
+    if (ids.length === 0) {
+      res.status(400).json({ message: "Provide a non-empty ids array." });
+      return;
+    }
+
+    const succeeded: number[] = [];
+    const failed: { id: number; reason: string }[] = [];
+
+    for (const id of ids) {
+      try {
+        if (!(await leaseInOpsScope(req, id))) {
+          failed.push({ id, reason: "Not in your portfolio" });
+          continue;
+        }
+        const acted = await autoCountersignHavynLease(id);
+        if (!acted) {
+          failed.push({ id, reason: "Not awaiting countersignature" });
+          continue;
+        }
+        await safeRecordAudit({
+          action: "ops.lease_countersigned",
+          entityType: "Lease",
+          entityId: id,
+          metadata: { by: requesterAdminId(req), bulk: true },
+        });
+        succeeded.push(id);
+      } catch (e: any) {
+        failed.push({ id, reason: e?.message ?? "error" });
+      }
+    }
+
+    res.json({ succeeded, failed, total: ids.length });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error bulk-countersigning: ${error.message}` });
+  }
+};
+
+/**
+ * POST /ops/renewals/bulk   body: { ids: number[], action: "approve" | "reject" }
+ * Approve or reject many pending renewal requests. Reuses the same
+ * processRenewal logic per id via a synthesized request, each scope-checked.
+ * Approvals use the tenant-requested renewalRent/term (no per-lease overrides in
+ * bulk — those stay on the single-item flow).
+ */
+export const opsBulkProcessRenewals = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const ids = parseIds(req.body).slice(0, MAX_BULK);
+    const action = (req.body as { action?: string })?.action;
+    if (ids.length === 0) {
+      res.status(400).json({ message: "Provide a non-empty ids array." });
+      return;
+    }
+    if (action !== "approve" && action !== "reject") {
+      res.status(400).json({ message: "action must be 'approve' or 'reject'." });
+      return;
+    }
+
+    const succeeded: number[] = [];
+    const failed: { id: number; reason: string }[] = [];
+
+    for (const id of ids) {
+      // Only act on a pending renewal that's inside the requester's scope.
+      const lease = await prisma.lease.findFirst({
+        where: { id, renewalStatus: "Requested", property: { is: managedScope(req) } },
+        select: { id: true },
+      });
+      if (!lease) {
+        failed.push({ id, reason: "Not a pending renewal in your portfolio" });
+        continue;
+      }
+      // Delegate to processRenewal with a minimal synthetic req/res so one
+      // failure can't abort the batch.
+      const subReq = {
+        ...req,
+        params: { id: String(id) },
+        body: { action },
+      } as unknown as Request;
+      let statusCode = 200;
+      const subRes = {
+        status(code: number) { statusCode = code; return this; },
+        json() { return this; },
+        send() { return this; },
+      } as unknown as Response;
+      try {
+        await processRenewal(subReq, subRes);
+        if (statusCode >= 200 && statusCode < 300) succeeded.push(id);
+        else failed.push({ id, reason: `Rejected (status ${statusCode})` });
+      } catch (e: any) {
+        failed.push({ id, reason: e?.message ?? "error" });
+      }
+    }
+
+    res.json({ succeeded, failed, total: ids.length });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error bulk-processing renewals: ${error.message}` });
   }
 };

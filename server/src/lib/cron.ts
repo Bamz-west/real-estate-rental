@@ -20,42 +20,56 @@ async function generateMonthlyPayments() {
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
   try {
-    // Find active leases (startDate <= now <= endDate)
+    // Only bill signed/active leases (a Pending lease is paid-but-unsigned and
+    // must not accrue monthly charges).
     const activeLeases = await prisma.lease.findMany({
       where: {
         startDate: { lte: now },
         endDate: { gte: now },
+        leaseStatus: { in: ["Active", "Signed"] },
       },
       include: { property: true, tenant: true },
     });
 
     let created = 0;
+    let skippedScheduled = 0;
 
     for (const lease of activeLeases) {
-      // Check if a payment already exists for this lease this month
-      const existingPayment = await prisma.payment.findFirst({
+      // Leases created through the move-in flow already carry a COMPLETE
+      // term-aware schedule (every installment for the whole term, at the right
+      // frequency — see buildRentSchedule). Generating an extra monthly bill on
+      // top of that double-bills any non-Monthly lease (e.g. an annual tenant
+      // would get 11 phantom monthly charges). So skip any lease that already
+      // has a payment scheduled for the current month OR any future month — its
+      // schedule already covers the period. Only legacy leases with no forward
+      // coverage fall through to the monthly fallback below.
+      const forwardCoverage = await prisma.payment.findFirst({
         where: {
           leaseId: lease.id,
-          dueDate: { gte: monthStart, lte: monthEnd },
+          dueDate: { gte: monthStart },
         },
+        select: { id: true },
       });
 
-      if (!existingPayment) {
-        await prisma.payment.create({
-          data: {
-            leaseId: lease.id,
-            amountDue: lease.rent,
-            amountPaid: 0,
-            dueDate: monthStart,
-            paymentStatus: "Pending",
-          },
-        });
-        created++;
+      if (forwardCoverage) {
+        skippedScheduled++;
+        continue;
       }
+
+      await prisma.payment.create({
+        data: {
+          leaseId: lease.id,
+          amountDue: lease.rent,
+          amountPaid: 0,
+          dueDate: monthStart,
+          paymentStatus: "Pending",
+        },
+      });
+      created++;
     }
 
     console.log(
-      `[CRON] Created ${created} payment records for ${activeLeases.length} active leases.`
+      `[CRON] Created ${created} fallback monthly payments; skipped ${skippedScheduled} leases already covered by their schedule (of ${activeLeases.length} active).`
     );
   } catch (error: any) {
     console.error("[CRON] Error generating payments:", error.message);

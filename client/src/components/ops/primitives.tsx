@@ -4,10 +4,112 @@
 // status badges and empty/loading states in one place keeps the queue pages thin
 // and consistent across applications / leases / maintenance / bookings.
 
-import { ChevronLeft, ChevronRight, Search, Loader2, Inbox } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, Loader2, Inbox, Clock, X, Loader } from "lucide-react";
 import { ReactNode } from "react";
+import { NAVBAR_HEIGHT } from "@/lib/constants";
 
 export const fmtNaira = (n: number) => "₦" + Math.round(n || 0).toLocaleString();
+
+// ─── QUEUE AGING ────────────────────────────────────────────
+// Turns a "waiting since" timestamp into an at-a-glance SLA badge. Green under
+// the warn threshold, amber past it, rose past the breach threshold. Used on
+// application / countersign / maintenance rows so nothing quietly ages out.
+export function agingInfo(
+  since: string | Date | null | undefined,
+  warnH = 24,
+  breachH = 72
+): { label: string; tone: "green" | "amber" | "rose" } | null {
+  if (!since) return null;
+  const ms = Date.now() - new Date(since).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  const h = ms / 3_600_000;
+  const label =
+    h < 1 ? "just now" : h < 24 ? `${Math.floor(h)}h waiting` : `${Math.floor(h / 24)}d waiting`;
+  const tone = h >= breachH ? "rose" : h >= warnH ? "amber" : "green";
+  return { label, tone };
+}
+
+export function AgingBadge({
+  since,
+  warnH = 24,
+  breachH = 72,
+}: {
+  since: string | Date | null | undefined;
+  warnH?: number;
+  breachH?: number;
+}) {
+  const info = agingInfo(since, warnH, breachH);
+  if (!info) return null;
+  const cls =
+    info.tone === "rose"
+      ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
+      : info.tone === "amber"
+      ? "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300";
+  return (
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium ${cls}`}>
+      <Clock className="w-3 h-3" /> {info.label}
+    </span>
+  );
+}
+
+// ─── BULK ACTION BAR ────────────────────────────────────────
+// Sticky bar that appears when rows are selected. Shows the count, a clear
+// button, and the caller's action button(s).
+export function OpsBulkBar({
+  count,
+  onClear,
+  busy,
+  children,
+}: {
+  count: number;
+  onClear: () => void;
+  busy?: boolean;
+  children: ReactNode;
+}) {
+  if (count === 0) return null;
+  return (
+    <div
+      // Stick just below the ops layout's sticky header (navbar + title + tabs).
+      style={{ top: NAVBAR_HEIGHT + 108 }}
+      className="sticky z-20 flex flex-wrap items-center gap-3 rounded-xl border border-primary-200 dark:border-primary-900/60 bg-primary-50/90 dark:bg-primary-950/40 backdrop-blur px-4 py-2.5 shadow-sm"
+    >
+      <button
+        onClick={onClear}
+        className="inline-flex items-center gap-1 text-xs font-medium text-primary-700 dark:text-primary-300 hover:underline"
+      >
+        <X className="w-3.5 h-3.5" /> Clear
+      </button>
+      <span className="text-sm font-semibold text-foreground">
+        {count} selected
+      </span>
+      {busy && <Loader className="w-4 h-4 animate-spin text-primary-700" />}
+      <div className="ml-auto flex items-center gap-2">{children}</div>
+    </div>
+  );
+}
+
+/** Accessible checkbox for selecting a row in a bulk-enabled list. */
+export function OpsCheckbox({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label?: string;
+}) {
+  return (
+    <input
+      type="checkbox"
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+      aria-label={label ?? "Select row"}
+      onClick={(e) => e.stopPropagation()}
+      className="w-4 h-4 rounded border-border/70 text-primary-600 focus:ring-primary-500/40 cursor-pointer"
+    />
+  );
+}
 
 /** Debounce-free search box + optional status filter for a queue page. */
 export function OpsToolbar({

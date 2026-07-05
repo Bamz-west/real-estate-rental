@@ -1,6 +1,7 @@
 "use client";
 
 import RequireAdminTier from "@/components/RequireAdminTier";
+import AdminExportButton from "@/components/AdminExportButton";
 
 import {
   useGetAdminRefundsQuery,
@@ -83,7 +84,17 @@ const AdminRefundsPage = () => {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
-      <Header title="Refund Management" subTitle={`${pendingCount} pending, ${approvedCount} awaiting processing`} />
+      <Header
+        title="Refund Management"
+        subTitle={`${pendingCount} pending, ${approvedCount} awaiting processing`}
+        action={
+          <AdminExportButton
+            endpoint="admin/financial/refunds/export"
+            filename="havyn-refunds.csv"
+            withDateRange
+          />
+        }
+      />
 
       {/* Filter Tabs */}
       <div className="flex gap-2 overflow-x-auto pb-1">

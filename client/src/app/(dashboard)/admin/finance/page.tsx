@@ -1,6 +1,7 @@
 "use client";
 
 import RequireAdminTier from "@/components/RequireAdminTier";
+import AdminExportButton from "@/components/AdminExportButton";
 import { useGetFinancialOverviewQuery } from "@/state/api";
 import Header from "@/components/Header";
 import { motion } from "framer-motion";
@@ -77,7 +78,18 @@ const AdminFinancePage = () => {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-6">
-      <Header title="Financial Overview" subTitle="Havyn revenue (net of platform costs), payouts, and escrow at a glance" />
+      <Header
+        title="Financial Overview"
+        subTitle="Havyn revenue (net of platform costs), payouts, and escrow at a glance"
+        action={
+          <AdminExportButton
+            endpoint="admin/financial/pnl/export"
+            filename="havyn-pnl.csv"
+            label="Export P&L"
+            withDateRange
+          />
+        }
+      />
 
       {/* Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

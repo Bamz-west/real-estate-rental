@@ -1,6 +1,7 @@
 "use client";
 
 import RequireAdminTier from "@/components/RequireAdminTier";
+import AdminExportButton from "@/components/AdminExportButton";
 import {
   useGetAllPayoutsQuery,
   useRetryPayoutMutation,
@@ -92,7 +93,17 @@ const AdminPayoutsPage = () => {
         <Link href="/admin/finance" className="p-1.5 hover:bg-muted rounded-lg transition-colors">
           <ArrowLeft className="w-5 h-5 text-muted-foreground" />
         </Link>
-        <Header title="Payout Management" subTitle={`${pagination.total} total payouts`} />
+        <Header
+          title="Payout Management"
+          subTitle={`${pagination.total} total payouts`}
+          action={
+            <AdminExportButton
+              endpoint="admin/financial/payouts/export"
+              filename="havyn-payouts.csv"
+              withDateRange
+            />
+          }
+        />
       </div>
 
       {/* Summary Cards */}

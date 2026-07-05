@@ -24,9 +24,14 @@ export function invalidateSuppressionCache(): void {
   suppressionCache = null;
 }
 
-const FROM_EMAIL = process.env.SES_FROM_EMAIL || "noreply@havyn.ng";
+// The from-address MUST be an SES-verified identity on the live domain
+// (havyn.homes). Set SES_FROM_EMAIL in the environment; the default below is a
+// safe fallback on the correct TLD (the old default pointed at the stale
+// havyn.ng domain, which SES would reject → every welcome/notification email
+// silently failed).
+const FROM_EMAIL = process.env.SES_FROM_EMAIL || "noreply@havyn.homes";
 const APP_NAME = "Havyn";
-const APP_URL = process.env.APP_URL || "https://havyn.ng";
+const APP_URL = process.env.APP_URL || "https://havyn.homes";
 
 interface EmailParams {
   to: string;
