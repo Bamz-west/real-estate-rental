@@ -1,6 +1,7 @@
 "use client";
 
 import RequireAdminTier from "@/components/RequireAdminTier";
+import AdminExportButton from "@/components/AdminExportButton";
 import { useGetTransactionLogQuery } from "@/state/api";
 import Header from "@/components/Header";
 import { motion } from "framer-motion";
@@ -52,7 +53,18 @@ const AdminTransactionsPage = () => {
         <Link href="/admin/finance" className="p-1.5 hover:bg-muted rounded-lg transition-colors">
           <ArrowLeft className="w-5 h-5 text-muted-foreground" />
         </Link>
-        <Header title="Transaction Log" subTitle={`${pagination.total} transactions`} />
+        <Header
+          title="Transaction Log"
+          subTitle={`${pagination.total} transactions`}
+          action={
+            <AdminExportButton
+              endpoint="admin/financial/payments/export"
+              filename="havyn-payments.csv"
+              label="Export payments"
+              withDateRange
+            />
+          }
+        />
       </div>
 
       {/* Filters */}

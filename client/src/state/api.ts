@@ -121,6 +121,26 @@ export interface OpsListArgs {
   pageSize?: number;
 }
 
+export interface OpsSearchHit {
+  type: "landlord" | "property" | "tenant" | "lease";
+  id: string | number;
+  title: string;
+  subtitle: string;
+  href: string;
+}
+export interface OpsSearchResults {
+  landlords: OpsSearchHit[];
+  properties: OpsSearchHit[];
+  tenants: OpsSearchHit[];
+  leases: OpsSearchHit[];
+}
+
+export interface OpsBulkResult {
+  succeeded: number[];
+  failed: { id: number; reason: string }[];
+  total: number;
+}
+
 // Build an ops list query string from the shared list args.
 const opsQs = (args: OpsListArgs = {}): string => {
   const p = new URLSearchParams();
@@ -748,6 +768,23 @@ export const api = createApi({
       async onQueryStarted(_, { queryFulfilled }) {
         await withToast(queryFulfilled, { success: "Booking confirmed.", error: "Failed to confirm." });
       },
+    }),
+    // Global jump search for the ops command bar (⌘K). Scoped server-side.
+    getOpsSearch: build.query<OpsSearchResults, string>({
+      query: (q) => `ops/search?q=${encodeURIComponent(q)}`,
+    }),
+    // Bulk countersign TenantSigned leases; returns per-id succeeded/failed.
+    opsBulkCountersign: build.mutation<OpsBulkResult, number[]>({
+      query: (ids) => ({ url: "ops/leases/bulk-countersign", method: "POST", body: { ids } }),
+      invalidatesTags: ["Leases", "Applications"],
+    }),
+    // Bulk approve/reject pending renewals; returns per-id succeeded/failed.
+    opsBulkProcessRenewals: build.mutation<
+      OpsBulkResult,
+      { ids: number[]; action: "approve" | "reject" }
+    >({
+      query: (body) => ({ url: "ops/renewals/bulk", method: "POST", body }),
+      invalidatesTags: ["Leases"],
     }),
 
     // ─── ADMIN ENDPOINTS ───
@@ -2719,6 +2756,9 @@ export const {
   useOpsProcessRenewalMutation,
   useGetOpsBookingsQuery,
   useOpsConfirmBookingMutation,
+  useLazyGetOpsSearchQuery,
+  useOpsBulkCountersignMutation,
+  useOpsBulkProcessRenewalsMutation,
   useGetAdminListingsQuery,
   useGetAdminPendingListingsQuery,
   useGetFlaggedListingsQuery,

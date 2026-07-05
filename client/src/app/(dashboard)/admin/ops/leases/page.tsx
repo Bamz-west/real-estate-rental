@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   useGetOpsLeasesQuery,
   useOpsCountersignLeaseMutation,
   useOpsReviewLeaseTerminationMutation,
   useOpsReleaseLeaseUnitMutation,
+  useOpsBulkCountersignMutation,
 } from "@/state/api";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,9 +25,23 @@ import {
   CheckCircle,
   Clock,
   ShieldCheck,
+  CheckSquare,
 } from "lucide-react";
-import { OpsToolbar, OpsPagination, OpsLoading, OpsEmpty, Badge, statusTone, fmtNaira } from "@/components/ops/primitives";
+import {
+  OpsToolbar,
+  OpsPagination,
+  OpsLoading,
+  OpsEmpty,
+  Badge,
+  statusTone,
+  fmtNaira,
+  AgingBadge,
+  OpsBulkBar,
+  OpsCheckbox,
+} from "@/components/ops/primitives";
+import { useRowNav } from "@/components/ops/useRowNav";
 import { downloadWithAuth } from "@/lib/utils";
+import { toast } from "sonner";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All statuses" },
@@ -34,27 +50,64 @@ const STATUS_OPTIONS = [
   { value: "Pending", label: "Pending" },
 ];
 
-export default function OpsLeasesPage() {
-  const [q, setQ] = useState("");
+function OpsLeasesInner() {
+  // Command-bar hits deep-link here as /admin/ops/leases?q=<tenant>.
+  const initialQ = useSearchParams().get("q") ?? "";
+  const [q, setQ] = useState(initialQ);
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 15;
 
   const { data, isFetching } = useGetOpsLeasesQuery({ q, status: status || undefined, page, pageSize });
   const [countersign] = useOpsCountersignLeaseMutation();
+  const [bulkCountersign, { isLoading: bulkBusy }] = useOpsBulkCountersignMutation();
   const [reviewTermination] = useOpsReviewLeaseTerminationMutation();
   const [releaseUnit] = useOpsReleaseLeaseUnitMutation();
   const [signingId, setSigningId] = useState<number | null>(null);
   const [terminationActionId, setTerminationActionId] = useState<number | null>(null);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
 
   const now = new Date();
+  const rows = data?.data ?? [];
+  const awaiting = useMemo(() => rows.filter((l: any) => l.leaseStatus === "TenantSigned"), [rows]);
 
-  const onSearch = (v: string) => { setQ(v); setPage(1); };
-  const onStatus = (v: string) => { setStatus(v); setPage(1); };
+  const onSearch = (v: string) => { setQ(v); setPage(1); setSelected(new Set()); };
+  const onStatus = (v: string) => { setStatus(v); setPage(1); setSelected(new Set()); };
+  const onPage = (p: number) => { setPage(p); setSelected(new Set()); };
+
+  const toggleSelect = useCallback((id: number, on?: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      const want = on ?? !next.has(id);
+      want ? next.add(id) : next.delete(id);
+      return next;
+    });
+  }, []);
+
+  // Keyboard nav: ↑/↓ (or j/k) highlight a row, Enter toggles its selection
+  // when it's awaiting countersign.
+  const { rowProps } = useRowNav(rows.length, (i) => {
+    const l = rows[i];
+    if (l?.leaseStatus === "TenantSigned") toggleSelect(l.id);
+  });
 
   const doSign = async (id: number) => {
     setSigningId(id);
     try { await countersign(id).unwrap(); } catch { /* toast in api */ } finally { setSigningId(null); }
+  };
+
+  const doBulkSign = async () => {
+    const ids = [...selected];
+    if (ids.length === 0) return;
+    if (!window.confirm(`Countersign ${ids.length} lease${ids.length === 1 ? "" : "s"} as Havyn's agent?`)) return;
+    try {
+      const res = await bulkCountersign(ids).unwrap();
+      if (res.succeeded.length) toast.success(`${res.succeeded.length} lease${res.succeeded.length === 1 ? "" : "s"} countersigned.`);
+      if (res.failed.length) toast.error(`${res.failed.length} failed — e.g. ${res.failed[0].reason}`);
+      setSelected(new Set());
+    } catch (e: any) {
+      toast.error(e?.data?.message || "Bulk countersign failed");
+    }
   };
 
   const doReviewTermination = async (id: number, action: "approve" | "reject") => {
@@ -88,34 +141,65 @@ export default function OpsLeasesPage() {
   return (
     <div className="space-y-4">
       <OpsToolbar q={q} onQ={onSearch} status={status} onStatus={onStatus}
-        statusOptions={STATUS_OPTIONS} placeholder="Search property or tenant…" />
+        statusOptions={STATUS_OPTIONS} placeholder="Search property or tenant…"
+        right={
+          awaiting.length > 0 ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-xl h-[42px]"
+              onClick={() => setSelected(new Set(awaiting.map((l: any) => l.id)))}
+            >
+              <CheckSquare className="w-4 h-4 mr-1.5" />
+              Select {awaiting.length} awaiting
+            </Button>
+          ) : undefined
+        }
+      />
+
+      <OpsBulkBar count={selected.size} onClear={() => setSelected(new Set())} busy={bulkBusy}>
+        <Button size="sm" disabled={bulkBusy} onClick={doBulkSign}
+          className="rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">
+          <PenLine className="w-4 h-4 mr-1.5" /> Countersign {selected.size}
+        </Button>
+      </OpsBulkBar>
 
       {isFetching && !data ? (
         <OpsLoading />
-      ) : !data || data.data.length === 0 ? (
+      ) : rows.length === 0 ? (
         <OpsEmpty icon={ScrollText} label="No leases match your filters." />
       ) : (
         <div className="space-y-3">
-          {data.data.map((l: any) => {
+          {rows.map((l: any, idx: number) => {
             const needsCounterSign = l.leaseStatus === "TenantSigned";
             const dl = daysLeft(l.endDate);
             const isExpiringSoon = l.leaseStatus === "Active" && dl !== null && dl > 0 && dl <= 30;
             const canReleaseUnit = l.leaseStatus === "Active" && l.unitsLeased > 1 && l.occupiedUnits?.length > 1;
+            const nav = rowProps(idx);
 
             return (
               <div
                 key={l.id}
+                data-rownav={nav["data-rownav"]}
+                onMouseEnter={nav.onMouseEnter}
                 className={`bg-card rounded-2xl border shadow-sm p-4 sm:p-5 ${
                   needsCounterSign ? "border-amber-300 dark:border-amber-700"
                   : l.terminationStatus === "Requested" ? "border-rose-200 dark:border-rose-900"
                   : "border-border/50"
-                }`}
+                } ${nav.className}`}
               >
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                   {/* Left: lease details */}
                   <div className="flex-1 min-w-0">
                     {/* Property + units */}
                     <div className="flex items-center gap-2 flex-wrap">
+                      {needsCounterSign && (
+                        <OpsCheckbox
+                          checked={selected.has(l.id)}
+                          onChange={(v) => toggleSelect(l.id, v)}
+                          label={`Select lease ${l.id} for bulk countersign`}
+                        />
+                      )}
                       <Home className="w-4 h-4 text-muted-foreground shrink-0" />
                       <h3 className="font-semibold text-foreground truncate">{l.property?.name}</h3>
                       {l.unitsLeased > 1 ? (
@@ -171,6 +255,7 @@ export default function OpsLeasesPage() {
                     {/* Status badges */}
                     <div className="flex items-center gap-2 mt-3 flex-wrap">
                       <Badge tone={statusTone(l.leaseStatus)}>{l.leaseStatus}</Badge>
+                      {needsCounterSign && <AgingBadge since={l.acceptedAt} />}
                       {isExpiringSoon && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-medium bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400">
                           <Clock className="w-3 h-3" /> {dl} days left
@@ -243,9 +328,18 @@ export default function OpsLeasesPage() {
               </div>
             );
           })}
-          <OpsPagination page={page} pageSize={pageSize} total={data.total} onPage={setPage} />
+          <OpsPagination page={page} pageSize={pageSize} total={data!.total} onPage={onPage} />
         </div>
       )}
     </div>
+  );
+}
+
+// useSearchParams needs a Suspense boundary for static prerendering.
+export default function OpsLeasesPage() {
+  return (
+    <Suspense fallback={<OpsLoading />}>
+      <OpsLeasesInner />
+    </Suspense>
   );
 }

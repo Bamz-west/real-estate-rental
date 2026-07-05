@@ -112,7 +112,13 @@ import {
   listClaimsAdmin,
   adjudicateClaim,
 } from "../controllers/depositClaimControllers";
-import { requireFinanceAdmin, requireSuperAdmin } from "../middleware/adminRoleMiddleware";
+import {
+  requireFinanceAdmin,
+  requireSuperAdmin,
+  requireAdmin,
+  requireSupportAdmin,
+  requireOpsAdmin,
+} from "../middleware/adminRoleMiddleware";
 
 const router = express.Router();
 
@@ -137,57 +143,62 @@ router.post("/session/end", endSessionController);
 // Admin profile
 router.get("/me/:cognitoId", getAdmin);
 
-// Listing moderation
-router.get("/listings", getAllListings);
-router.get("/listings/pending", getPendingListings);
-router.put("/listings/:id/approve", approveListing);
-router.put("/listings/:id/reject", rejectListing);
-router.put("/listings/:id/suspend", suspendListing);
-router.put("/listings/:id/verify", setListingVerified);
+// Listing moderation — content-moderation tier (SuperAdmin / Admin /
+// ContentModerator). Mirrors the client RequireAdminTier on /admin/listings.
+// NOTE: /listings/flagged is registered below (fraud) but shares this tier.
+router.get("/listings", requireOpsAdmin(), getAllListings);
+router.get("/listings/pending", requireOpsAdmin(), getPendingListings);
+router.put("/listings/:id/approve", requireOpsAdmin(), approveListing);
+router.put("/listings/:id/reject", requireOpsAdmin(), rejectListing);
+router.put("/listings/:id/suspend", requireOpsAdmin(), suspendListing);
+router.put("/listings/:id/verify", requireOpsAdmin(), setListingVerified);
 
-// User management
-router.get("/users", getAllUsers);
-router.get("/users/pending-verifications", getPendingVerifications);
-router.put("/users/batch-verify", batchVerifyUsers);
-router.get("/users/:cognitoId", getUserDetail);
-router.put("/users/:cognitoId/verify", verifyUser);
+// User management — content-moderation tier for read/verify (matches the
+// client /admin/users guard).
+router.get("/users", requireOpsAdmin(), getAllUsers);
+router.get("/users/pending-verifications", requireOpsAdmin(), getPendingVerifications);
+router.put("/users/batch-verify", requireOpsAdmin(), batchVerifyUsers);
+router.get("/users/:cognitoId", requireOpsAdmin(), getUserDetail);
+router.put("/users/:cognitoId/verify", requireOpsAdmin(), verifyUser);
 
-// Reports
-router.get("/reports", getReports);
-router.put("/reports/:id/resolve", resolveReport);
-router.put("/reports/:id/dismiss", dismissReport);
+// Reports — support tier.
+router.get("/reports", requireSupportAdmin(), getReports);
+router.put("/reports/:id/resolve", requireSupportAdmin(), resolveReport);
+router.put("/reports/:id/dismiss", requireSupportAdmin(), dismissReport);
 
-// Analytics
+// Analytics overview — feeds the shared admin dashboard, visible to every
+// active admin tier. authMiddleware + active session already gate it; the
+// controller returns only aggregate figures (no PII / money movement).
 router.get("/analytics/overview", getAnalyticsOverview);
 
-// Fraud Detection
-router.get("/listings/flagged", getFlaggedListings);
+// Fraud Detection — content-moderation tier (same as listing moderation).
+router.get("/listings/flagged", requireOpsAdmin(), getFlaggedListings);
 
-// Support Tickets
-router.get("/support/tickets", getAllTickets);
-router.get("/support/analytics", getSupportAnalytics);
-router.get("/support/sla-breaches", getSlABreaches);
-router.put("/support/tickets/:id/assign", assignTicket);
-router.put("/support/tickets/:id/status", updateTicketStatus);
-router.put("/support/tickets/:id/priority", updateTicketPriority);
-router.put("/support/tickets/:id/escalate", escalateTicket);
-router.post("/support/tickets/:id/internal-note", addInternalNote);
+// Support Tickets — support tier.
+router.get("/support/tickets", requireSupportAdmin(), getAllTickets);
+router.get("/support/analytics", requireSupportAdmin(), getSupportAnalytics);
+router.get("/support/sla-breaches", requireSupportAdmin(), getSlABreaches);
+router.put("/support/tickets/:id/assign", requireSupportAdmin(), assignTicket);
+router.put("/support/tickets/:id/status", requireSupportAdmin(), updateTicketStatus);
+router.put("/support/tickets/:id/priority", requireSupportAdmin(), updateTicketPriority);
+router.put("/support/tickets/:id/escalate", requireSupportAdmin(), escalateTicket);
+router.post("/support/tickets/:id/internal-note", requireSupportAdmin(), addInternalNote);
 
-// Canned Responses
-router.get("/support/canned-responses", getCannedResponses);
-router.post("/support/canned-responses", createCannedResponse);
-router.put("/support/canned-responses/:id", updateCannedResponse);
-router.delete("/support/canned-responses/:id", deleteCannedResponse);
+// Canned Responses — support tier.
+router.get("/support/canned-responses", requireSupportAdmin(), getCannedResponses);
+router.post("/support/canned-responses", requireSupportAdmin(), createCannedResponse);
+router.put("/support/canned-responses/:id", requireSupportAdmin(), updateCannedResponse);
+router.delete("/support/canned-responses/:id", requireSupportAdmin(), deleteCannedResponse);
 
-// FAQ Management
-router.post("/support/faq", createFaqArticle);
-router.put("/support/faq/:id", updateFaqArticle);
-router.delete("/support/faq/:id", deleteFaqArticle);
+// FAQ Management — support tier.
+router.post("/support/faq", requireSupportAdmin(), createFaqArticle);
+router.put("/support/faq/:id", requireSupportAdmin(), updateFaqArticle);
+router.delete("/support/faq/:id", requireSupportAdmin(), deleteFaqArticle);
 
-// Financial
-router.get("/financial/overview", getFinancialOverview);
-router.get("/financial/escrow", getAdminEscrowHolds);
-router.get("/financial/transactions", getTransactionLog);
+// Financial reads — finance tier (matches client /admin/finance guard).
+router.get("/financial/overview", requireFinanceAdmin(), getFinancialOverview);
+router.get("/financial/escrow", requireFinanceAdmin(), getAdminEscrowHolds);
+router.get("/financial/transactions", requireFinanceAdmin(), getTransactionLog);
 
 // P&L dashboard — sourced from RevenueLedger (signed kobo) so figures are
 // stable. FinanceAdmin tier; export streams a CSV of every ledger row in the
@@ -207,16 +218,20 @@ router.get("/financial/deposit-claims/export", requireFinanceAdmin(), exportDepo
 // Email suppression list — populated by SES bounce/complaint webhook. Admins
 // can review and manually unsuppress (e.g. user confirms the bounce was a
 // one-off transient issue).
-router.get("/email-suppressions", listSuppressionsAdmin);
-router.delete("/email-suppressions/:email", removeSuppressionAdmin);
+// Deliverability tooling — platform-admin tier. Unsuppressing an address
+// re-enables sending to it, so keep it off the general admin surface.
+router.get("/email-suppressions", requireAdmin(), listSuppressionsAdmin);
+router.delete("/email-suppressions/:email", requireAdmin(), removeSuppressionAdmin);
 
-// Account Deletion
-router.get("/deletions", getAdminDeletions);
-router.post("/users/:cognitoId/delete", adminDeleteUser);
+// Account Deletion — destructive. Platform-admin tier; the controller also
+// refuses to delete admin accounts and self.
+router.get("/deletions", requireAdmin(), getAdminDeletions);
+router.post("/users/:cognitoId/delete", requireAdmin(), adminDeleteUser);
 
-// Platform Settings
-router.get("/settings", getPlatformSettings);
-router.get("/settings/lawyer-stamp", getLawyerStamp);
+// Platform Settings — SuperAdmin only (mirrors the client /admin/settings
+// guard). Reads are SuperAdmin too since the page itself is SuperAdmin-gated.
+router.get("/settings", requireSuperAdmin(), getPlatformSettings);
+router.get("/settings/lawyer-stamp", requireSuperAdmin(), getLawyerStamp);
 // Generic key/value setting upsert. SuperAdmin + fresh MFA. The controller
 // itself enforces an allowlist of keys so a misrouted payload can't quietly
 // create new settings rows.
@@ -237,18 +252,21 @@ router.post(
   uploadLawyerStamp
 );
 
-// Audit Log (admin role gating + meta-logging happens inside controllers)
-router.get("/audit-log", listAuditLog);
-router.get("/audit-log/entity/:entityType/:entityId", getEntityAuditHistory);
-router.post("/audit-log/verify", verifyAuditIntegrity);
-router.get("/audit-log/export", exportAuditLog);
+// Audit Log — finance/governance tier (matches client /admin/audit guard).
+// The controllers ALSO enforce per-tier scoping internally (FinanceAdmin sees
+// only financial entities); this route guard is defense-in-depth so a lower
+// tier can't reach the endpoint at all.
+router.get("/audit-log", requireFinanceAdmin(), listAuditLog);
+router.get("/audit-log/entity/:entityType/:entityId", requireFinanceAdmin(), getEntityAuditHistory);
+router.post("/audit-log/verify", requireSuperAdmin(), verifyAuditIntegrity);
+router.get("/audit-log/export", requireFinanceAdmin(), exportAuditLog);
 
 // Four-Eyes Approvals — sensitive operations queued for second-admin sign-off.
 // Approving/rejecting both require fresh MFA (5 min) — these unlock real money
 // or grant access, so we want a recent TOTP touch even if the session is alive.
-router.get("/four-eyes", listFourEyesApprovals);
-router.post("/four-eyes/:id/approve", requireFreshMfa({ withinMinutes: 5 }), approveApproval);
-router.post("/four-eyes/:id/reject", requireFreshMfa({ withinMinutes: 5 }), rejectApproval);
+router.get("/four-eyes", requireFinanceAdmin(), listFourEyesApprovals);
+router.post("/four-eyes/:id/approve", requireFinanceAdmin(), requireFreshMfa({ withinMinutes: 5 }), approveApproval);
+router.post("/four-eyes/:id/reject", requireFinanceAdmin(), requireFreshMfa({ withinMinutes: 5 }), rejectApproval);
 
 // Per-property payout configuration — Variant 2 splits + late penalty splits +
 // agent-fee recipient. Finance/SuperAdmin only. Sync endpoint creates/updates
@@ -270,7 +288,7 @@ router.post(
 // Caution-deposit claim adjudication. Listing is open to all admins; deciding
 // the split (≥₦1M auto-routed through 4-eyes via the controller) requires
 // FinanceAdmin tier + fresh MFA.
-router.get("/deposit-claims", listClaimsAdmin);
+router.get("/deposit-claims", requireFinanceAdmin(), listClaimsAdmin);
 router.post(
   "/deposit-claims/:id/adjudicate",
   requireFinanceAdmin(),

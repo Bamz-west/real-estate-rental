@@ -120,6 +120,8 @@ declare global {
   interface HeaderProps {
     title: string;
     subTitle: string;
+    /** Optional right-aligned action area (e.g. export buttons). */
+    action?: React.ReactNode;
   }
 
   interface NavbarProps {

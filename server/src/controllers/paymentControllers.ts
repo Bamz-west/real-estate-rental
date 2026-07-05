@@ -461,14 +461,18 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
       }
 
       // 2. Check MoveInInvoice references
+      // NOTE: these crediting handlers are idempotent (they early-return once
+      // the invoice/booking is already Paid), so we intentionally let them THROW
+      // on failure. A throw propagates to the outer catch → HTTP 500 → Paystack
+      // retries the webhook, rather than us swallowing the error and returning
+      // 200 (which would permanently drop the payment — the lease/booking would
+      // never be created even though the tenant paid).
       if (!payment) {
         const invoice = await prisma.moveInInvoice.findUnique({
           where: { paystackReference: reference },
         });
         if (invoice && invoice.status !== "Paid") {
-          await handleMoveInPaymentSuccess(invoice.id).catch((err) =>
-            console.error("Webhook move-in handler error:", err.message)
-          );
+          await handleMoveInPaymentSuccess(invoice.id);
         }
       }
 
@@ -478,9 +482,7 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
           where: { applicationFeeRef: reference },
         });
         if (application && !application.applicationFeePaid) {
-          await handleAppFeeSuccess(application.id).catch((err) =>
-            console.error("Webhook app fee handler error:", err.message)
-          );
+          await handleAppFeeSuccess(application.id);
         }
       }
 
@@ -490,9 +492,7 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
           where: { paymentReference: reference },
         });
         if (booking && !booking.paidAt) {
-          await handleBookingPaymentSuccess(booking.id, reference).catch((err) =>
-            console.error("Webhook booking handler error:", err.message)
-          );
+          await handleBookingPaymentSuccess(booking.id, reference);
         }
       }
     }
@@ -550,11 +550,19 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
       }
     }
 
-    // Always respond 200 to Paystack
+    // Reaching here means the event was processed (or was an event type we
+    // intentionally ignore). Acknowledge so Paystack stops retrying.
     res.sendStatus(200);
   } catch (error: any) {
-    // Still respond 200 so Paystack doesn't retry
-    res.sendStatus(200);
+    // A transient failure (DB down, handler threw before committing) must NOT be
+    // acknowledged with 200 — that would tell Paystack "handled" and it would
+    // never retry, silently dropping the payment. Return 500 so Paystack redelivers.
+    // Every crediting path is idempotent, so a redelivery can't double-credit.
+    console.error(
+      `[WEBHOOK] Paystack webhook processing failed — returning 500 for retry: ${error?.message}`,
+      error?.stack
+    );
+    res.sendStatus(500);
   }
 };
 

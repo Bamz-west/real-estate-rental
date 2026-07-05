@@ -1,6 +1,7 @@
 "use client";
 
 import RequireAdminTier from "@/components/RequireAdminTier";
+import AdminExportButton from "@/components/AdminExportButton";
 import { useGetAuditLogQuery } from "@/state/api";
 import { useState } from "react";
 import { ScanEye } from "lucide-react";
@@ -13,13 +14,21 @@ const AdminAuditPage = () => {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <ScanEye className="w-6 h-6" /> Audit Log
-        </h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          Tamper-evident chain of every admin and system action. Reading this log is itself recorded.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+            <ScanEye className="w-6 h-6" /> Audit Log
+          </h1>
+          <p className="text-muted-foreground text-sm mt-1">
+            Tamper-evident chain of every admin and system action. Reading this log is itself recorded.
+          </p>
+        </div>
+        <AdminExportButton
+          endpoint="admin/audit-log/export?format=csv"
+          filename="havyn-audit-log.csv"
+          withDateRange
+          rangeParams={{ start: "from", end: "to" }}
+        />
       </div>
 
       <div className="bg-card border border-border/50 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">

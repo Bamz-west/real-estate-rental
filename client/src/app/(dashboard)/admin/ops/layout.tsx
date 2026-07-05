@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import RequireAdminTier from "@/components/RequireAdminTier";
+import OpsCommandBar from "@/components/ops/OpsCommandBar";
 import { cn } from "@/lib/utils";
 import { NAVBAR_HEIGHT } from "@/lib/constants";
 import { LayoutDashboard, Building, FileText, ScrollText, Wrench, CalendarDays, Contact, RefreshCw } from "lucide-react";
@@ -34,6 +35,9 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
               <div>
                 <h1 className="text-lg font-bold text-foreground leading-tight">Ops Console</h1>
                 <p className="text-xs text-muted-foreground">Havyn-managed property operations</p>
+              </div>
+              <div className="ml-auto">
+                <OpsCommandBar />
               </div>
             </div>
             <nav className="flex gap-1 mt-4 -mb-px overflow-x-auto">

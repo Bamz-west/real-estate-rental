@@ -41,6 +41,10 @@ export function requireAdminRole(allowed: AdminRole[]) {
 
 // Convenience wrappers
 export const requireSuperAdmin = () => requireAdminRole(["SuperAdmin"]);
+// Platform administration (governance-lite): the two general-management tiers.
+// Use for actions that aren't finance/support/content specific but still must
+// not be reachable by every admin (e.g. destructive user deletion, ownership).
+export const requireAdmin = () => requireAdminRole(["SuperAdmin", "Admin"]);
 export const requireFinanceAdmin = () => requireAdminRole(["SuperAdmin", "FinanceAdmin"]);
 export const requireSupportAdmin = () =>
   requireAdminRole(["SuperAdmin", "Admin", "SupportAdmin", "SupportAgent"]);

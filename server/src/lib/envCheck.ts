@@ -22,6 +22,14 @@ const RECOMMENDED_IN_PROD = [
   "ADMIN_COGNITO_CLIENT_ID", // separate admin app client
   "SMILE_PARTNER_ID",
   "SES_WEBHOOK_SECRET",
+  // Email delivery: without an explicit, SES-verified from-address on the live
+  // domain, transactional email (welcome, receipts, notifications) silently
+  // fails — SES rejects sends from an unverified identity.
+  "SES_FROM_EMAIL",
+  "AWS_REGION", // SES + S3 clients need a region; unset → sends throw
+  // Compliance exports: the audit-log export endpoint HARD-FAILS (500) without
+  // this secret, and financial CSV exports ship unsigned without it.
+  "AUDIT_EXPORT_SIGNING_SECRET",
 ];
 
 export function assertProductionEnv(): void {

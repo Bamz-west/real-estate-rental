@@ -23,8 +23,21 @@ import {
   getPayoutBreakdown,
 } from "../controllers/payoutControllers";
 import { authMiddleware } from "../middleware/authMiddleware";
+import { adminOriginMiddleware } from "../middleware/adminOriginMiddleware";
+import { requireActiveAdminSession } from "../middleware/adminSessionMiddleware";
+import { requireFinanceAdmin } from "../middleware/adminRoleMiddleware";
 
 const router = express.Router();
+
+// Admin money-movement guard: admin origin + active session + finance tier.
+// Applied to endpoints that release escrow or initiate Paystack transfers so
+// they can't be driven by a non-finance admin role.
+const adminFinance = [
+  adminOriginMiddleware,
+  authMiddleware(["admin"]),
+  requireActiveAdminSession,
+  requireFinanceAdmin(),
+];
 
 // ─── Bank lookups (authenticated) ───────────────────────────
 // Audit HIGH-3: these proxy Paystack. resolve-account is an account-name
@@ -104,7 +117,7 @@ router.post(
 );
 router.put(
   "/escrow/:id/release",
-  authMiddleware(["admin"]),
+  ...adminFinance,
   releaseDeposit
 );
 router.get(
@@ -114,24 +127,27 @@ router.get(
 );
 
 // ─── Admin payout management ────────────────────────────────
+// Reading the payout list is fine for any admin (dashboards); INITIATING or
+// retrying transfers moves real money → finance tier + active admin session.
 router.get(
   "/all",
   authMiddleware(["admin"]),
+  requireActiveAdminSession,
   getAllPayouts
 );
 router.post(
   "/bulk-trigger",
-  authMiddleware(["admin"]),
+  ...adminFinance,
   bulkTriggerPayouts
 );
 router.post(
   "/:id/retry",
-  authMiddleware(["admin"]),
+  ...adminFinance,
   retryPayoutEndpoint
 );
 router.post(
   "/:id/trigger",
-  authMiddleware(["admin"]),
+  ...adminFinance,
   triggerPayout
 );
 

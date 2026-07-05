@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useGetOpsApplicationsQuery, useUpdateApplicationStatusMutation } from "@/state/api";
 import { Button } from "@/components/ui/button";
 import { Building, User, Mail, Phone, Gauge, CheckCircle, XCircle, Loader2 } from "lucide-react";
-import { OpsToolbar, OpsPagination, OpsLoading, OpsEmpty, Badge, fmtNaira } from "@/components/ops/primitives";
+import { OpsToolbar, OpsPagination, OpsLoading, OpsEmpty, Badge, fmtNaira, AgingBadge } from "@/components/ops/primitives";
 import { toast } from "sonner";
 
 const STATUS_OPTIONS = [
@@ -62,6 +62,7 @@ export default function OpsApplicationsPage() {
                       <Building className="w-4 h-4 text-muted-foreground shrink-0" />
                       <p className="font-semibold text-foreground truncate">{app.property?.name}</p>
                       <Badge tone={app.status === "Approved" ? "green" : app.status === "Denied" ? "rose" : "amber"}>{app.status}</Badge>
+                      {app.status === "Pending" && <AgingBadge since={app.applicationDate} warnH={24} breachH={48} />}
                       {app.tenant?.rentScore != null && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-muted text-foreground">
                           <Gauge className="w-3 h-3" /> Score {app.tenant.rentScore}
