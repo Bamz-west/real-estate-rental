@@ -195,6 +195,10 @@ const MATRIX: MatrixRoute[] = [
   { method: "get", path: "/admin/deletions", allowed: PLATFORM },
   { method: "post", path: "/admin/users/some-user-id/delete", allowed: PLATFORM },
 
+  // Ops team oversight (staff performance + revenue attribution) — platform tier
+  { method: "get", path: "/admin/ops-agents", allowed: PLATFORM },
+  { method: "get", path: "/admin/ops-agents/1", allowed: PLATFORM },
+
   // Platform settings + admin governance — SuperAdmin only
   { method: "get", path: "/admin/settings", allowed: SUPER },
   { method: "put", path: "/admin/settings", allowed: SUPER },

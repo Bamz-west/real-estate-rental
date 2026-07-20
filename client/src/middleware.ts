@@ -60,6 +60,7 @@ function isAdminPath(pathname: string): boolean {
   return (
     pathname === "/admin" ||
     pathname.startsWith("/admin/") ||
+    pathname === "/admin-invite" ||
     pathname.startsWith("/admin-invite/") ||
     pathname === "/admin-login" ||
     pathname.startsWith("/admin-login/")

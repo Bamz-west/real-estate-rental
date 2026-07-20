@@ -90,7 +90,7 @@ const FiltersFull = () => {
                         onSelect={handleLocationSelect}
                         placeholder="Enter location"
                         variant="compact"
-                        inputClassName="border-border/50 focus:border-primary-300 rounded-xl"
+                        inputClassName="border-border/50 rounded-xl"
                     />
                 </div>
 

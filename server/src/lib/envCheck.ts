@@ -20,12 +20,16 @@ const REQUIRED_IN_PROD = [
 const RECOMMENDED_IN_PROD = [
   "ADMIN_ALLOWED_ORIGINS", // without it, adminOriginMiddleware is a no-op
   "ADMIN_COGNITO_CLIENT_ID", // separate admin app client
+  // Admin frontend base URL (https://admin.havyn.homes) — admin invite links
+  // and admin-facing emails point here after the subdomain split.
+  "ADMIN_APP_URL",
   "SMILE_PARTNER_ID",
   "SES_WEBHOOK_SECRET",
   // Email delivery: without an explicit, SES-verified from-address on the live
   // domain, transactional email (welcome, receipts, notifications) silently
   // fails — SES rejects sends from an unverified identity.
   "SES_FROM_EMAIL",
+  "SES_CONFIGURATION_SET", // per-stream bounce/complaint tracking on every send
   "AWS_REGION", // SES + S3 clients need a region; unset → sends throw
   // Compliance exports: the audit-log export endpoint HARD-FAILS (500) without
   // this secret, and financial CSV exports ship unsigned without it.

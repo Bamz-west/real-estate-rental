@@ -135,7 +135,7 @@ const CookiesPage = () => {
             Questions about cookies?{" "}
             <Link href="/contact" className="text-primary hover:underline font-medium">Contact us</Link>
             {" "}or email{" "}
-            <a href="mailto:hello@havyn.ng" className="text-primary hover:underline font-medium">hello@havyn.ng</a>
+            <a href="mailto:hello@havyn.homes" className="text-primary hover:underline font-medium">hello@havyn.homes</a>
           </p>
         </div>
       </section>

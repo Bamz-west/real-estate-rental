@@ -646,6 +646,12 @@ model Payment {
   lease   Lease    @relation(fields: [leaseId], references: [id])
   refunds Refund[]
   payouts Payout[]
+
+  // Postgres doesn't auto-index FKs; leaseId lookups (rent schedules) and the
+  // status+dueDate scans (billing cron, arrears) are the two hot paths.
+  @@index([leaseId])
+  @@index([paymentStatus, dueDate])
+  @@index([paymentDate])
 }
 
 // ─── BOOKINGS (SHORTLETS) ────────────────────────────────────

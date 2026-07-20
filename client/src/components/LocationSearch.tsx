@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, forwardRef, useImperativeHandle } from "react";
 import { Search, MapPin, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -9,6 +9,12 @@ interface LocationResult {
   text: string;
   place_name: string;
   center: [number, number]; // [lng, lat]
+}
+
+export interface LocationSearchHandle {
+  /** Geocode the current input value and fire onSelect — lets an external
+   * button submit the search without synthesizing keyboard events. */
+  search: () => void;
 }
 
 interface LocationSearchProps {
@@ -26,7 +32,7 @@ const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
 // Nigeria bounding box: [lng_min, lat_min, lng_max, lat_max]
 const NIGERIA_BBOX = "2.6917,4.2406,14.6801,13.8659";
 
-const LocationSearch = ({
+const LocationSearch = forwardRef<LocationSearchHandle, LocationSearchProps>(function LocationSearch({
   value,
   onChange,
   onSelect,
@@ -34,7 +40,7 @@ const LocationSearch = ({
   className,
   inputClassName,
   variant = "compact",
-}: LocationSearchProps) => {
+}, ref) {
   const [suggestions, setSuggestions] = useState<LocationResult[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -156,6 +162,8 @@ const LocationSearch = ({
     };
   }, []);
 
+  useImperativeHandle(ref, () => ({ search: handleManualSearch }));
+
   const isHero = variant === "hero";
 
   return (
@@ -175,10 +183,13 @@ const LocationSearch = ({
           onFocus={() => suggestions.length > 0 && setIsOpen(true)}
           placeholder={placeholder}
           className={cn(
-            "w-full border bg-background text-foreground",
+            "w-full",
             isHero
-              ? "pl-12 h-14 rounded-2xl border-0 bg-white/95 backdrop-blur-sm text-gray-900 dark:text-white dark:bg-white/10 placeholder:text-gray-400 dark:placeholder:text-white/50 text-base shadow-2xl focus:ring-2 focus:ring-primary-400 focus:outline-none"
-              : "pl-9 h-9 rounded-xl border-primary-400 text-sm focus:ring-1 focus:ring-primary-400 focus:outline-none",
+              ? // Hero variant renders inside HeroSection's white pill container,
+                // so the input itself stays flat — and light-scheme — in both
+                // themes: no border, bg, or dark-mode override.
+                "pl-11 h-14 rounded-full border-0 bg-transparent text-gray-900 placeholder:text-gray-500 text-base focus:outline-none"
+              : "pl-9 h-9 rounded-full border border-input bg-white dark:bg-input/30 text-foreground text-[13px] font-medium placeholder:text-muted-foreground hover:border-ring/40 focus:border-ring/40 focus:outline-none transition-colors",
             inputClassName
           )}
         />
@@ -226,6 +237,6 @@ const LocationSearch = ({
       )}
     </div>
   );
-};
+});
 
 export default LocationSearch;

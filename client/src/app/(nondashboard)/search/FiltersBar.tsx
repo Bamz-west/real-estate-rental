@@ -1,7 +1,7 @@
 import { FiltersState, setFilters, setViewMode, toggleFiltersFullOpen } from "@/state";
 import { useAppSelector } from "@/state/redux";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { debounce } from "lodash";
 import { cleanParams, cn, formatPriceValue } from "@/lib/utils";
@@ -26,6 +26,27 @@ const FiltersBar = () => {
 
     const [searchInput, setSearchInput] = useState(filters.location);
     const [nlpInput, setNlpInput] = useState("");
+
+    // How many filters differ from their defaults — shown as a badge on the
+    // Filters chip, like the reference.
+    const activeFilterCount = [
+        filters.beds !== "any",
+        filters.baths !== "any",
+        filters.propertyType !== "any",
+        filters.priceRange[0] != null || filters.priceRange[1] != null,
+        filters.squareFeet[0] != null || filters.squareFeet[1] != null,
+        !!filters.listingMode && filters.listingMode !== "any",
+        !!filters.isFurnished && filters.isFurnished !== "any",
+        !!filters.isServiced && filters.isServiced !== "any",
+        (filters.amenities?.length ?? 0) > 0,
+    ].filter(Boolean).length;
+
+    // Keep the location box in sync with the active filter. Without this, a
+    // deep-link/nav that changes filters.location (e.g. the Trending Cities
+    // cards) leaves this input showing whatever was in Redux at first paint.
+    useEffect(() => {
+        setSearchInput(filters.location);
+    }, [filters.location]);
     const [parseSearchQuery, { isLoading: parsingNlp }] = useParseSearchQueryMutation();
 
     const updateUrl = debounce((newFilters: FiltersState) => {
@@ -105,18 +126,29 @@ const FiltersBar = () => {
             {/* Filters */}
             <div className="flex flex-wrap items-center gap-2">
                 {/* All Filters */}
-                <Button
-                    variant="outline"
-                    size="sm"
+                <button
+                    type="button"
                     className={cn(
-                        "gap-1.5 rounded-xl border-primary-400 hover:bg-primary-500 hover:text-primary-100",
-                        isFiltersFullOpen && "bg-primary-700 text-primary-100"
+                        "inline-flex items-center shrink-0 gap-1.5 rounded-full h-9 px-3.5 text-[13px] font-medium border transition-colors",
+                        isFiltersFullOpen
+                            ? "bg-primary text-white border-primary"
+                            : "bg-white dark:bg-input/30 text-foreground border-input hover:border-ring/40"
                     )}
                     onClick={() => dispatch(toggleFiltersFullOpen())}
                 >
-                    <Filter className="w-4 h-4" />
+                    <Filter className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Filters</span>
-                </Button>
+                    {activeFilterCount > 0 && (
+                        <span
+                            className={cn(
+                                "inline-flex items-center justify-center rounded-full text-[10px] font-bold w-4 h-4",
+                                isFiltersFullOpen ? "bg-white text-primary" : "bg-primary text-white"
+                            )}
+                        >
+                            {activeFilterCount}
+                        </span>
+                    )}
+                </button>
 
                 {/* AI Natural Language Search */}
                 <div className="flex items-center flex-1 sm:flex-none min-w-0">
@@ -125,13 +157,13 @@ const FiltersBar = () => {
                         value={nlpInput}
                         onChange={(e) => setNlpInput(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && handleNlpSearch()}
-                        className="w-full sm:w-52 rounded-l-xl rounded-r-none border-primary-400 border-r-0 h-9 text-sm"
+                        className="w-full sm:w-52 rounded-l-full rounded-r-none border-input border-r-0 h-9 text-[13px] font-medium"
                     />
                     <Button
                         onClick={handleNlpSearch}
                         disabled={parsingNlp || !nlpInput.trim()}
                         size="sm"
-                        className="rounded-r-xl rounded-l-none border-l-0 border-primary-400 shadow-none border hover:bg-primary-700 hover:text-primary-50 h-9"
+                        className="rounded-r-full rounded-l-none border-l-0 border-primary shadow-none border hover:bg-primary-800 h-9"
                     >
                         {parsingNlp ? (
                             <Loader2 className="w-4 h-4 animate-spin" />
@@ -166,7 +198,7 @@ const FiltersBar = () => {
                                 label: price >= 1000000 ? `₦${price / 1000000}M+` : `₦${price / 1000}k+`,
                             })),
                         ]}
-                        triggerClassName="w-22 rounded-xl border-primary-400 h-9 text-sm"
+                        triggerClassName="w-24 rounded-full border-input h-9 text-[13px] font-medium"
                     />
                     <CustomSelect
                         value={filters.priceRange[1]?.toString() || "any"}
@@ -179,7 +211,7 @@ const FiltersBar = () => {
                                 label: price >= 1000000 ? `₦${price / 1000000}M` : `₦${price / 1000}k`,
                             })),
                         ]}
-                        triggerClassName="w-22 rounded-xl border-primary-400 h-9 text-sm"
+                        triggerClassName="w-24 rounded-full border-input h-9 text-[13px] font-medium"
                     />
                 </div>
 
@@ -196,7 +228,7 @@ const FiltersBar = () => {
                             { value: "3", label: "3+ beds" },
                             { value: "4", label: "4+ beds" },
                         ]}
-                        triggerClassName="w-24 rounded-xl border-primary-400 h-9 text-sm"
+                        triggerClassName="w-24 rounded-full border-input h-9 text-[13px] font-medium"
                     />
                     <CustomSelect
                         value={filters.baths}
@@ -208,7 +240,7 @@ const FiltersBar = () => {
                             { value: "2", label: "2+ baths" },
                             { value: "3", label: "3+ baths" },
                         ]}
-                        triggerClassName="w-24 rounded-xl border-primary-400 h-9 text-sm"
+                        triggerClassName="w-24 rounded-full border-input h-9 text-[13px] font-medium"
                     />
                 </div>
 
@@ -223,7 +255,7 @@ const FiltersBar = () => {
                             { value: "LongTerm", label: "Long-Term Rental" },
                             { value: "Shortlet", label: "Shortlet" },
                         ]}
-                        triggerClassName="w-32 rounded-xl border-primary-400 h-9 text-sm"
+                        triggerClassName="w-32 rounded-full border-input h-9 text-[13px] font-medium"
                     />
                 </div>
 
@@ -235,7 +267,7 @@ const FiltersBar = () => {
                             value={filters.checkIn || ""}
                             onChange={(e) => handleFilterChange("checkIn", e.target.value, null)}
                             placeholder="Check-in"
-                            className="w-32 rounded-xl border border-primary-400 h-9 text-sm px-2 bg-background"
+                            className="w-32 rounded-full border border-input h-9 text-[13px] font-medium px-3 bg-white dark:bg-input/30"
                             min={new Date().toISOString().split("T")[0]}
                         />
                         <span className="text-xs text-muted-foreground">to</span>
@@ -244,7 +276,7 @@ const FiltersBar = () => {
                             value={filters.checkOut || ""}
                             onChange={(e) => handleFilterChange("checkOut", e.target.value, null)}
                             placeholder="Check-out"
-                            className="w-32 rounded-xl border border-primary-400 h-9 text-sm px-2 bg-background"
+                            className="w-32 rounded-full border border-input h-9 text-[13px] font-medium px-3 bg-white dark:bg-input/30"
                             min={filters.checkIn || new Date().toISOString().split("T")[0]}
                         />
                     </div>
@@ -263,36 +295,40 @@ const FiltersBar = () => {
                                 label: PropertyTypeLabels[type as keyof typeof PropertyTypeLabels] || type,
                             })),
                         ]}
-                        triggerClassName="w-32 rounded-xl border-primary-400 h-9 text-sm"
+                        triggerClassName="w-32 rounded-full border-input h-9 text-[13px] font-medium"
                     />
                 </div>
             </div>
 
             {/* View Mode */}
             <div className="flex items-center">
-                <div className="flex border rounded-xl">
-                    <Button
-                        variant="ghost"
-                        size="sm"
+                <div className="flex items-center gap-1 rounded-full border border-input bg-white dark:bg-input/30 p-1">
+                    <button
+                        type="button"
+                        aria-label="List view"
                         className={cn(
-                            "px-2.5 py-1 rounded-none rounded-l-xl hover:bg-primary-600 hover:text-primary-50",
-                            viewMode === "list" ? "bg-primary-700 text-primary-50" : ""
+                            "flex items-center justify-center w-7 h-7 rounded-full transition-colors",
+                            viewMode === "list"
+                                ? "bg-primary text-white"
+                                : "text-muted-foreground hover:text-foreground"
                         )}
                         onClick={() => dispatch(setViewMode("list"))}
                     >
                         <List className="h-4 w-4" />
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="sm"
+                    </button>
+                    <button
+                        type="button"
+                        aria-label="Grid view"
                         className={cn(
-                            "px-2.5 py-1 rounded-none rounded-r-xl hover:bg-primary-600 hover:text-primary-50",
-                            viewMode === "grid" ? "bg-primary-700 text-primary-50" : ""
+                            "flex items-center justify-center w-7 h-7 rounded-full transition-colors",
+                            viewMode === "grid"
+                                ? "bg-primary text-white"
+                                : "text-muted-foreground hover:text-foreground"
                         )}
                         onClick={() => dispatch(setViewMode("grid"))}
                     >
                         <Grid className="h-4 w-4" />
-                    </Button>
+                    </button>
                 </div>
             </div>
         </div>

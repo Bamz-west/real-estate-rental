@@ -46,6 +46,11 @@ const TrendingCitiesSection = () => {
     };
   });
 
+  const mostActiveKey = cities.reduce(
+    (top, city) => (city.listingCount > top.count ? { key: city.key, count: city.listingCount } : top),
+    { key: "", count: 0 }
+  ).key;
+
   return (
     <div className="py-20 bg-muted/30">
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
@@ -56,18 +61,19 @@ const TrendingCitiesSection = () => {
           variants={containerVariants}
         >
           {/* Header */}
-          <motion.div variants={itemVariants} className="text-center mb-12">
-            <span className="inline-flex items-center gap-2 bg-primary-100 dark:bg-primary-900/50 text-primary-700 dark:text-primary-300 text-sm font-semibold px-4 py-1.5 rounded-full mb-3">
-              <TrendingUp className="w-3.5 h-3.5" />
-              Trending Cities
-            </span>
-            <h2 className="text-3xl lg:text-4xl font-bold text-foreground mt-3">
-              Explore rentals across Nigeria
-            </h2>
-            <p className="text-muted-foreground mt-3 max-w-xl mx-auto">
-              From the hustle of Lagos to the serenity of Abeokuta — find your
-              next home in any major city.
-            </p>
+          <motion.div variants={itemVariants} className="flex items-end justify-between gap-6 mb-10">
+            <div>
+              <p className="text-sm font-semibold text-primary uppercase tracking-wider">
+                Browse by area
+              </p>
+              <h2 className="font-display text-3xl lg:text-[40px] font-bold tracking-tight text-foreground mt-2">
+                Find your neighbourhood
+              </h2>
+              <p className="text-muted-foreground mt-3 max-w-lg">
+                From the hustle of Lagos to the calm of Abeokuta — pick a city
+                and see what&apos;s available.
+              </p>
+            </div>
           </motion.div>
 
           {/* City Grid */}
@@ -78,7 +84,9 @@ const TrendingCitiesSection = () => {
             {cities.map((city) => (
               <motion.div key={city.key} variants={itemVariants}>
                 <Link
-                  href={`/search?location=${encodeURIComponent(city.name)}`}
+                  href={`/search?location=${encodeURIComponent(
+                    city.name
+                  )}&coordinates=${city.coordinates[0]},${city.coordinates[1]}`}
                 >
                   <div className="group relative bg-card border border-border rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
                     {/* City Visual with skyline */}
@@ -117,13 +125,18 @@ const TrendingCitiesSection = () => {
                       {/* Gradient overlay for text */}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
 
-                      {/* Listing count badge */}
-                      {city.listingCount > 0 && (
+                      {/* Most-active tag / listing count badge */}
+                      {city.key === mostActiveKey && city.listingCount > 0 ? (
+                        <div className="absolute top-3 right-3 inline-flex items-center gap-1.5 bg-primary text-white text-xs font-semibold px-2.5 py-1 rounded-full">
+                          <TrendingUp className="w-3 h-3" />
+                          Most active
+                        </div>
+                      ) : city.listingCount > 0 ? (
                         <div className="absolute top-3 right-3 bg-white/20 backdrop-blur-md text-white text-xs font-semibold px-2.5 py-1 rounded-full border border-white/20">
                           {city.listingCount.toLocaleString()} listing
                           {city.listingCount !== 1 ? "s" : ""}
                         </div>
-                      )}
+                      ) : null}
 
                       {/* City name overlay */}
                       <div className="absolute bottom-3 left-4 right-4">

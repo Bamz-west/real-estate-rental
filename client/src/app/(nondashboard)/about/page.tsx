@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { HavynMark } from "@/components/HavynLogo";
 import {
   ShieldCheck,
   CreditCard,
@@ -11,13 +11,6 @@ import {
   Fingerprint,
   Home,
 } from "lucide-react";
-
-const stats = [
-  { value: "9+", label: "Cities Covered" },
-  { value: "24/7", label: "Platform Access" },
-  { value: "100%", label: "Verified Agents" },
-  { value: "0", label: "Hidden Fees" },
-];
 
 const values = [
   {
@@ -44,54 +37,22 @@ const AboutPage = () => {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-blue-50 via-white to-white dark:from-blue-950/20 dark:via-background dark:to-background">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-40 -right-40 w-80 h-80 bg-blue-100/50 dark:bg-blue-900/20 rounded-full blur-3xl" />
-          <div className="absolute -bottom-20 -left-20 w-60 h-60 bg-primary/5 rounded-full blur-3xl" />
-        </div>
-
-        <div className="relative max-w-6xl mx-auto px-6 sm:px-8 pt-20 pb-16">
+      <section className="bg-muted/30 dark:bg-muted/10 border-b border-border/50">
+        <div className="max-w-6xl mx-auto px-6 sm:px-8 pt-20 pb-16">
           <div className="flex items-center gap-2.5 mb-6">
-            <Image src="/havyn-icon.svg" alt="Havyn" width={28} height={28} />
-            <span
-              className="text-sm font-semibold text-primary tracking-wide uppercase"
-              style={{ fontFamily: "var(--font-dm-sans)" }}
-            >
-              About Havyn
-            </span>
+            <HavynMark size={24} />
+            <span className="text-sm font-semibold text-primary">About Havyn</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground leading-[1.1] max-w-3xl tracking-tight">
-            Renting in Nigeria,{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-blue-400 dark:from-blue-400 dark:to-blue-300">
-              reimagined.
-            </span>
+            Renting in Nigeria, without the guesswork.
           </h1>
 
           <p className="mt-6 text-lg sm:text-xl text-muted-foreground max-w-2xl leading-relaxed">
-            Havyn is a trusted rental marketplace connecting tenants, agents, and
-            landlords across Nigeria &mdash; with verified listings, secure payments,
-            and zero guesswork.
+            Havyn is a rental marketplace for tenants, agents, and landlords.
+            Listings are checked against ownership documents, payments run
+            through Paystack with receipts, and deposits sit in escrow.
           </p>
-        </div>
-      </section>
-
-      {/* Stats Bar */}
-      <section className="border-y border-border/50 bg-muted/30 dark:bg-muted/10">
-        <div className="max-w-6xl mx-auto px-6 sm:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-border/50">
-            {stats.map((stat) => (
-              <div
-                key={stat.label}
-                className="py-8 sm:py-10 text-center"
-              >
-                <p className="text-3xl sm:text-4xl font-bold text-foreground tracking-tight">
-                  {stat.value}
-                </p>
-                <p className="text-sm text-muted-foreground mt-1">{stat.label}</p>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -99,10 +60,7 @@ const AboutPage = () => {
       <section className="max-w-6xl mx-auto px-6 sm:px-8 py-20">
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
           <div>
-            <span className="text-xs font-semibold text-primary uppercase tracking-widest">
-              Our Mission
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-foreground mt-3 leading-tight">
+            <h2 className="text-3xl sm:text-4xl font-bold text-foreground leading-tight">
               No more scams.
               <br />
               No more surprises.
@@ -164,11 +122,8 @@ const AboutPage = () => {
       {/* Values Section */}
       <section className="bg-muted/30 dark:bg-muted/10 border-y border-border/50">
         <div className="max-w-6xl mx-auto px-6 sm:px-8 py-20">
-          <div className="text-center mb-14">
-            <span className="text-xs font-semibold text-primary uppercase tracking-widest">
-              Our Values
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-foreground mt-3">
+          <div className="mb-14">
+            <h2 className="text-3xl sm:text-4xl font-bold text-foreground">
               What drives us
             </h2>
           </div>
@@ -200,29 +155,17 @@ const AboutPage = () => {
       {/* Cities Section */}
       <section className="max-w-6xl mx-auto px-6 sm:px-8 py-20">
         <div className="text-center mb-10">
-          <span className="text-xs font-semibold text-primary uppercase tracking-widest">
-            Coverage
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-bold text-foreground mt-3">
-            Across Nigeria
+          <h2 className="text-3xl sm:text-4xl font-bold text-foreground">
+            Where we are today
           </h2>
           <p className="text-muted-foreground mt-3 max-w-lg mx-auto">
-            Available in major cities and expanding rapidly.
+            Live in four cities. We add a city once we can verify listings there
+            properly, not before.
           </p>
         </div>
 
         <div className="flex flex-wrap justify-center gap-3">
-          {[
-            "Lagos",
-            "Abuja",
-            "Port Harcourt",
-            "Ibadan",
-            "Enugu",
-            "Benin City",
-            "Kaduna",
-            "Kano",
-            "Lekki",
-          ].map((city) => (
+          {["Lagos", "Abuja", "Ibadan", "Abeokuta"].map((city) => (
             <span
               key={city}
               className="px-5 py-2.5 rounded-full bg-card border border-border/50 text-sm font-medium text-foreground hover:border-primary/50 hover:bg-primary/5 transition-colors cursor-default"
@@ -234,31 +177,26 @@ const AboutPage = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-blue-500 to-blue-700 dark:from-blue-800 dark:via-blue-700 dark:to-blue-900">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-white/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3" />
-          <div className="absolute bottom-0 left-0 w-72 h-72 bg-blue-400/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/4" />
-        </div>
-
-        <div className="relative max-w-4xl mx-auto px-6 sm:px-8 py-20 text-center">
+      <section className="bg-primary-950">
+        <div className="max-w-4xl mx-auto px-6 sm:px-8 py-20 text-center">
           <h2 className="text-3xl sm:text-4xl font-bold text-white leading-tight">
             Ready to find your next home?
           </h2>
-          <p className="text-blue-100 mt-4 text-lg max-w-xl mx-auto">
-            Join thousands of tenants, agents, and landlords already using Havyn to
-            rent smarter.
+          <p className="text-white/70 mt-4 text-lg max-w-xl mx-auto">
+            Browse verified listings, or write to us if you have questions
+            before you start.
           </p>
           <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/search"
-              className="inline-flex items-center justify-center gap-2 bg-white text-blue-600 font-semibold px-8 py-3.5 rounded-xl hover:bg-blue-50 transition-colors text-sm"
+              className="inline-flex items-center justify-center gap-2 bg-white text-primary-950 font-semibold px-8 py-3.5 rounded-xl hover:bg-white/90 transition-colors text-sm"
             >
               Browse Properties
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               href="/contact"
-              className="inline-flex items-center justify-center gap-2 border-2 border-white/30 text-white font-semibold px-8 py-3.5 rounded-xl hover:bg-white/10 transition-colors text-sm"
+              className="inline-flex items-center justify-center gap-2 border border-white/25 text-white font-semibold px-8 py-3.5 rounded-xl hover:bg-white/10 transition-colors text-sm"
             >
               Contact Us
             </Link>

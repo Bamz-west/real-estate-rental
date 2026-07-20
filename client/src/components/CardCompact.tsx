@@ -23,7 +23,7 @@ const CardCompact = ({
             initial={{ opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.25 }}
-            className="group bg-card rounded-2xl overflow-hidden border border-border/50 shadow-sm hover:shadow-md transition-all duration-300 w-full flex h-36"
+            className="group bg-card rounded-2xl overflow-hidden border border-border shadow-sm hover:shadow-md transition-all duration-300 w-full flex h-36"
         >
             <div className="relative w-1/3 overflow-hidden">
                 <Image

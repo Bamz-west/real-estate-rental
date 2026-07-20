@@ -119,6 +119,10 @@ import {
   requireSupportAdmin,
   requireOpsAdmin,
 } from "../middleware/adminRoleMiddleware";
+import {
+  getOpsAgentsOverview,
+  getOpsAgentDetail,
+} from "../controllers/opsControllers";
 
 const router = express.Router();
 
@@ -227,6 +231,11 @@ router.delete("/email-suppressions/:email", requireAdmin(), removeSuppressionAdm
 // refuses to delete admin accounts and self.
 router.get("/deletions", requireAdmin(), getAdminDeletions);
 router.post("/users/:cognitoId/delete", requireAdmin(), adminDeleteUser);
+
+// Ops team oversight — per-agent book, revenue attribution, audit trail.
+// Governance data (staff performance + platform revenue), so Super/Admin only.
+router.get("/ops-agents", requireAdmin(), getOpsAgentsOverview);
+router.get("/ops-agents/:id", requireAdmin(), getOpsAgentDetail);
 
 // Platform Settings — SuperAdmin only (mirrors the client /admin/settings
 // guard). Reads are SuperAdmin too since the page itself is SuperAdmin-gated.

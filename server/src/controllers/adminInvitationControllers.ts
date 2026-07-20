@@ -22,7 +22,12 @@ import { sendAdminInvitation } from "../lib/email";
 
 const VALID_ROLES: AdminRole[] = ["SuperAdmin", "Admin", "FinanceAdmin", "SupportAdmin", "PropertyOps"];
 const INVITE_TTL_HOURS = 24;
-const APP_URL = process.env.APP_URL || "https://havyn.ng";
+// Invite links must land on the admin frontend (the accept page lives on
+// admin.havyn.homes after the subdomain split). APP_URL is an acceptable
+// fallback — the client middleware redirects /admin-invite/* from the app
+// host to the admin host, preserving the token in the query string.
+const ADMIN_APP_URL =
+  process.env.ADMIN_APP_URL || process.env.APP_URL || "https://admin.havyn.homes";
 
 function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
@@ -315,7 +320,7 @@ export async function createInvitation(req: Request, res: Response): Promise<voi
       },
     });
 
-    const acceptUrl = `${APP_URL.replace(/\/$/, "")}/admin-invite/accept?token=${token}`;
+    const acceptUrl = `${ADMIN_APP_URL.replace(/\/$/, "")}/admin-invite/accept?token=${token}`;
     try {
       await sendAdminInvitation({
         toEmail: normalized,

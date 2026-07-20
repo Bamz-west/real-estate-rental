@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useGetFeaturedPropertiesQuery } from "@/state/api";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import Card from "@/components/Card";
 
@@ -34,25 +34,24 @@ const FeaturedListingsSection = () => {
           variants={containerVariants}
         >
           {/* Header */}
-          <motion.div variants={itemVariants} className="flex items-end justify-between mb-10">
+          <motion.div variants={itemVariants} className="flex items-end justify-between gap-6 mb-10">
             <div>
-              <span className="inline-flex items-center gap-2 bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-sm font-semibold px-4 py-1.5 rounded-full mb-3">
-                <Sparkles className="w-3.5 h-3.5" />
-                Featured
-              </span>
-              <h2 className="text-3xl lg:text-4xl font-bold text-foreground">
-                Top picks for you
+              <p className="text-sm font-semibold text-primary uppercase tracking-wider">
+                Featured this week
+              </p>
+              <h2 className="font-display text-3xl lg:text-[40px] font-bold tracking-tight text-foreground mt-2">
+                Handpicked for you
               </h2>
-              <p className="text-muted-foreground mt-2 max-w-lg">
-                Hand-picked properties from verified agents across Nigeria
+              <p className="text-muted-foreground mt-3 max-w-lg">
+                Properties from verified agents across Nigeria, reviewed by our team.
               </p>
             </div>
 
             <Link
               href="/search"
-              className="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-primary-600 hover:text-primary-700 transition-colors"
+              className="hidden sm:inline-flex items-center gap-2 shrink-0 h-11 px-5 rounded-full border border-border text-sm font-semibold text-foreground hover:bg-primary hover:text-white hover:border-primary transition-colors"
             >
-              View all listings
+              View all
               <ArrowRight className="w-4 h-4" />
             </Link>
           </motion.div>

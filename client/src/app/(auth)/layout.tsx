@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Building2, Shield, Star, MapPin, ArrowLeft } from "lucide-react";
+import HavynLogo from "@/components/HavynLogo";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -17,17 +18,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         {/* Content */}
         <div className="relative z-10 flex flex-col justify-between p-12 xl:p-16 w-full">
           {/* Logo */}
-          <div className="flex items-center gap-2.5">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none" className="w-11 h-11">
-              <g transform="translate(30, 30)">
-                <rect x="22" y="12" width="76" height="76" rx="18" fill="#ffffff"/>
-                <rect x="2" y="46" width="44" height="44" rx="11" fill="#ffffff" opacity="0.55"/>
-                <rect x="20" y="46" width="4" height="44" fill="#1a365d"/>
-                <circle cx="76" cy="34" r="5" fill="#1a365d"/>
-              </g>
-            </svg>
-            <span className="text-2xl font-bold text-white tracking-tight">havyn</span>
-          </div>
+          <HavynLogo size={34} white />
 
           {/* Tagline */}
           <div className="flex-1 flex flex-col justify-center max-w-md">

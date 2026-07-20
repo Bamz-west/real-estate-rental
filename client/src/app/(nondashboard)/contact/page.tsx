@@ -10,9 +10,9 @@ const contactInfo = [
   {
     icon: Mail,
     title: "Email Us",
-    detail: "hello@havyn.ng",
+    detail: "hello@havyn.homes",
     sub: "We respond within 24 hours",
-    href: "mailto:hello@havyn.ng",
+    href: "mailto:hello@havyn.homes",
   },
   {
     icon: Phone,

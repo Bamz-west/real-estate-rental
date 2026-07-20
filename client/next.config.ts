@@ -64,6 +64,11 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Rewrites barrel-file imports (import { debounce } from "lodash") into
+  // direct module imports so pages stop bundling entire libraries.
+  experimental: {
+    optimizePackageImports: ["lodash", "recharts", "date-fns", "@aws-amplify/ui-react"],
+  },
   async headers() {
     return [
       {

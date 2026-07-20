@@ -23,7 +23,7 @@ const Card = ({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="group bg-card rounded-2xl overflow-hidden border border-border/50 shadow-sm hover:shadow-lg transition-all duration-300 w-full"
+            className="group bg-card rounded-2xl overflow-hidden border border-border shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 w-full"
         >
             <div className="relative">
                 <div className="w-full h-52 relative overflow-hidden">
@@ -31,7 +31,7 @@ const Card = ({
                         src={imgSrc}
                         alt={property.name}
                         fill
-                        className="object-cover group-hover:scale-105 transition-transform duration-500"
+                        className="object-cover"
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                         onError={() => setImgSrc("/placeholder.jpg")}
                     />
