@@ -254,3 +254,65 @@ export const getAgentDirectory = async (req: Request, res: Response): Promise<vo
     res.status(500).json({ message: `Error fetching agent directory: ${error.message}` });
   }
 };
+
+/**
+ * GET /analytics/agents/:cognitoId — Public
+ * Single agent profile: identity, verification, aggregate rating, and their
+ * Live listings (same shape the featured-properties endpoint returns so the
+ * client can reuse the property Card).
+ */
+export const getAgentProfile = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { cognitoId } = req.params;
+
+    const manager = await prisma.manager.findUnique({
+      where: { cognitoId },
+      select: {
+        cognitoId: true,
+        name: true,
+        profileImageUrl: true,
+        isVerified: true,
+        verifiedAt: true,
+        agencyName: true,
+        agencyLogoUrl: true,
+        createdAt: true,
+        deletedAt: true,
+      },
+    });
+
+    if (!manager || manager.deletedAt) {
+      res.status(404).json({ message: "Agent not found" });
+      return;
+    }
+
+    const properties = await prisma.property.findMany({
+      where: { managerCognitoId: cognitoId, status: "Live" },
+      include: { location: true },
+      orderBy: [{ averageRating: "desc" }, { postedDate: "desc" }],
+      take: 60,
+    });
+
+    const totalReviews = properties.reduce((sum, p) => sum + (p.numberOfReviews || 0), 0);
+    const avgRating = totalReviews > 0
+      ? properties.reduce((sum, p) => sum + (p.averageRating || 0) * (p.numberOfReviews || 0), 0) / totalReviews
+      : null;
+    const cities = [...new Set(properties.map((p) => p.location?.city).filter(Boolean))];
+    const neighborhoods = [...new Set(properties.map((p) => p.neighborhood).filter(Boolean))];
+
+    const { deletedAt: _deletedAt, ...agent } = manager;
+    res.json({
+      agent: {
+        ...agent,
+        joinedAt: manager.createdAt,
+        listingCount: properties.length,
+        avgRating: avgRating ? Math.round(avgRating * 10) / 10 : null,
+        totalReviews,
+        cities,
+        neighborhoods,
+      },
+      properties,
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching agent profile: ${error.message}` });
+  }
+};

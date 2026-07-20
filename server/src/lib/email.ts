@@ -30,8 +30,17 @@ export function invalidateSuppressionCache(): void {
 // havyn.ng domain, which SES would reject → every welcome/notification email
 // silently failed).
 const FROM_EMAIL = process.env.SES_FROM_EMAIL || "noreply@havyn.homes";
+// SES configuration set (optional): attaches every send to an event
+// destination so bounces/complaints/deliveries are tracked per-stream in
+// CloudWatch + SNS. Create one in SES (e.g. "havyn-transactional") and set
+// SES_CONFIGURATION_SET; sends work fine without it.
+const SES_CONFIGURATION_SET = process.env.SES_CONFIGURATION_SET || undefined;
 const APP_NAME = "Havyn";
 const APP_URL = process.env.APP_URL || "https://havyn.homes";
+// Admin-facing links (support SLA alerts, etc.) point at the admin frontend,
+// which lives on its own subdomain. Falls back to APP_URL — the client
+// middleware redirects /admin/* from the app host to the admin host.
+const ADMIN_APP_URL = process.env.ADMIN_APP_URL || APP_URL;
 
 interface EmailParams {
   to: string;
@@ -76,6 +85,7 @@ async function sendEmail({ to, subject, html }: EmailParams): Promise<void> {
   const command = new SendEmailCommand({
     Source: `${APP_NAME} <${FROM_EMAIL}>`,
     Destination: { ToAddresses: [to] },
+    ...(SES_CONFIGURATION_SET ? { ConfigurationSetName: SES_CONFIGURATION_SET } : {}),
     Message: {
       Subject: { Data: subject, Charset: "UTF-8" },
       Body: {
@@ -826,7 +836,7 @@ export async function sendSlaWarning(params: {
       <p>Hi ${params.name},</p>
       <p>Ticket <strong>${params.ticketNumber}</strong>: "${params.subject}" has exceeded its SLA deadline without a first response.</p>
       <p>Please respond to this ticket immediately.</p>
-      <a href="${APP_URL}/admin/support" class="btn">View Ticket</a>
+      <a href="${ADMIN_APP_URL}/admin/support" class="btn">View Ticket</a>
     `,
   });
 }

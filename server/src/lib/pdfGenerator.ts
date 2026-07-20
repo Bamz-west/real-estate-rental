@@ -394,8 +394,10 @@ export async function generateLeasePdf(
     const sigBoxHeight = 120;
 
     // ── Manager / Agent signature box ──
-    if (lease.managerSignedAt && managerSigBuffer) {
-      // Digitally signed by manager
+    if (lease.managerSignedAt) {
+      // Digitally signed. A lease can be validly executed without a stored
+      // signature image (platform e-signature attestation) — never render an
+      // executed lease with blank signature lines.
       doc.rect(MARGIN, sigY, sigBoxWidth, sigBoxHeight).strokeColor(ACCENT_COLOR).lineWidth(1.5).stroke();
       doc.rect(MARGIN, sigY, sigBoxWidth, 20).fill(ACCENT_COLOR);
       doc.fontSize(8).font("Helvetica-Bold").fillColor("#ffffff")
@@ -404,7 +406,13 @@ export async function generateLeasePdf(
       doc.lineWidth(0.5);
       doc.fontSize(9).font("Helvetica").fillColor("#1f2937");
       doc.text(`Name: ${lease.managerSignedByName || manager.name}`, MARGIN + 12, sigY + 26);
-      doc.image(managerSigBuffer, MARGIN + 12, sigY + 42, { width: sigBoxWidth - 40, height: 36, fit: [sigBoxWidth - 40, 36] });
+      if (managerSigBuffer) {
+        doc.image(managerSigBuffer, MARGIN + 12, sigY + 42, { width: sigBoxWidth - 40, height: 36, fit: [sigBoxWidth - 40, 36] });
+      } else {
+        doc.fontSize(8).font("Helvetica-Oblique").fillColor(MUTED_COLOR)
+          .text("Digitally executed via Havyn platform e-signature", MARGIN + 12, sigY + 54, { width: sigBoxWidth - 24 });
+        doc.fontSize(9).font("Helvetica").fillColor("#1f2937");
+      }
       doc.text(`Date: ${formatDate(lease.managerSignedAt)}`, MARGIN + 12, sigY + 82);
       doc.fontSize(8).fillColor(MUTED_COLOR);
       doc.text(`IP: ${lease.managerSignedIp || "N/A"}  |  via Havyn Platform`, MARGIN + 12, sigY + 96);

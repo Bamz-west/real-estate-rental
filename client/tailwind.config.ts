@@ -10,6 +10,24 @@ const config: Config = {
   ],
   theme: {
   	extend: {
+  		// Wire the fonts loaded in app/layout.tsx into Tailwind — without this
+  		// mapping the whole app silently falls back to the system font stack.
+  		fontFamily: {
+  			sans: [
+  				'var(--font-jakarta)',
+  				'ui-sans-serif',
+  				'system-ui',
+  				'sans-serif',
+  			],
+  			display: [
+  				'var(--font-poppins)',
+  				'var(--font-jakarta)',
+  				'ui-sans-serif',
+  				'system-ui',
+  				'sans-serif',
+  			],
+  			mono: ['var(--font-geist-mono)', 'ui-monospace', 'monospace'],
+  		},
   		colors: {
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
@@ -28,11 +46,15 @@ const config: Config = {
   				'300': '#93c5fd',
   				'400': '#60a5fa',
   				'500': '#3b82f6',
-  				'600': '#2563eb',
-  				'700': '#1d4ed8',
-  				'800': '#1e40af',
-  				'900': '#1e3a8a',
-  				'950': '#172554',
+  				// Dark end shifted down one step so the app's dominant button
+  				// shade (bg-primary-700, ~100 usages) lands on the deep brand
+  				// blue #1e40af. Light tints (50–500) are untouched so badges,
+  				// rings, and on-dark text keep their contrast.
+  				'600': '#1d4ed8',
+  				'700': '#1e40af',
+  				'800': '#1e3a8a',
+  				'900': '#172554',
+  				'950': '#0f1b3d',
   				DEFAULT: 'hsl(var(--primary))',
   				foreground: 'hsl(var(--primary-foreground))'
   			},

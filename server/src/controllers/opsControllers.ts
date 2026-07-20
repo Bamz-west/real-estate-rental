@@ -54,6 +54,13 @@ function requesterRole(req: Request): string | undefined {
 function requesterAdminId(req: Request): number | undefined {
   return (req as Request & { admin?: { id?: number } }).admin?.id;
 }
+// Identity of the ops admin authorising an action, recorded onto the lease
+// row when they trigger a Havyn countersign (single or bulk).
+function requesterActor(req: Request): { name?: string; ip?: string } {
+  const admin = (req as Request & { admin?: { name?: string; email?: string } }).admin;
+  const ip = (req.headers["x-forwarded-for"] as string) || req.socket?.remoteAddress || undefined;
+  return { name: admin?.name || admin?.email, ip };
+}
 
 // Admins that can own a landlord book / be auto-routed to.
 const ASSIGNABLE_OPS_ROLES = ["PropertyOps", "Admin"] as const;
@@ -253,7 +260,7 @@ export const opsCountersignLease = async (req: Request, res: Response): Promise<
       res.status(404).json({ message: "Havyn-managed lease not found in your portfolio" });
       return;
     }
-    const acted = await autoCountersignHavynLease(id);
+    const acted = await autoCountersignHavynLease(id, requesterActor(req));
     if (!acted) {
       res.status(400).json({ message: "Lease is not awaiting Havyn co-signature" });
       return;
@@ -262,7 +269,7 @@ export const opsCountersignLease = async (req: Request, res: Response): Promise<
       action: "lease.countersigned",
       entityType: "Lease",
       entityId: id,
-      after: { leaseStatus: "Active", signedBy: "Havyn (ops)" },
+      after: { leaseStatus: "Active", signedBy: "Havyn (ops)", authorisedBy: requesterActor(req).name },
     });
     res.json({ message: "Lease countersigned and activated", leaseId: id });
   } catch (error: any) {
@@ -1032,7 +1039,7 @@ export const opsBulkCountersignLeases = async (req: Request, res: Response): Pro
           failed.push({ id, reason: "Not in your portfolio" });
           continue;
         }
-        const acted = await autoCountersignHavynLease(id);
+        const acted = await autoCountersignHavynLease(id, requesterActor(req));
         if (!acted) {
           failed.push({ id, reason: "Not awaiting countersignature" });
           continue;
@@ -1113,5 +1120,323 @@ export const opsBulkProcessRenewals = async (req: Request, res: Response): Promi
     res.json({ succeeded, failed, total: ids.length });
   } catch (error: any) {
     res.status(500).json({ message: `Error bulk-processing renewals: ${error.message}` });
+  }
+};
+
+// ─── OPS TEAM OVERSIGHT (SuperAdmin/Admin) ──────────────────
+// Per-ops-agent accountability: who manages what, what their book earns, and
+// what they've actually done. Powers compensation and workload decisions.
+
+const LEDGER_REVENUE_TYPES = [
+  "RevenueRentCommission",
+  "RevenueApplicationFee",
+  "RevenueLegalFee",
+  "RevenueServiceFee",
+  "RevenueAgencyFee",
+  "RevenueBookingCommission",
+  "RevenueLatePenalty",
+  "RevenueListingPromotion",
+  "RevenueSubscription",
+] as const;
+
+function sinceFromQuery(req: Request): { since: Date; days: number } {
+  const days = Math.min(Math.max(intParam(req.query.days) ?? 30, 1), 365);
+  return { since: new Date(Date.now() - days * 86_400_000), days };
+}
+
+/**
+ * GET /admin/ops-agents?days=30
+ * One row per ops agent (PropertyOps, or any admin holding a landlord book):
+ * book size, active leases, gross rent collected in the window, Havyn ledger
+ * revenue attributable to their properties, and audit-trail activity.
+ */
+export const getOpsAgentsOverview = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { since, days } = sinceFromQuery(req);
+
+    const agents = await prisma.admin.findMany({
+      where: {
+        OR: [{ role: "PropertyOps" }, { opsAssignedLandlords: { some: {} } }],
+      },
+      select: {
+        id: true,
+        cognitoId: true,
+        name: true,
+        email: true,
+        role: true,
+        isActive: true,
+        createdAt: true,
+        opsAssignedLandlords: { select: { cognitoId: true } },
+      },
+      orderBy: { name: "asc" },
+    });
+
+    // Map every Havyn-managed property to the agent owning its landlord's book.
+    const properties = await prisma.property.findMany({
+      where: { ...MANAGED, landlord: { is: { assignedOpsAgentId: { not: null } } } },
+      select: {
+        id: true,
+        landlord: { select: { assignedOpsAgentId: true } },
+      },
+    });
+    const propToAgent = new Map<number, number>();
+    for (const p of properties) {
+      if (p.landlord?.assignedOpsAgentId) propToAgent.set(p.id, p.landlord.assignedOpsAgentId);
+    }
+    const allPropertyIds = [...propToAgent.keys()];
+
+    const [leaseGroups, payments, ledgerGroups, auditGroups] = await Promise.all([
+      allPropertyIds.length
+        ? prisma.lease.groupBy({
+            by: ["propertyId"],
+            where: { propertyId: { in: allPropertyIds }, leaseStatus: { in: ["Active", "Signed"] } },
+            _count: { _all: true },
+          })
+        : Promise.resolve([] as any[]),
+      allPropertyIds.length
+        ? prisma.payment.findMany({
+            where: {
+              paymentStatus: "Paid",
+              paymentDate: { gte: since },
+              lease: { is: { propertyId: { in: allPropertyIds } } },
+            },
+            select: { amountPaid: true, lease: { select: { propertyId: true } } },
+          })
+        : Promise.resolve([] as any[]),
+      allPropertyIds.length
+        ? prisma.revenueLedger.groupBy({
+            by: ["propertyId"],
+            where: {
+              propertyId: { in: allPropertyIds },
+              eventTime: { gte: since },
+              type: { in: LEDGER_REVENUE_TYPES as any },
+            },
+            _sum: { amountKobo: true },
+          })
+        : Promise.resolve([] as any[]),
+      prisma.auditLog.groupBy({
+        by: ["actorId"],
+        where: {
+          actorId: { in: agents.map((a) => a.cognitoId) },
+          eventTime: { gte: since },
+        },
+        _count: { _all: true },
+        _max: { eventTime: true },
+      }),
+    ]);
+
+    const leasesByProp = new Map(leaseGroups.map((g: any) => [g.propertyId, g._count._all]));
+    const ledgerByProp = new Map(
+      ledgerGroups.map((g: any) => [g.propertyId, Number(g._sum.amountKobo ?? 0n)])
+    );
+    const auditByActor = new Map(
+      auditGroups.map((g: any) => [g.actorId, { count: g._count._all, last: g._max.eventTime }])
+    );
+
+    const grossByAgent = new Map<number, number>();
+    for (const pay of payments) {
+      const agentId = propToAgent.get(pay.lease.propertyId);
+      if (agentId) grossByAgent.set(agentId, (grossByAgent.get(agentId) ?? 0) + (pay.amountPaid || 0));
+    }
+
+    const rows = agents.map((a) => {
+      const propIds = [...propToAgent.entries()].filter(([, agentId]) => agentId === a.id).map(([pid]) => pid);
+      const activeLeases = propIds.reduce((sum, pid) => sum + (Number(leasesByProp.get(pid)) || 0), 0);
+      const havynRevenueKobo = propIds.reduce((sum, pid) => sum + (ledgerByProp.get(pid) ?? 0), 0);
+      const audit = auditByActor.get(a.cognitoId);
+      return {
+        id: a.id,
+        name: a.name,
+        email: a.email,
+        role: a.role,
+        isActive: a.isActive,
+        since: a.createdAt,
+        landlords: a.opsAssignedLandlords.length,
+        properties: propIds.length,
+        activeLeases,
+        grossRentNaira: Math.round(grossByAgent.get(a.id) ?? 0),
+        havynRevenueNaira: Math.round(havynRevenueKobo / 100),
+        actions: audit?.count ?? 0,
+        lastActionAt: audit?.last ?? null,
+      };
+    });
+
+    res.json({ days, agents: rows });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching ops agents overview: ${error.message}` });
+  }
+};
+
+/**
+ * GET /admin/ops-agents/:id?days=30
+ * Full accountability view for one ops agent: their landlord book with
+ * per-landlord property counts, revenue by ledger type, top properties by
+ * revenue, open queue counts, and their recent audit trail.
+ */
+export const getOpsAgentDetail = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = Number(req.params.id);
+    const { since, days } = sinceFromQuery(req);
+
+    const agent = await prisma.admin.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        cognitoId: true,
+        name: true,
+        email: true,
+        role: true,
+        isActive: true,
+        createdAt: true,
+        opsAssignedLandlords: { select: { cognitoId: true, name: true, email: true } },
+      },
+    });
+    if (!agent) {
+      res.status(404).json({ message: "Ops agent not found" });
+      return;
+    }
+
+    const properties = await prisma.property.findMany({
+      where: {
+        ...MANAGED,
+        landlord: { is: { assignedOpsAgentId: id } },
+      },
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        landlordCognitoId: true,
+        location: { select: { city: true } },
+      },
+      orderBy: { id: "desc" },
+    });
+    const propertyIds = properties.map((p) => p.id);
+
+    const [leaseGroups, revenueByType, revenueByProperty, payments, pendingCountersign, openMaintenance, pendingRenewals, auditTrail] =
+      await Promise.all([
+        propertyIds.length
+          ? prisma.lease.groupBy({
+              by: ["propertyId"],
+              where: { propertyId: { in: propertyIds }, leaseStatus: { in: ["Active", "Signed"] } },
+              _count: { _all: true },
+            })
+          : Promise.resolve([] as any[]),
+        propertyIds.length
+          ? prisma.revenueLedger.groupBy({
+              by: ["type"],
+              where: {
+                propertyId: { in: propertyIds },
+                eventTime: { gte: since },
+                type: { in: LEDGER_REVENUE_TYPES as any },
+              },
+              _sum: { amountKobo: true },
+            })
+          : Promise.resolve([] as any[]),
+        propertyIds.length
+          ? prisma.revenueLedger.groupBy({
+              by: ["propertyId"],
+              where: {
+                propertyId: { in: propertyIds },
+                eventTime: { gte: since },
+                type: { in: LEDGER_REVENUE_TYPES as any },
+              },
+              _sum: { amountKobo: true },
+            })
+          : Promise.resolve([] as any[]),
+        propertyIds.length
+          ? prisma.payment.findMany({
+              where: {
+                paymentStatus: "Paid",
+                paymentDate: { gte: since },
+                lease: { is: { propertyId: { in: propertyIds } } },
+              },
+              select: { amountPaid: true, lease: { select: { propertyId: true } } },
+            })
+          : Promise.resolve([] as any[]),
+        propertyIds.length
+          ? prisma.lease.count({ where: { propertyId: { in: propertyIds }, leaseStatus: "TenantSigned" } })
+          : Promise.resolve(0),
+        propertyIds.length
+          ? prisma.maintenanceRequest.count({
+              where: { propertyId: { in: propertyIds }, status: { in: [...OPEN_MAINTENANCE] } },
+            })
+          : Promise.resolve(0),
+        propertyIds.length
+          ? prisma.lease.count({ where: { propertyId: { in: propertyIds }, renewalStatus: "Requested" } })
+          : Promise.resolve(0),
+        prisma.auditLog.findMany({
+          where: { actorId: agent.cognitoId },
+          orderBy: { eventTime: "desc" },
+          take: 50,
+          select: {
+            eventTime: true,
+            action: true,
+            entityType: true,
+            entityId: true,
+            metadata: true,
+          },
+        }),
+      ]);
+
+    const leasesByProp = new Map(leaseGroups.map((g: any) => [g.propertyId, g._count._all]));
+    const revByProp = new Map(
+      revenueByProperty.map((g: any) => [g.propertyId, Number(g._sum.amountKobo ?? 0n)])
+    );
+    const grossRent = payments.reduce((sum: number, p: any) => sum + (p.amountPaid || 0), 0);
+
+    const landlordPropCounts = new Map<string, number>();
+    for (const p of properties) {
+      if (p.landlordCognitoId) {
+        landlordPropCounts.set(p.landlordCognitoId, (landlordPropCounts.get(p.landlordCognitoId) ?? 0) + 1);
+      }
+    }
+
+    res.json({
+      days,
+      agent: {
+        id: agent.id,
+        name: agent.name,
+        email: agent.email,
+        role: agent.role,
+        isActive: agent.isActive,
+        since: agent.createdAt,
+      },
+      landlords: agent.opsAssignedLandlords.map((l) => ({
+        ...l,
+        properties: landlordPropCounts.get(l.cognitoId) ?? 0,
+      })),
+      properties: properties.map((p) => ({
+        id: p.id,
+        name: p.name,
+        status: p.status,
+        city: p.location?.city ?? null,
+        activeLeases: Number(leasesByProp.get(p.id)) || 0,
+        revenueNaira: Math.round((revByProp.get(p.id) ?? 0) / 100),
+      })),
+      revenue: {
+        grossRentNaira: Math.round(grossRent),
+        havynRevenueNaira: Math.round(
+          revenueByType.reduce((sum: number, g: any) => sum + Number(g._sum.amountKobo ?? 0n), 0) / 100
+        ),
+        byType: revenueByType.map((g: any) => ({
+          type: g.type,
+          amountNaira: Math.round(Number(g._sum.amountKobo ?? 0n) / 100),
+        })),
+      },
+      queues: {
+        awaitingCountersign: pendingCountersign,
+        openMaintenance,
+        pendingRenewals,
+      },
+      recentActivity: auditTrail.map((a) => ({
+        eventTime: a.eventTime,
+        action: a.action,
+        entityType: a.entityType,
+        entityId: a.entityId,
+        metadata: a.metadata,
+      })),
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: `Error fetching ops agent detail: ${error.message}` });
   }
 };

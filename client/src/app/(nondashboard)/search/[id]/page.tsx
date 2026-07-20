@@ -5,8 +5,15 @@ import { useParams } from "next/navigation";
 import ImagePreviews from "./ImagePreviews";
 import PropertyOverview from "./PropertyOverview";
 import PropertyDetails from "./PropertyDetails";
-import PropertyLocation from "./PropertyLocation";
+import dynamic from "next/dynamic";
 import PropertyReviews from "./PropertyReviews";
+
+// Defers mapbox-gl (the heaviest client dependency) until the listing page
+// renders — it's below the fold here anyway.
+const PropertyLocation = dynamic(() => import("./PropertyLocation"), {
+    ssr: false,
+    loading: () => <div className="h-64 rounded-xl bg-muted/40 animate-pulse" />,
+});
 import { useState } from "react";
 import ContactWidget from "./ContactWidget";
 import BookingWidget from "./BookingWidget";

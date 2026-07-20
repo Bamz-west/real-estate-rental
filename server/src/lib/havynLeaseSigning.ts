@@ -12,7 +12,14 @@ import { isHavynAgent } from "./havynAgent";
  * Idempotent — a second call after activation is a no-op (status no longer
  * TenantSigned).
  */
-export async function autoCountersignHavynLease(leaseId: number): Promise<boolean> {
+export async function autoCountersignHavynLease(
+  leaseId: number,
+  // When a human ops admin triggers the countersign (single or bulk), record
+  // who authorised it — the lease is still executed in Havyn's name, but the
+  // authorising officer must be traceable on the lease row itself, not only in
+  // the audit log.
+  actor?: { name?: string; ip?: string }
+): Promise<boolean> {
   const lease = await prisma.lease.findUnique({
     where: { id: leaseId },
     include: { property: { include: { manager: true, landlord: true } }, tenant: true },
@@ -26,6 +33,15 @@ export async function autoCountersignHavynLease(leaseId: number): Promise<boolea
     where: { key: "havynAgentSignatureUrl" },
   });
   const signatureUrl = setting?.value || lease.property.manager?.signatureUrl || null;
+  if (!signatureUrl) {
+    // Still executes (name + timestamp + platform attestation are on the PDF),
+    // but ops should fix this: SuperAdmin → PUT /admin/settings
+    // { key: "havynAgentSignatureUrl" }.
+    console.warn(
+      `[lease] Countersigning lease ${leaseId} WITHOUT a signature image — ` +
+        `set the havynAgentSignatureUrl platform setting.`
+    );
+  }
 
   // Record that Havyn signed AS the landlord's authorised managing agent — the
   // authority delegated at ownership/authority verification. Surfacing the
@@ -39,7 +55,9 @@ export async function autoCountersignHavynLease(leaseId: number): Promise<boolea
     where: { id: leaseId },
     data: {
       managerSignedAt: new Date(),
-      managerSignedIp: "havyn-auto",
+      managerSignedIp: actor
+        ? `${actor.ip || "unknown"} (authorised by ${actor.name || "ops"})`
+        : "havyn-auto",
       managerSignedByName: signedByName,
       managerSignatureUrl: signatureUrl,
       leaseStatus: "Active",

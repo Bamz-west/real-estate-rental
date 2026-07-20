@@ -6,7 +6,8 @@ import RequireAdminTier from "@/components/RequireAdminTier";
 import OpsCommandBar from "@/components/ops/OpsCommandBar";
 import { cn } from "@/lib/utils";
 import { NAVBAR_HEIGHT } from "@/lib/constants";
-import { LayoutDashboard, Building, FileText, ScrollText, Wrench, CalendarDays, Contact, RefreshCw } from "lucide-react";
+import { useGetAuthUserQuery } from "@/state/api";
+import { LayoutDashboard, Building, FileText, ScrollText, Wrench, CalendarDays, Contact, RefreshCw, Users } from "lucide-react";
 
 const TABS = [
   { label: "Overview", href: "/admin/ops", icon: LayoutDashboard, exact: true },
@@ -19,8 +20,14 @@ const TABS = [
   { label: "Bookings", href: "/admin/ops/bookings", icon: CalendarDays },
 ];
 
+// Governance view (staff performance + revenue) — Super/Admin only.
+const TEAM_TAB = { label: "Team", href: "/admin/ops/team", icon: Users, exact: false };
+
 export default function OpsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { data: authUser } = useGetAuthUserQuery();
+  const tier = (authUser?.userInfo as { role?: string } | undefined)?.role;
+  const tabs = tier === "SuperAdmin" || tier === "Admin" ? [...TABS, TEAM_TAB] : TABS;
 
   return (
     <RequireAdminTier allowed={["SuperAdmin", "Admin", "PropertyOps"]}>
@@ -41,7 +48,7 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
               </div>
             </div>
             <nav className="flex gap-1 mt-4 -mb-px overflow-x-auto">
-              {TABS.map((t) => {
+              {tabs.map((t) => {
                 const active = t.exact ? pathname === t.href : pathname.startsWith(t.href);
                 return (
                   <Link

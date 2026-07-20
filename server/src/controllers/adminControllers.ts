@@ -1062,6 +1062,10 @@ const ALLOWED_SETTING_KEYS = new Set<string>([
   "lawyerName",
   "lawyerBarNumber",
   "lawyerStampUrl",
+  // Platform e-signature used when Havyn countersigns managed leases as the
+  // landlord's agent (read by autoCountersignHavynLease). Without it, the
+  // fallback is the Havyn agent Manager row's signatureUrl.
+  "havynAgentSignatureUrl",
 ]);
 
 export const updatePlatformSetting = async (req: Request, res: Response): Promise<void> => {

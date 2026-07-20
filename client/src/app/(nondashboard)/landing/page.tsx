@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useGetAuthUserQuery } from '@/state/api';
 import HeroSection from './HeroSection';
 import FeaturedListingsSection from './FeaturedListingsSection';
+import JustListedSection from './JustListedSection';
 import TrendingCitiesSection from './TrendingCitiesSection';
 import FeaturesSection from './FeaturesSection';
 import DiscoverSection from './DiscoverSection';
@@ -31,6 +32,8 @@ const Landing = () => {
       <FeaturedListingsSection />
 
       <TrendingCitiesSection />
+
+      <JustListedSection />
 
       <FeaturesSection />
 

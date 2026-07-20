@@ -787,6 +787,15 @@ export const api = createApi({
       invalidatesTags: ["Leases"],
     }),
 
+    // Ops team oversight (SuperAdmin/Admin): per-agent book + revenue + activity
+    getOpsAgentsOverview: build.query<{ days: number; agents: any[] }, { days?: number } | void>({
+      query: (args) => `admin/ops-agents?days=${args?.days ?? 30}`,
+    }),
+
+    getOpsAgentDetail: build.query<any, { id: number; days?: number }>({
+      query: ({ id, days }) => `admin/ops-agents/${id}?days=${days ?? 30}`,
+    }),
+
     // ─── ADMIN ENDPOINTS ───
     getAdminAnalytics: build.query<any, void>({
       query: () => "admin/analytics/overview",
@@ -1455,6 +1464,10 @@ export const api = createApi({
         if (params.verified) qp.set("verified", params.verified);
         return `analytics/agents?${qp.toString()}`;
       },
+    }),
+
+    getAgentProfile: build.query<{ agent: any; properties: Property[] }, string>({
+      query: (cognitoId) => `analytics/agents/${encodeURIComponent(cognitoId)}`,
     }),
 
     // ─── FEATURED LISTING ENDPOINTS ───
@@ -2759,6 +2772,8 @@ export const {
   useLazyGetOpsSearchQuery,
   useOpsBulkCountersignMutation,
   useOpsBulkProcessRenewalsMutation,
+  useGetOpsAgentsOverviewQuery,
+  useGetOpsAgentDetailQuery,
   useGetAdminListingsQuery,
   useGetAdminPendingListingsQuery,
   useGetFlaggedListingsQuery,
@@ -2825,6 +2840,7 @@ export const {
   useGetMarketDataQuery,
   useGetNeighborhoodGuideQuery,
   useGetAgentDirectoryQuery,
+  useGetAgentProfileQuery,
   // Landing Page
   useGetFeaturedPropertiesQuery,
   useGetCityStatsQuery,
