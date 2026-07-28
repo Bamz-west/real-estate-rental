@@ -33,6 +33,7 @@ export const propertySchema = z.object({
   country: z.string().min(1, "Country is required"),
   postalCode: z.string().min(1, "Postal code is required"),
   videoTourUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+  virtualTourUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
   // Shortlet fields
   listingMode: z.enum(["LongTerm", "Shortlet", "Both"]).optional(),
   nightlyPrice: z.coerce.number().min(0).optional(),

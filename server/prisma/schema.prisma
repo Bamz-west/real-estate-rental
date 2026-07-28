@@ -316,6 +316,10 @@ model Property {
   paymentFrequency       PaymentFrequency    @default(Monthly)
   securityDepositMonths  Int?                @default(1)
   videoTourUrl           String?
+  // 360°/VR walkthrough hosted by a third party (Kuula, Matterport, …). Stored
+  // as the share URL the agent pastes; only allow-listed hosts are accepted,
+  // since this URL ends up in an iframe. See server/src/lib/tourEmbeds.ts.
+  virtualTourUrl         String?
   promotedUntil          DateTime?
   fraudScore             Float?
   fraudFlags             String[]

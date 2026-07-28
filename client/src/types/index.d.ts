@@ -77,8 +77,12 @@ declare global {
     onOpenModal: () => void;
   }
 
-  interface ImagePreviewsProps {
+  interface MediaGalleryProps {
     images: string[];
+    /** Third-party video walkthrough (YouTube/Vimeo). Tab is hidden when absent. */
+    videoTourUrl?: string | null;
+    /** Third-party 360°/VR tour (Kuula, Matterport, …). Tab is hidden when absent. */
+    virtualTourUrl?: string | null;
   }
 
   interface PropertyDetailsProps {
@@ -100,9 +104,11 @@ declare global {
   }
 
   interface CardProps {
-    // `availableUnits`, `landlordBadge` and `isOwnershipVerified` are server-side
-    // enrichments added by getProperties — not stored Prisma columns.
-    property: Property & { availableUnits?: number; landlordBadge?: string | null; isOwnershipVerified?: boolean };
+    // `availableUnits`, `landlordBadge`, `isOwnershipVerified` and
+    // `distanceMeters` are server-side enrichments added by getProperties —
+    // not stored Prisma columns. `distanceMeters` is only present when the
+    // search included coordinates.
+    property: Property & { availableUnits?: number; landlordBadge?: string | null; isOwnershipVerified?: boolean; distanceMeters?: number };
     isFavorite: boolean;
     onFavoriteToggle: () => void;
     showFavoriteButton?: boolean;
@@ -110,7 +116,7 @@ declare global {
   }
 
   interface CardCompactProps {
-    property: Property & { availableUnits?: number; landlordBadge?: string | null; isOwnershipVerified?: boolean };
+    property: Property & { availableUnits?: number; landlordBadge?: string | null; isOwnershipVerified?: boolean; distanceMeters?: number };
     isFavorite: boolean;
     onFavoriteToggle: () => void;
     showFavoriteButton?: boolean;

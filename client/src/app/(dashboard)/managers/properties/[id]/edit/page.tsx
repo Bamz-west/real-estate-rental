@@ -22,6 +22,7 @@ import { ArrowLeft, Save, Trash2, Send, Loader2 } from "lucide-react";
 import Header from "@/components/Header";
 import Link from "next/link";
 import LeaseClauseEditor from "@/components/LeaseClauseEditor";
+import { toast } from "sonner";
 
 const EditPropertyPage = () => {
   const { id } = useParams();
@@ -63,6 +64,8 @@ const EditPropertyPage = () => {
     checkOutTime: "11:00",
     houseRules: "",
     cancellationPolicy: "",
+    videoTourUrl: "",
+    virtualTourUrl: "",
   });
 
   useEffect(() => {
@@ -97,6 +100,8 @@ const EditPropertyPage = () => {
         checkOutTime: property.checkOutTime || "11:00",
         houseRules: property.houseRules || "",
         cancellationPolicy: property.cancellationPolicy || "",
+        videoTourUrl: property.videoTourUrl || "",
+        virtualTourUrl: property.virtualTourUrl || "",
       });
     }
   }, [property]);
@@ -114,7 +119,14 @@ const EditPropertyPage = () => {
     // Annual rent is always derived from the monthly rent — never send a stale
     // value the server would otherwise honour.
     const pricePerAnnum = (Number(form.pricePerMonth) || 0) * 12;
-    await updateProperty({ id: propertyId, ...form, pricePerAnnum });
+    try {
+      await updateProperty({ id: propertyId, ...form, pricePerAnnum }).unwrap();
+    } catch (err: any) {
+      // The server rejects things the form can't check for itself — an
+      // unsupported tour host, for one. Navigating away would hide that.
+      toast.error(err?.data?.message || "Couldn't save your changes. Please try again.");
+      return;
+    }
     router.push(propertiesPath);
   };
 
@@ -328,6 +340,37 @@ const EditPropertyPage = () => {
                 {label}
               </label>
             ))}
+          </div>
+        </div>
+
+        {/* Tours */}
+        <div className="p-6 space-y-4">
+          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Tours</h2>
+
+          <div>
+            <label className="text-sm font-medium text-foreground mb-1 block">Video Tour URL</label>
+            <Input
+              type="url"
+              placeholder="https://www.youtube.com/watch?v=..."
+              value={form.videoTourUrl}
+              onChange={(e) => setForm((p) => ({ ...p, videoTourUrl: e.target.value }))}
+              className="rounded-xl border-border/50"
+            />
+            <p className="text-xs text-muted-foreground mt-1">YouTube or Vimeo. Leave blank if there isn&apos;t one.</p>
+          </div>
+
+          <div>
+            <label className="text-sm font-medium text-foreground mb-1 block">360° Tour URL</label>
+            <Input
+              type="url"
+              placeholder="https://kuula.co/share/..."
+              value={form.virtualTourUrl}
+              onChange={(e) => setForm((p) => ({ ...p, virtualTourUrl: e.target.value }))}
+              className="rounded-xl border-border/50"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Share link from Kuula, Matterport, Momento360, Theta360, Roundme, EyeSpy360, Cupix or iGuide.
+            </p>
           </div>
         </div>
 

@@ -1,6 +1,5 @@
 import { useGetPropertyQuery } from '@/state/api';
-import { Bath, Bed, House, MapPin, Star, ShieldCheck, Sofa, Zap, Video, Building2 } from 'lucide-react';
-import { getEmbedUrl } from '@/lib/videoUtils';
+import { Bath, Bed, House, MapPin, Star, ShieldCheck, Sofa, Zap, Building2 } from 'lucide-react';
 import { formatNaira } from '@/lib/utils';
 
 const PropertyOverview = ({ propertyId }: PropertyOverviewProps) => {
@@ -130,24 +129,6 @@ const PropertyOverview = ({ propertyId }: PropertyOverviewProps) => {
                 <h2 className="text-lg font-semibold text-foreground mb-3">About this property</h2>
                 <p className="text-muted-foreground leading-relaxed">{property.description}</p>
             </div>
-
-            {/* Video Tour */}
-            {property.videoTourUrl && getEmbedUrl(property.videoTourUrl) && (
-                <div className="mb-8">
-                    <h2 className="text-lg font-semibold text-foreground mb-3 flex items-center gap-2">
-                        <Video className="w-5 h-5" /> Video Tour
-                    </h2>
-                    <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-border/50">
-                        <iframe
-                            src={getEmbedUrl(property.videoTourUrl)!}
-                            title="Video Tour"
-                            className="absolute inset-0 w-full h-full"
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                            allowFullScreen
-                        />
-                    </div>
-                </div>
-            )}
         </div>
     );
 };

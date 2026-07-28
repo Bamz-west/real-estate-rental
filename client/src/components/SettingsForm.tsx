@@ -23,7 +23,7 @@ const SignaturePad = dynamic(() => import("./SignaturePad"), { ssr: false });
 const verificationTierConfig = {
     unverified: {
         label: "Unverified",
-        description: "Complete your profile to unlock all features",
+        description: "Complete your profile, then verify your identity to unlock all features.",
         icon: ShieldAlert,
         color: "text-red-500 dark:text-red-400",
         bg: "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800",
@@ -83,12 +83,34 @@ const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImage
     const [appealReason, setAppealReason] = useState("");
     const fileInputRef = useRef<HTMLInputElement>(null);
     const verificationInputRef = useRef<HTMLInputElement>(null);
+    const formRef = useRef<HTMLFormElement>(null);
     const form = useForm<SettingsFormData>({
         resolver: zodResolver(settingsSchema),
         defaultValues: initialData
     });
 
     const verificationStatus = (initialData as any)?.verificationStatus;
+
+    /** Mirrors the server's profile-completeness check (see
+     * server/src/lib/profileCompleteness.ts) so we can tell the user exactly
+     * what is blocking identity verification instead of just flagging it. */
+    const missingProfileFields = (
+        [
+            ["name", "Full name"],
+            ["email", "Email address"],
+            ["phoneNumber", "Phone number"],
+        ] as const
+    )
+        .filter(([key]) => !((initialData as any)?.[key] || "").toString().trim())
+        .map(([, label]) => label);
+
+    const startEditingProfile = () => {
+        setEditMode(true);
+        // Give the fields a frame to enable before scrolling them into view.
+        requestAnimationFrame(() => {
+            formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+    };
 
     const toggleEditMode = () => {
         setEditMode((prev) => !prev);
@@ -194,10 +216,17 @@ const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImage
         });
     };
 
+    // Unverified users used to see a warning with no way to act on it. They now
+    // get the same section, with the profile step surfaced as the blocker.
     const showVerificationSection =
-        (verificationTier === "profile_complete" || verificationTier === "expired") &&
+        (verificationTier === "unverified" ||
+            verificationTier === "profile_complete" ||
+            verificationTier === "expired") &&
         verificationStatus !== "pending" &&
         verificationStatus !== "appeal_pending";
+
+    const profileBlocksVerification =
+        verificationTier === "unverified" || missingProfileFields.length > 0;
 
     const showPendingStatus = verificationStatus === "pending";
     const showRejectionNotice = verificationStatus === "rejected";
@@ -409,13 +438,39 @@ const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImage
                                     }
                                 </p>
 
+                                {/* Step 1 (only when it's actually blocking): finish the profile */}
+                                {profileBlocksVerification && (
+                                    <div className="mt-3 p-3 rounded-lg bg-background/70 border border-border/60">
+                                        <p className="text-xs font-medium text-foreground">
+                                            First, finish your profile
+                                        </p>
+                                        <p className="text-[11px] text-muted-foreground mt-1">
+                                            {missingProfileFields.length > 0
+                                                ? `We still need your ${missingProfileFields
+                                                      .join(", ")
+                                                      .replace(/, ([^,]*)$/, " and $1")
+                                                      .toLowerCase()} before you can verify.`
+                                                : "Add the missing details below, then come back to verify."}
+                                        </p>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={startEditingProfile}
+                                            className="text-xs h-8 px-3 mt-2"
+                                        >
+                                            <User className="w-3 h-3 mr-1.5" />
+                                            Complete profile
+                                        </Button>
+                                    </div>
+                                )}
+
                                 {/* Primary: Smile Identity biometric KYC */}
                                 <div className="mt-3 space-y-2">
                                     <Button
                                         type="button"
                                         onClick={handleSmileVerification}
-                                        disabled={loadingSmile}
-                                        className="bg-primary-700 text-white hover:bg-primary-800 text-xs h-9 px-4"
+                                        disabled={loadingSmile || profileBlocksVerification}
+                                        className="bg-primary-700 text-white hover:bg-primary-800 text-xs h-9 px-4 disabled:opacity-50"
                                     >
                                         {loadingSmile ? (
                                             <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
@@ -430,7 +485,7 @@ const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImage
                                     </p>
 
                                     {/* Fallback: manual document upload */}
-                                    <div className="pt-2 border-t border-border/50 mt-3">
+                                    <div className={`pt-2 border-t border-border/50 mt-3 ${profileBlocksVerification ? "hidden" : ""}`}>
                                         {!showManualUpload ? (
                                             <button
                                                 type="button"
@@ -482,6 +537,7 @@ const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImage
 
                 <Form {...form}>
                     <form
+                        ref={formRef}
                         onSubmit={form.handleSubmit(handleSubmit)}
                         className="space-y-6"
                     >

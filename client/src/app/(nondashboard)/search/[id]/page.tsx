@@ -2,7 +2,7 @@
 
 import { useGetAuthUserQuery, useGetPropertyQuery } from "@/state/api";
 import { useParams } from "next/navigation";
-import ImagePreviews from "./ImagePreviews";
+import MediaGallery from "./MediaGallery";
 import PropertyOverview from "./PropertyOverview";
 import PropertyDetails from "./PropertyDetails";
 import dynamic from "next/dynamic";
@@ -38,7 +38,11 @@ const SingleListing = () => {
 
     return (
         <div className="bg-background min-h-screen">
-            <ImagePreviews images={galleryImages} />
+            <MediaGallery
+                images={galleryImages}
+                videoTourUrl={property?.videoTourUrl}
+                virtualTourUrl={property?.virtualTourUrl}
+            />
 
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
                 <div className="flex flex-col lg:flex-row gap-8">

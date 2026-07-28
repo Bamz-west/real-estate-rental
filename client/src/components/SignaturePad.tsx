@@ -8,41 +8,56 @@ import { Eraser, Check, PenLine } from "lucide-react";
 interface SignaturePadProps {
   onSave: (blob: Blob) => void;
   existingSignatureUrl?: string | null;
-  width?: number;
+  /** Max drawing width in CSS px. The pad still fills a narrower container. */
+  maxWidth?: number;
   height?: number;
 }
 
-const SignaturePad = ({ onSave, existingSignatureUrl, width = 400, height = 200 }: SignaturePadProps) => {
+const SignaturePad = ({ onSave, existingSignatureUrl, maxWidth = 900, height = 200 }: SignaturePadProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const padRef = useRef<SignaturePadLib | null>(null);
   const [isEmpty, setIsEmpty] = useState(true);
   const [mode, setMode] = useState<"view" | "draw">(existingSignatureUrl ? "view" : "draw");
 
+  /** Resize the backing store to the container while preserving any strokes.
+   * Changing canvas.width/height wipes the bitmap AND the ctx transform, so we
+   * snapshot the vector stroke data and replay it at the new size. */
   const resizeCanvas = useCallback(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !padRef.current) return;
+    const pad = padRef.current;
+    if (!canvas || !pad) return;
 
     const container = canvas.parentElement;
     if (!container) return;
 
-    const ratio = window.devicePixelRatio || 1;
-    const containerWidth = container.clientWidth;
-    const canvasWidth = Math.min(containerWidth, width);
-    const canvasHeight = height;
+    const cssWidth = Math.min(container.clientWidth, maxWidth);
+    if (cssWidth <= 0) return;
 
-    canvas.width = canvasWidth * ratio;
-    canvas.height = canvasHeight * ratio;
-    canvas.style.width = `${canvasWidth}px`;
-    canvas.style.height = `${canvasHeight}px`;
+    const ratio = window.devicePixelRatio || 1;
+    const strokes = pad.toData();
+
+    canvas.width = cssWidth * ratio;
+    canvas.height = height * ratio;
+    canvas.style.width = `${cssWidth}px`;
+    canvas.style.height = `${height}px`;
 
     const ctx = canvas.getContext("2d");
     if (ctx) ctx.scale(ratio, ratio);
 
-    padRef.current.clear();
-    setIsEmpty(true);
-  }, [width, height]);
+    pad.clear();
+    if (strokes.length > 0) {
+      pad.fromData(strokes);
+      setIsEmpty(false);
+    } else {
+      setIsEmpty(true);
+    }
+  }, [maxWidth, height]);
 
   useEffect(() => {
+    // In "view" mode the canvas isn't mounted — the pad is created when the
+    // user switches to "draw", which is why `mode` has to be a dependency.
+    if (mode !== "draw") return;
+
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -57,13 +72,18 @@ const SignaturePad = ({ onSave, existingSignatureUrl, width = 400, height = 200 
     padRef.current = pad;
 
     resizeCanvas();
-    window.addEventListener("resize", resizeCanvas);
+
+    // The container can change width without the window resizing (sidebar
+    // collapse, layout shift), so observe the element itself.
+    const observer = new ResizeObserver(() => resizeCanvas());
+    if (canvas.parentElement) observer.observe(canvas.parentElement);
 
     return () => {
+      observer.disconnect();
       pad.off();
-      window.removeEventListener("resize", resizeCanvas);
+      padRef.current = null;
     };
-  }, [resizeCanvas]);
+  }, [mode, resizeCanvas]);
 
   const handleClear = () => {
     padRef.current?.clear();
@@ -111,8 +131,13 @@ const SignaturePad = ({ onSave, existingSignatureUrl, width = 400, height = 200 
       <p className="text-xs text-muted-foreground">
         Draw your signature below using your mouse or finger
       </p>
-      <div className="border-2 border-dashed border-border/70 rounded-xl overflow-hidden bg-white dark:bg-zinc-950 touch-none">
-        <canvas ref={canvasRef} />
+      <div
+        className="relative border-2 border-dashed border-border/70 rounded-xl overflow-hidden bg-white dark:bg-zinc-950 touch-none"
+        style={{ height }}
+      >
+        {/* Signing baseline — sits behind the canvas so strokes draw over it */}
+        <div className="pointer-events-none absolute inset-x-6 bottom-9 border-b border-dashed border-border/60" />
+        <canvas ref={canvasRef} className="relative block" />
       </div>
       <div className="flex gap-2">
         <Button

@@ -1,10 +1,10 @@
 "use client";
 
-import { Bath, Bed, Heart, House, MapPin, Star, ShieldCheck, Crown } from "lucide-react";
+import { Bath, Bed, Heart, House, MapPin, Star, ShieldCheck, Crown, Video } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { formatNaira } from "@/lib/utils";
+import { formatNaira, formatDistance } from "@/lib/utils";
 import { motion } from "framer-motion";
 
 const CardCompact = ({
@@ -62,6 +62,22 @@ const CardCompact = ({
                         </span>
                     )}
                 </div>
+
+                {/* Media affordances — a walkthrough is a real reason to click. */}
+                {(property.virtualTourUrl || property.videoTourUrl) && (
+                    <div className="absolute bottom-2 right-2 flex gap-1">
+                        {property.videoTourUrl && (
+                            <span className="bg-black/55 backdrop-blur-sm text-white p-1 rounded-md" title="Video tour">
+                                <Video className="w-2.5 h-2.5" />
+                            </span>
+                        )}
+                        {property.virtualTourUrl && (
+                            <span className="bg-black/55 backdrop-blur-sm text-white text-[9px] font-semibold px-1.5 py-1 rounded-md" title="360° tour">
+                                360°
+                            </span>
+                        )}
+                    </div>
+                )}
             </div>
 
             <div className="w-2/3 p-4 flex flex-col justify-between">
@@ -98,6 +114,11 @@ const CardCompact = ({
                     <div className="flex items-center text-muted-foreground text-xs mt-1">
                         <MapPin className="w-3 h-3 mr-0.5 flex-shrink-0" />
                         <span className="truncate">{property?.location?.address}, {property?.location?.city}</span>
+                        {typeof property.distanceMeters === "number" && (
+                            <span className="ml-1.5 shrink-0 font-medium text-primary">
+                                {formatDistance(property.distanceMeters)}
+                            </span>
+                        )}
                     </div>
 
                     <div className="flex items-center gap-1 mt-1.5">

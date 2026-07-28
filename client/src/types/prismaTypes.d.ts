@@ -54,6 +54,11 @@ export type Application = $Result.DefaultSelection<Prisma.$ApplicationPayload>
  */
 export type Lease = $Result.DefaultSelection<Prisma.$LeasePayload>
 /**
+ * Model Unit
+ * 
+ */
+export type Unit = $Result.DefaultSelection<Prisma.$UnitPayload>
+/**
  * Model Payment
  * 
  */
@@ -561,6 +566,16 @@ export const TicketPriority: {
 export type TicketPriority = (typeof TicketPriority)[keyof typeof TicketPriority]
 
 
+export const UnitStatus: {
+  Available: 'Available',
+  Occupied: 'Occupied',
+  Maintenance: 'Maintenance',
+  Unavailable: 'Unavailable'
+};
+
+export type UnitStatus = (typeof UnitStatus)[keyof typeof UnitStatus]
+
+
 export const AppealStatus: {
   Pending: 'Pending',
   Approved: 'Approved',
@@ -604,7 +619,10 @@ export const OwnershipDocType: {
   CofO: 'CofO',
   DeedOfAssignment: 'DeedOfAssignment',
   SurveyPlan: 'SurveyPlan',
-  Receipt: 'Receipt'
+  Receipt: 'Receipt',
+  AuthorizationToLet: 'AuthorizationToLet',
+  ManagementAgreement: 'ManagementAgreement',
+  PowerOfAttorney: 'PowerOfAttorney'
 };
 
 export type OwnershipDocType = (typeof OwnershipDocType)[keyof typeof OwnershipDocType]
@@ -847,6 +865,10 @@ export const TicketStatus: typeof $Enums.TicketStatus
 export type TicketPriority = $Enums.TicketPriority
 
 export const TicketPriority: typeof $Enums.TicketPriority
+
+export type UnitStatus = $Enums.UnitStatus
+
+export const UnitStatus: typeof $Enums.UnitStatus
 
 export type AppealStatus = $Enums.AppealStatus
 
@@ -1124,6 +1146,16 @@ export class PrismaClient<
     * ```
     */
   get lease(): Prisma.LeaseDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.unit`: Exposes CRUD operations for the **Unit** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more Units
+    * const units = await prisma.unit.findMany()
+    * ```
+    */
+  get unit(): Prisma.UnitDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.payment`: Exposes CRUD operations for the **Payment** model.
@@ -1942,6 +1974,7 @@ export namespace Prisma {
     Location: 'Location',
     Application: 'Application',
     Lease: 'Lease',
+    Unit: 'Unit',
     Payment: 'Payment',
     Booking: 'Booking',
     Refund: 'Refund',
@@ -1997,7 +2030,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "property" | "manager" | "tenant" | "landlord" | "ownershipVerification" | "location" | "application" | "lease" | "payment" | "booking" | "refund" | "admin" | "adminAction" | "report" | "review" | "conversation" | "message" | "maintenanceRequest" | "notification" | "savedSearch" | "propertyView" | "subscription" | "landlordSubscription" | "payoutAccount" | "paymentSplit" | "payout" | "escrowHold" | "propertyPayoutConfig" | "depositClaim" | "moveInInvoice" | "verificationAppeal" | "supportTicket" | "ticketReply" | "cannedResponse" | "faqArticle" | "platformSetting" | "emailSuppression" | "auditLog" | "revenueLedger" | "userMfa" | "mfaVerification" | "adminInvitation" | "fourEyesApproval" | "accountDeletion" | "adminSession"
+      modelProps: "property" | "manager" | "tenant" | "landlord" | "ownershipVerification" | "location" | "application" | "lease" | "unit" | "payment" | "booking" | "refund" | "admin" | "adminAction" | "report" | "review" | "conversation" | "message" | "maintenanceRequest" | "notification" | "savedSearch" | "propertyView" | "subscription" | "landlordSubscription" | "payoutAccount" | "paymentSplit" | "payout" | "escrowHold" | "propertyPayoutConfig" | "depositClaim" | "moveInInvoice" | "verificationAppeal" | "supportTicket" | "ticketReply" | "cannedResponse" | "faqArticle" | "platformSetting" | "emailSuppression" | "auditLog" | "revenueLedger" | "userMfa" | "mfaVerification" | "adminInvitation" | "fourEyesApproval" | "accountDeletion" | "adminSession"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -2574,6 +2607,80 @@ export namespace Prisma {
           count: {
             args: Prisma.LeaseCountArgs<ExtArgs>
             result: $Utils.Optional<LeaseCountAggregateOutputType> | number
+          }
+        }
+      }
+      Unit: {
+        payload: Prisma.$UnitPayload<ExtArgs>
+        fields: Prisma.UnitFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.UnitFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UnitPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.UnitFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UnitPayload>
+          }
+          findFirst: {
+            args: Prisma.UnitFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UnitPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.UnitFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UnitPayload>
+          }
+          findMany: {
+            args: Prisma.UnitFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UnitPayload>[]
+          }
+          create: {
+            args: Prisma.UnitCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UnitPayload>
+          }
+          createMany: {
+            args: Prisma.UnitCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.UnitCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UnitPayload>[]
+          }
+          delete: {
+            args: Prisma.UnitDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UnitPayload>
+          }
+          update: {
+            args: Prisma.UnitUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UnitPayload>
+          }
+          deleteMany: {
+            args: Prisma.UnitDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.UnitUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.UnitUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UnitPayload>[]
+          }
+          upsert: {
+            args: Prisma.UnitUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UnitPayload>
+          }
+          aggregate: {
+            args: Prisma.UnitAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateUnit>
+          }
+          groupBy: {
+            args: Prisma.UnitGroupByArgs<ExtArgs>
+            result: $Utils.Optional<UnitGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.UnitCountArgs<ExtArgs>
+            result: $Utils.Optional<UnitCountAggregateOutputType> | number
           }
         }
       }
@@ -5407,6 +5514,7 @@ export namespace Prisma {
     location?: LocationOmit
     application?: ApplicationOmit
     lease?: LeaseOmit
+    unit?: UnitOmit
     payment?: PaymentOmit
     booking?: BookingOmit
     refund?: RefundOmit
@@ -5550,6 +5658,7 @@ export namespace Prisma {
     propertyViews: number
     ownershipVerifications: number
     supportTickets: number
+    units: number
   }
 
   export type PropertyCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5565,6 +5674,7 @@ export namespace Prisma {
     propertyViews?: boolean | PropertyCountOutputTypeCountPropertyViewsArgs
     ownershipVerifications?: boolean | PropertyCountOutputTypeCountOwnershipVerificationsArgs
     supportTickets?: boolean | PropertyCountOutputTypeCountSupportTicketsArgs
+    units?: boolean | PropertyCountOutputTypeCountUnitsArgs
   }
 
   // Custom InputTypes
@@ -5660,6 +5770,13 @@ export namespace Prisma {
    */
   export type PropertyCountOutputTypeCountSupportTicketsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: SupportTicketWhereInput
+  }
+
+  /**
+   * PropertyCountOutputType without action
+   */
+  export type PropertyCountOutputTypeCountUnitsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: UnitWhereInput
   }
 
 
@@ -5922,6 +6039,7 @@ export namespace Prisma {
    */
 
   export type LeaseCountOutputType = {
+    occupiedUnits: number
     payments: number
     refunds: number
     escrowHolds: number
@@ -5929,6 +6047,7 @@ export namespace Prisma {
   }
 
   export type LeaseCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    occupiedUnits?: boolean | LeaseCountOutputTypeCountOccupiedUnitsArgs
     payments?: boolean | LeaseCountOutputTypeCountPaymentsArgs
     refunds?: boolean | LeaseCountOutputTypeCountRefundsArgs
     escrowHolds?: boolean | LeaseCountOutputTypeCountEscrowHoldsArgs
@@ -5944,6 +6063,13 @@ export namespace Prisma {
      * Select specific fields to fetch from the LeaseCountOutputType
      */
     select?: LeaseCountOutputTypeSelect<ExtArgs> | null
+  }
+
+  /**
+   * LeaseCountOutputType without action
+   */
+  export type LeaseCountOutputTypeCountOccupiedUnitsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: UnitWhereInput
   }
 
   /**
@@ -6072,12 +6198,14 @@ export namespace Prisma {
     actions: number
     reports: number
     assignedTickets: number
+    opsAssignedLandlords: number
   }
 
   export type AdminCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     actions?: boolean | AdminCountOutputTypeCountActionsArgs
     reports?: boolean | AdminCountOutputTypeCountReportsArgs
     assignedTickets?: boolean | AdminCountOutputTypeCountAssignedTicketsArgs
+    opsAssignedLandlords?: boolean | AdminCountOutputTypeCountOpsAssignedLandlordsArgs
   }
 
   // Custom InputTypes
@@ -6110,6 +6238,13 @@ export namespace Prisma {
    */
   export type AdminCountOutputTypeCountAssignedTicketsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: SupportTicketWhereInput
+  }
+
+  /**
+   * AdminCountOutputType without action
+   */
+  export type AdminCountOutputTypeCountOpsAssignedLandlordsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: LandlordWhereInput
   }
 
 
@@ -6339,6 +6474,7 @@ export namespace Prisma {
     status: $Enums.ListingStatus | null
     verifiedAt: Date | null
     verifiedBy: number | null
+    ownershipVerifiedAt: Date | null
     rejectionReason: string | null
     totalUnits: number | null
     listingMode: $Enums.ListingMode | null
@@ -6355,6 +6491,7 @@ export namespace Prisma {
     paymentFrequency: $Enums.PaymentFrequency | null
     securityDepositMonths: number | null
     videoTourUrl: string | null
+    virtualTourUrl: string | null
     promotedUntil: Date | null
     fraudScore: number | null
     locationId: number | null
@@ -6392,6 +6529,7 @@ export namespace Prisma {
     status: $Enums.ListingStatus | null
     verifiedAt: Date | null
     verifiedBy: number | null
+    ownershipVerifiedAt: Date | null
     rejectionReason: string | null
     totalUnits: number | null
     listingMode: $Enums.ListingMode | null
@@ -6408,6 +6546,7 @@ export namespace Prisma {
     paymentFrequency: $Enums.PaymentFrequency | null
     securityDepositMonths: number | null
     videoTourUrl: string | null
+    virtualTourUrl: string | null
     promotedUntil: Date | null
     fraudScore: number | null
     locationId: number | null
@@ -6448,6 +6587,7 @@ export namespace Prisma {
     status: number
     verifiedAt: number
     verifiedBy: number
+    ownershipVerifiedAt: number
     rejectionReason: number
     totalUnits: number
     listingMode: number
@@ -6464,6 +6604,7 @@ export namespace Prisma {
     paymentFrequency: number
     securityDepositMonths: number
     videoTourUrl: number
+    virtualTourUrl: number
     promotedUntil: number
     fraudScore: number
     fraudFlags: number
@@ -6565,6 +6706,7 @@ export namespace Prisma {
     status?: true
     verifiedAt?: true
     verifiedBy?: true
+    ownershipVerifiedAt?: true
     rejectionReason?: true
     totalUnits?: true
     listingMode?: true
@@ -6581,6 +6723,7 @@ export namespace Prisma {
     paymentFrequency?: true
     securityDepositMonths?: true
     videoTourUrl?: true
+    virtualTourUrl?: true
     promotedUntil?: true
     fraudScore?: true
     locationId?: true
@@ -6618,6 +6761,7 @@ export namespace Prisma {
     status?: true
     verifiedAt?: true
     verifiedBy?: true
+    ownershipVerifiedAt?: true
     rejectionReason?: true
     totalUnits?: true
     listingMode?: true
@@ -6634,6 +6778,7 @@ export namespace Prisma {
     paymentFrequency?: true
     securityDepositMonths?: true
     videoTourUrl?: true
+    virtualTourUrl?: true
     promotedUntil?: true
     fraudScore?: true
     locationId?: true
@@ -6674,6 +6819,7 @@ export namespace Prisma {
     status?: true
     verifiedAt?: true
     verifiedBy?: true
+    ownershipVerifiedAt?: true
     rejectionReason?: true
     totalUnits?: true
     listingMode?: true
@@ -6690,6 +6836,7 @@ export namespace Prisma {
     paymentFrequency?: true
     securityDepositMonths?: true
     videoTourUrl?: true
+    virtualTourUrl?: true
     promotedUntil?: true
     fraudScore?: true
     fraudFlags?: true
@@ -6821,6 +6968,7 @@ export namespace Prisma {
     status: $Enums.ListingStatus
     verifiedAt: Date | null
     verifiedBy: number | null
+    ownershipVerifiedAt: Date | null
     rejectionReason: string | null
     totalUnits: number
     listingMode: $Enums.ListingMode
@@ -6837,6 +6985,7 @@ export namespace Prisma {
     paymentFrequency: $Enums.PaymentFrequency
     securityDepositMonths: number | null
     videoTourUrl: string | null
+    virtualTourUrl: string | null
     promotedUntil: Date | null
     fraudScore: number | null
     fraudFlags: string[]
@@ -6900,6 +7049,7 @@ export namespace Prisma {
     status?: boolean
     verifiedAt?: boolean
     verifiedBy?: boolean
+    ownershipVerifiedAt?: boolean
     rejectionReason?: boolean
     totalUnits?: boolean
     listingMode?: boolean
@@ -6916,6 +7066,7 @@ export namespace Prisma {
     paymentFrequency?: boolean
     securityDepositMonths?: boolean
     videoTourUrl?: boolean
+    virtualTourUrl?: boolean
     promotedUntil?: boolean
     fraudScore?: boolean
     fraudFlags?: boolean
@@ -6944,6 +7095,7 @@ export namespace Prisma {
     paymentSplit?: boolean | Property$paymentSplitArgs<ExtArgs>
     payoutConfig?: boolean | Property$payoutConfigArgs<ExtArgs>
     supportTickets?: boolean | Property$supportTicketsArgs<ExtArgs>
+    units?: boolean | Property$unitsArgs<ExtArgs>
     _count?: boolean | PropertyCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["property"]>
 
@@ -6978,6 +7130,7 @@ export namespace Prisma {
     status?: boolean
     verifiedAt?: boolean
     verifiedBy?: boolean
+    ownershipVerifiedAt?: boolean
     rejectionReason?: boolean
     totalUnits?: boolean
     listingMode?: boolean
@@ -6994,6 +7147,7 @@ export namespace Prisma {
     paymentFrequency?: boolean
     securityDepositMonths?: boolean
     videoTourUrl?: boolean
+    virtualTourUrl?: boolean
     promotedUntil?: boolean
     fraudScore?: boolean
     fraudFlags?: boolean
@@ -7041,6 +7195,7 @@ export namespace Prisma {
     status?: boolean
     verifiedAt?: boolean
     verifiedBy?: boolean
+    ownershipVerifiedAt?: boolean
     rejectionReason?: boolean
     totalUnits?: boolean
     listingMode?: boolean
@@ -7057,6 +7212,7 @@ export namespace Prisma {
     paymentFrequency?: boolean
     securityDepositMonths?: boolean
     videoTourUrl?: boolean
+    virtualTourUrl?: boolean
     promotedUntil?: boolean
     fraudScore?: boolean
     fraudFlags?: boolean
@@ -7104,6 +7260,7 @@ export namespace Prisma {
     status?: boolean
     verifiedAt?: boolean
     verifiedBy?: boolean
+    ownershipVerifiedAt?: boolean
     rejectionReason?: boolean
     totalUnits?: boolean
     listingMode?: boolean
@@ -7120,6 +7277,7 @@ export namespace Prisma {
     paymentFrequency?: boolean
     securityDepositMonths?: boolean
     videoTourUrl?: boolean
+    virtualTourUrl?: boolean
     promotedUntil?: boolean
     fraudScore?: boolean
     fraudFlags?: boolean
@@ -7133,7 +7291,7 @@ export namespace Prisma {
     excludedClauseKeys?: boolean
   }
 
-  export type PropertyOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "description" | "pricePerMonth" | "pricePerAnnum" | "securityDeposit" | "applicationFee" | "serviceFee" | "agencyFee" | "agencyFeePct" | "legalFee" | "photoUrls" | "amenities" | "highlights" | "isPetsAllowed" | "isParkingIncluded" | "isFurnished" | "isServiced" | "beds" | "baths" | "squareFeet" | "areaInSqm" | "propertyType" | "neighborhood" | "postedDate" | "averageRating" | "numberOfReviews" | "status" | "verifiedAt" | "verifiedBy" | "rejectionReason" | "totalUnits" | "listingMode" | "nightlyPrice" | "minNights" | "maxNights" | "cleaningFee" | "cautionDeposit" | "instantBook" | "checkInTime" | "checkOutTime" | "houseRules" | "cancellationPolicy" | "paymentFrequency" | "securityDepositMonths" | "videoTourUrl" | "promotedUntil" | "fraudScore" | "fraudFlags" | "documentUrls" | "locationId" | "managerCognitoId" | "landlordCognitoId" | "agentCommission" | "managementAgreementUrl" | "customLeaseClauses" | "excludedClauseKeys", ExtArgs["result"]["property"]>
+  export type PropertyOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "description" | "pricePerMonth" | "pricePerAnnum" | "securityDeposit" | "applicationFee" | "serviceFee" | "agencyFee" | "agencyFeePct" | "legalFee" | "photoUrls" | "amenities" | "highlights" | "isPetsAllowed" | "isParkingIncluded" | "isFurnished" | "isServiced" | "beds" | "baths" | "squareFeet" | "areaInSqm" | "propertyType" | "neighborhood" | "postedDate" | "averageRating" | "numberOfReviews" | "status" | "verifiedAt" | "verifiedBy" | "ownershipVerifiedAt" | "rejectionReason" | "totalUnits" | "listingMode" | "nightlyPrice" | "minNights" | "maxNights" | "cleaningFee" | "cautionDeposit" | "instantBook" | "checkInTime" | "checkOutTime" | "houseRules" | "cancellationPolicy" | "paymentFrequency" | "securityDepositMonths" | "videoTourUrl" | "virtualTourUrl" | "promotedUntil" | "fraudScore" | "fraudFlags" | "documentUrls" | "locationId" | "managerCognitoId" | "landlordCognitoId" | "agentCommission" | "managementAgreementUrl" | "customLeaseClauses" | "excludedClauseKeys", ExtArgs["result"]["property"]>
   export type PropertyInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     location?: boolean | LocationDefaultArgs<ExtArgs>
     manager?: boolean | ManagerDefaultArgs<ExtArgs>
@@ -7152,6 +7310,7 @@ export namespace Prisma {
     paymentSplit?: boolean | Property$paymentSplitArgs<ExtArgs>
     payoutConfig?: boolean | Property$payoutConfigArgs<ExtArgs>
     supportTickets?: boolean | Property$supportTicketsArgs<ExtArgs>
+    units?: boolean | Property$unitsArgs<ExtArgs>
     _count?: boolean | PropertyCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type PropertyIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -7185,6 +7344,7 @@ export namespace Prisma {
       paymentSplit: Prisma.$PaymentSplitPayload<ExtArgs> | null
       payoutConfig: Prisma.$PropertyPayoutConfigPayload<ExtArgs> | null
       supportTickets: Prisma.$SupportTicketPayload<ExtArgs>[]
+      units: Prisma.$UnitPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: number
@@ -7217,6 +7377,7 @@ export namespace Prisma {
       status: $Enums.ListingStatus
       verifiedAt: Date | null
       verifiedBy: number | null
+      ownershipVerifiedAt: Date | null
       rejectionReason: string | null
       totalUnits: number
       listingMode: $Enums.ListingMode
@@ -7233,6 +7394,7 @@ export namespace Prisma {
       paymentFrequency: $Enums.PaymentFrequency
       securityDepositMonths: number | null
       videoTourUrl: string | null
+      virtualTourUrl: string | null
       promotedUntil: Date | null
       fraudScore: number | null
       fraudFlags: string[]
@@ -7655,6 +7817,7 @@ export namespace Prisma {
     paymentSplit<T extends Property$paymentSplitArgs<ExtArgs> = {}>(args?: Subset<T, Property$paymentSplitArgs<ExtArgs>>): Prisma__PaymentSplitClient<$Result.GetResult<Prisma.$PaymentSplitPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     payoutConfig<T extends Property$payoutConfigArgs<ExtArgs> = {}>(args?: Subset<T, Property$payoutConfigArgs<ExtArgs>>): Prisma__PropertyPayoutConfigClient<$Result.GetResult<Prisma.$PropertyPayoutConfigPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     supportTickets<T extends Property$supportTicketsArgs<ExtArgs> = {}>(args?: Subset<T, Property$supportTicketsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SupportTicketPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    units<T extends Property$unitsArgs<ExtArgs> = {}>(args?: Subset<T, Property$unitsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -7714,6 +7877,7 @@ export namespace Prisma {
     readonly status: FieldRef<"Property", 'ListingStatus'>
     readonly verifiedAt: FieldRef<"Property", 'DateTime'>
     readonly verifiedBy: FieldRef<"Property", 'Int'>
+    readonly ownershipVerifiedAt: FieldRef<"Property", 'DateTime'>
     readonly rejectionReason: FieldRef<"Property", 'String'>
     readonly totalUnits: FieldRef<"Property", 'Int'>
     readonly listingMode: FieldRef<"Property", 'ListingMode'>
@@ -7730,6 +7894,7 @@ export namespace Prisma {
     readonly paymentFrequency: FieldRef<"Property", 'PaymentFrequency'>
     readonly securityDepositMonths: FieldRef<"Property", 'Int'>
     readonly videoTourUrl: FieldRef<"Property", 'String'>
+    readonly virtualTourUrl: FieldRef<"Property", 'String'>
     readonly promotedUntil: FieldRef<"Property", 'DateTime'>
     readonly fraudScore: FieldRef<"Property", 'Float'>
     readonly fraudFlags: FieldRef<"Property", 'String[]'>
@@ -8479,6 +8644,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: SupportTicketScalarFieldEnum | SupportTicketScalarFieldEnum[]
+  }
+
+  /**
+   * Property.units
+   */
+  export type Property$unitsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Unit
+     */
+    select?: UnitSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Unit
+     */
+    omit?: UnitOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UnitInclude<ExtArgs> | null
+    where?: UnitWhereInput
+    orderBy?: UnitOrderByWithRelationInput | UnitOrderByWithRelationInput[]
+    cursor?: UnitWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: UnitScalarFieldEnum | UnitScalarFieldEnum[]
   }
 
   /**
@@ -11568,12 +11757,14 @@ export namespace Prisma {
     id: number | null
     verificationAttempts: number | null
     smileConfidence: number | null
+    assignedOpsAgentId: number | null
   }
 
   export type LandlordSumAggregateOutputType = {
     id: number | null
     verificationAttempts: number | null
     smileConfidence: number | null
+    assignedOpsAgentId: number | null
   }
 
   export type LandlordMinAggregateOutputType = {
@@ -11603,6 +11794,7 @@ export namespace Prisma {
     deletionReason: string | null
     deletionScheduledAt: Date | null
     createdAt: Date | null
+    assignedOpsAgentId: number | null
   }
 
   export type LandlordMaxAggregateOutputType = {
@@ -11632,6 +11824,7 @@ export namespace Prisma {
     deletionReason: string | null
     deletionScheduledAt: Date | null
     createdAt: Date | null
+    assignedOpsAgentId: number | null
   }
 
   export type LandlordCountAggregateOutputType = {
@@ -11661,6 +11854,7 @@ export namespace Prisma {
     deletionReason: number
     deletionScheduledAt: number
     createdAt: number
+    assignedOpsAgentId: number
     _all: number
   }
 
@@ -11669,12 +11863,14 @@ export namespace Prisma {
     id?: true
     verificationAttempts?: true
     smileConfidence?: true
+    assignedOpsAgentId?: true
   }
 
   export type LandlordSumAggregateInputType = {
     id?: true
     verificationAttempts?: true
     smileConfidence?: true
+    assignedOpsAgentId?: true
   }
 
   export type LandlordMinAggregateInputType = {
@@ -11704,6 +11900,7 @@ export namespace Prisma {
     deletionReason?: true
     deletionScheduledAt?: true
     createdAt?: true
+    assignedOpsAgentId?: true
   }
 
   export type LandlordMaxAggregateInputType = {
@@ -11733,6 +11930,7 @@ export namespace Prisma {
     deletionReason?: true
     deletionScheduledAt?: true
     createdAt?: true
+    assignedOpsAgentId?: true
   }
 
   export type LandlordCountAggregateInputType = {
@@ -11762,6 +11960,7 @@ export namespace Prisma {
     deletionReason?: true
     deletionScheduledAt?: true
     createdAt?: true
+    assignedOpsAgentId?: true
     _all?: true
   }
 
@@ -11878,6 +12077,7 @@ export namespace Prisma {
     deletionReason: string | null
     deletionScheduledAt: Date | null
     createdAt: Date
+    assignedOpsAgentId: number | null
     _count: LandlordCountAggregateOutputType | null
     _avg: LandlordAvgAggregateOutputType | null
     _sum: LandlordSumAggregateOutputType | null
@@ -11926,9 +12126,11 @@ export namespace Prisma {
     deletionReason?: boolean
     deletionScheduledAt?: boolean
     createdAt?: boolean
+    assignedOpsAgentId?: boolean
     properties?: boolean | Landlord$propertiesArgs<ExtArgs>
     ownershipVerifications?: boolean | Landlord$ownershipVerificationsArgs<ExtArgs>
     subscriptions?: boolean | Landlord$subscriptionsArgs<ExtArgs>
+    assignedOpsAgent?: boolean | Landlord$assignedOpsAgentArgs<ExtArgs>
     _count?: boolean | LandlordCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["landlord"]>
 
@@ -11959,6 +12161,8 @@ export namespace Prisma {
     deletionReason?: boolean
     deletionScheduledAt?: boolean
     createdAt?: boolean
+    assignedOpsAgentId?: boolean
+    assignedOpsAgent?: boolean | Landlord$assignedOpsAgentArgs<ExtArgs>
   }, ExtArgs["result"]["landlord"]>
 
   export type LandlordSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -11988,6 +12192,8 @@ export namespace Prisma {
     deletionReason?: boolean
     deletionScheduledAt?: boolean
     createdAt?: boolean
+    assignedOpsAgentId?: boolean
+    assignedOpsAgent?: boolean | Landlord$assignedOpsAgentArgs<ExtArgs>
   }, ExtArgs["result"]["landlord"]>
 
   export type LandlordSelectScalar = {
@@ -12017,17 +12223,23 @@ export namespace Prisma {
     deletionReason?: boolean
     deletionScheduledAt?: boolean
     createdAt?: boolean
+    assignedOpsAgentId?: boolean
   }
 
-  export type LandlordOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "cognitoId" | "name" | "email" | "phoneNumber" | "profileImageUrl" | "isVerified" | "mfaEnrollmentDeadline" | "verificationStatus" | "verificationNote" | "verificationAttempts" | "lastVerificationAt" | "verifiedAt" | "nin" | "ninVerified" | "verificationDocUrl" | "smileJobId" | "smileUserId" | "smileResultCode" | "smileResultText" | "smileConfidence" | "signatureUrl" | "deletedAt" | "deletionReason" | "deletionScheduledAt" | "createdAt", ExtArgs["result"]["landlord"]>
+  export type LandlordOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "cognitoId" | "name" | "email" | "phoneNumber" | "profileImageUrl" | "isVerified" | "mfaEnrollmentDeadline" | "verificationStatus" | "verificationNote" | "verificationAttempts" | "lastVerificationAt" | "verifiedAt" | "nin" | "ninVerified" | "verificationDocUrl" | "smileJobId" | "smileUserId" | "smileResultCode" | "smileResultText" | "smileConfidence" | "signatureUrl" | "deletedAt" | "deletionReason" | "deletionScheduledAt" | "createdAt" | "assignedOpsAgentId", ExtArgs["result"]["landlord"]>
   export type LandlordInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     properties?: boolean | Landlord$propertiesArgs<ExtArgs>
     ownershipVerifications?: boolean | Landlord$ownershipVerificationsArgs<ExtArgs>
     subscriptions?: boolean | Landlord$subscriptionsArgs<ExtArgs>
+    assignedOpsAgent?: boolean | Landlord$assignedOpsAgentArgs<ExtArgs>
     _count?: boolean | LandlordCountOutputTypeDefaultArgs<ExtArgs>
   }
-  export type LandlordIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
-  export type LandlordIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
+  export type LandlordIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    assignedOpsAgent?: boolean | Landlord$assignedOpsAgentArgs<ExtArgs>
+  }
+  export type LandlordIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    assignedOpsAgent?: boolean | Landlord$assignedOpsAgentArgs<ExtArgs>
+  }
 
   export type $LandlordPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Landlord"
@@ -12035,6 +12247,7 @@ export namespace Prisma {
       properties: Prisma.$PropertyPayload<ExtArgs>[]
       ownershipVerifications: Prisma.$OwnershipVerificationPayload<ExtArgs>[]
       subscriptions: Prisma.$LandlordSubscriptionPayload<ExtArgs>[]
+      assignedOpsAgent: Prisma.$AdminPayload<ExtArgs> | null
     }
     scalars: $Extensions.GetPayloadResult<{
       id: number
@@ -12063,6 +12276,7 @@ export namespace Prisma {
       deletionReason: string | null
       deletionScheduledAt: Date | null
       createdAt: Date
+      assignedOpsAgentId: number | null
     }, ExtArgs["result"]["landlord"]>
     composites: {}
   }
@@ -12460,6 +12674,7 @@ export namespace Prisma {
     properties<T extends Landlord$propertiesArgs<ExtArgs> = {}>(args?: Subset<T, Landlord$propertiesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PropertyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     ownershipVerifications<T extends Landlord$ownershipVerificationsArgs<ExtArgs> = {}>(args?: Subset<T, Landlord$ownershipVerificationsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OwnershipVerificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     subscriptions<T extends Landlord$subscriptionsArgs<ExtArgs> = {}>(args?: Subset<T, Landlord$subscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$LandlordSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    assignedOpsAgent<T extends Landlord$assignedOpsAgentArgs<ExtArgs> = {}>(args?: Subset<T, Landlord$assignedOpsAgentArgs<ExtArgs>>): Prisma__AdminClient<$Result.GetResult<Prisma.$AdminPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -12515,6 +12730,7 @@ export namespace Prisma {
     readonly deletionReason: FieldRef<"Landlord", 'String'>
     readonly deletionScheduledAt: FieldRef<"Landlord", 'DateTime'>
     readonly createdAt: FieldRef<"Landlord", 'DateTime'>
+    readonly assignedOpsAgentId: FieldRef<"Landlord", 'Int'>
   }
     
 
@@ -12764,6 +12980,10 @@ export namespace Prisma {
      */
     data: LandlordCreateManyInput | LandlordCreateManyInput[]
     skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: LandlordIncludeCreateManyAndReturn<ExtArgs> | null
   }
 
   /**
@@ -12834,6 +13054,10 @@ export namespace Prisma {
      * Limit how many Landlords to update.
      */
     limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: LandlordIncludeUpdateManyAndReturn<ExtArgs> | null
   }
 
   /**
@@ -12975,6 +13199,25 @@ export namespace Prisma {
   }
 
   /**
+   * Landlord.assignedOpsAgent
+   */
+  export type Landlord$assignedOpsAgentArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Admin
+     */
+    select?: AdminSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Admin
+     */
+    omit?: AdminOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: AdminInclude<ExtArgs> | null
+    where?: AdminWhereInput
+  }
+
+  /**
    * Landlord without action
    */
   export type LandlordDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -13018,6 +13261,8 @@ export namespace Prisma {
   export type OwnershipVerificationMinAggregateOutputType = {
     id: number | null
     propertyId: number | null
+    submittedByCognitoId: string | null
+    submitterRole: string | null
     landlordCognitoId: string | null
     documentType: $Enums.OwnershipDocType | null
     documentUrl: string | null
@@ -13031,6 +13276,8 @@ export namespace Prisma {
   export type OwnershipVerificationMaxAggregateOutputType = {
     id: number | null
     propertyId: number | null
+    submittedByCognitoId: string | null
+    submitterRole: string | null
     landlordCognitoId: string | null
     documentType: $Enums.OwnershipDocType | null
     documentUrl: string | null
@@ -13044,6 +13291,8 @@ export namespace Prisma {
   export type OwnershipVerificationCountAggregateOutputType = {
     id: number
     propertyId: number
+    submittedByCognitoId: number
+    submitterRole: number
     landlordCognitoId: number
     documentType: number
     documentUrl: number
@@ -13069,6 +13318,8 @@ export namespace Prisma {
   export type OwnershipVerificationMinAggregateInputType = {
     id?: true
     propertyId?: true
+    submittedByCognitoId?: true
+    submitterRole?: true
     landlordCognitoId?: true
     documentType?: true
     documentUrl?: true
@@ -13082,6 +13333,8 @@ export namespace Prisma {
   export type OwnershipVerificationMaxAggregateInputType = {
     id?: true
     propertyId?: true
+    submittedByCognitoId?: true
+    submitterRole?: true
     landlordCognitoId?: true
     documentType?: true
     documentUrl?: true
@@ -13095,6 +13348,8 @@ export namespace Prisma {
   export type OwnershipVerificationCountAggregateInputType = {
     id?: true
     propertyId?: true
+    submittedByCognitoId?: true
+    submitterRole?: true
     landlordCognitoId?: true
     documentType?: true
     documentUrl?: true
@@ -13195,7 +13450,9 @@ export namespace Prisma {
   export type OwnershipVerificationGroupByOutputType = {
     id: number
     propertyId: number
-    landlordCognitoId: string
+    submittedByCognitoId: string
+    submitterRole: string
+    landlordCognitoId: string | null
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status: $Enums.OwnershipStatus
@@ -13227,6 +13484,8 @@ export namespace Prisma {
   export type OwnershipVerificationSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     propertyId?: boolean
+    submittedByCognitoId?: boolean
+    submitterRole?: boolean
     landlordCognitoId?: boolean
     documentType?: boolean
     documentUrl?: boolean
@@ -13236,12 +13495,14 @@ export namespace Prisma {
     reviewedAt?: boolean
     createdAt?: boolean
     property?: boolean | PropertyDefaultArgs<ExtArgs>
-    landlord?: boolean | LandlordDefaultArgs<ExtArgs>
+    landlord?: boolean | OwnershipVerification$landlordArgs<ExtArgs>
   }, ExtArgs["result"]["ownershipVerification"]>
 
   export type OwnershipVerificationSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     propertyId?: boolean
+    submittedByCognitoId?: boolean
+    submitterRole?: boolean
     landlordCognitoId?: boolean
     documentType?: boolean
     documentUrl?: boolean
@@ -13251,12 +13512,14 @@ export namespace Prisma {
     reviewedAt?: boolean
     createdAt?: boolean
     property?: boolean | PropertyDefaultArgs<ExtArgs>
-    landlord?: boolean | LandlordDefaultArgs<ExtArgs>
+    landlord?: boolean | OwnershipVerification$landlordArgs<ExtArgs>
   }, ExtArgs["result"]["ownershipVerification"]>
 
   export type OwnershipVerificationSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     propertyId?: boolean
+    submittedByCognitoId?: boolean
+    submitterRole?: boolean
     landlordCognitoId?: boolean
     documentType?: boolean
     documentUrl?: boolean
@@ -13266,12 +13529,14 @@ export namespace Prisma {
     reviewedAt?: boolean
     createdAt?: boolean
     property?: boolean | PropertyDefaultArgs<ExtArgs>
-    landlord?: boolean | LandlordDefaultArgs<ExtArgs>
+    landlord?: boolean | OwnershipVerification$landlordArgs<ExtArgs>
   }, ExtArgs["result"]["ownershipVerification"]>
 
   export type OwnershipVerificationSelectScalar = {
     id?: boolean
     propertyId?: boolean
+    submittedByCognitoId?: boolean
+    submitterRole?: boolean
     landlordCognitoId?: boolean
     documentType?: boolean
     documentUrl?: boolean
@@ -13282,30 +13547,32 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type OwnershipVerificationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "propertyId" | "landlordCognitoId" | "documentType" | "documentUrl" | "status" | "reviewedBy" | "reviewNotes" | "reviewedAt" | "createdAt", ExtArgs["result"]["ownershipVerification"]>
+  export type OwnershipVerificationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "propertyId" | "submittedByCognitoId" | "submitterRole" | "landlordCognitoId" | "documentType" | "documentUrl" | "status" | "reviewedBy" | "reviewNotes" | "reviewedAt" | "createdAt", ExtArgs["result"]["ownershipVerification"]>
   export type OwnershipVerificationInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     property?: boolean | PropertyDefaultArgs<ExtArgs>
-    landlord?: boolean | LandlordDefaultArgs<ExtArgs>
+    landlord?: boolean | OwnershipVerification$landlordArgs<ExtArgs>
   }
   export type OwnershipVerificationIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     property?: boolean | PropertyDefaultArgs<ExtArgs>
-    landlord?: boolean | LandlordDefaultArgs<ExtArgs>
+    landlord?: boolean | OwnershipVerification$landlordArgs<ExtArgs>
   }
   export type OwnershipVerificationIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     property?: boolean | PropertyDefaultArgs<ExtArgs>
-    landlord?: boolean | LandlordDefaultArgs<ExtArgs>
+    landlord?: boolean | OwnershipVerification$landlordArgs<ExtArgs>
   }
 
   export type $OwnershipVerificationPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "OwnershipVerification"
     objects: {
       property: Prisma.$PropertyPayload<ExtArgs>
-      landlord: Prisma.$LandlordPayload<ExtArgs>
+      landlord: Prisma.$LandlordPayload<ExtArgs> | null
     }
     scalars: $Extensions.GetPayloadResult<{
       id: number
       propertyId: number
-      landlordCognitoId: string
+      submittedByCognitoId: string
+      submitterRole: string
+      landlordCognitoId: string | null
       documentType: $Enums.OwnershipDocType
       documentUrl: string
       status: $Enums.OwnershipStatus
@@ -13708,7 +13975,7 @@ export namespace Prisma {
   export interface Prisma__OwnershipVerificationClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     property<T extends PropertyDefaultArgs<ExtArgs> = {}>(args?: Subset<T, PropertyDefaultArgs<ExtArgs>>): Prisma__PropertyClient<$Result.GetResult<Prisma.$PropertyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-    landlord<T extends LandlordDefaultArgs<ExtArgs> = {}>(args?: Subset<T, LandlordDefaultArgs<ExtArgs>>): Prisma__LandlordClient<$Result.GetResult<Prisma.$LandlordPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    landlord<T extends OwnershipVerification$landlordArgs<ExtArgs> = {}>(args?: Subset<T, OwnershipVerification$landlordArgs<ExtArgs>>): Prisma__LandlordClient<$Result.GetResult<Prisma.$LandlordPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -13740,6 +14007,8 @@ export namespace Prisma {
   interface OwnershipVerificationFieldRefs {
     readonly id: FieldRef<"OwnershipVerification", 'Int'>
     readonly propertyId: FieldRef<"OwnershipVerification", 'Int'>
+    readonly submittedByCognitoId: FieldRef<"OwnershipVerification", 'String'>
+    readonly submitterRole: FieldRef<"OwnershipVerification", 'String'>
     readonly landlordCognitoId: FieldRef<"OwnershipVerification", 'String'>
     readonly documentType: FieldRef<"OwnershipVerification", 'OwnershipDocType'>
     readonly documentUrl: FieldRef<"OwnershipVerification", 'String'>
@@ -14141,6 +14410,25 @@ export namespace Prisma {
      * Limit how many OwnershipVerifications to delete.
      */
     limit?: number
+  }
+
+  /**
+   * OwnershipVerification.landlord
+   */
+  export type OwnershipVerification$landlordArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Landlord
+     */
+    select?: LandlordSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Landlord
+     */
+    omit?: LandlordOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: LandlordInclude<ExtArgs> | null
+    where?: LandlordWhereInput
   }
 
   /**
@@ -16634,6 +16922,12 @@ export namespace Prisma {
     tenantSignatureUrl: string | null
     managerSignatureUrl: string | null
     lawyerStampUrl: string | null
+    terminationStatus: string | null
+    terminationReason: string | null
+    terminationRequestedAt: Date | null
+    terminationEffectiveDate: Date | null
+    terminatedAt: Date | null
+    terminationNote: string | null
   }
 
   export type LeaseMaxAggregateOutputType = {
@@ -16660,6 +16954,12 @@ export namespace Prisma {
     tenantSignatureUrl: string | null
     managerSignatureUrl: string | null
     lawyerStampUrl: string | null
+    terminationStatus: string | null
+    terminationReason: string | null
+    terminationRequestedAt: Date | null
+    terminationEffectiveDate: Date | null
+    terminatedAt: Date | null
+    terminationNote: string | null
   }
 
   export type LeaseCountAggregateOutputType = {
@@ -16687,6 +16987,12 @@ export namespace Prisma {
     managerSignatureUrl: number
     lawyerStampUrl: number
     clausesSnapshot: number
+    terminationStatus: number
+    terminationReason: number
+    terminationRequestedAt: number
+    terminationEffectiveDate: number
+    terminatedAt: number
+    terminationNote: number
     _all: number
   }
 
@@ -16733,6 +17039,12 @@ export namespace Prisma {
     tenantSignatureUrl?: true
     managerSignatureUrl?: true
     lawyerStampUrl?: true
+    terminationStatus?: true
+    terminationReason?: true
+    terminationRequestedAt?: true
+    terminationEffectiveDate?: true
+    terminatedAt?: true
+    terminationNote?: true
   }
 
   export type LeaseMaxAggregateInputType = {
@@ -16759,6 +17071,12 @@ export namespace Prisma {
     tenantSignatureUrl?: true
     managerSignatureUrl?: true
     lawyerStampUrl?: true
+    terminationStatus?: true
+    terminationReason?: true
+    terminationRequestedAt?: true
+    terminationEffectiveDate?: true
+    terminatedAt?: true
+    terminationNote?: true
   }
 
   export type LeaseCountAggregateInputType = {
@@ -16786,6 +17104,12 @@ export namespace Prisma {
     managerSignatureUrl?: true
     lawyerStampUrl?: true
     clausesSnapshot?: true
+    terminationStatus?: true
+    terminationReason?: true
+    terminationRequestedAt?: true
+    terminationEffectiveDate?: true
+    terminatedAt?: true
+    terminationNote?: true
     _all?: true
   }
 
@@ -16900,6 +17224,12 @@ export namespace Prisma {
     managerSignatureUrl: string | null
     lawyerStampUrl: string | null
     clausesSnapshot: JsonValue | null
+    terminationStatus: string | null
+    terminationReason: string | null
+    terminationRequestedAt: Date | null
+    terminationEffectiveDate: Date | null
+    terminatedAt: Date | null
+    terminationNote: string | null
     _count: LeaseCountAggregateOutputType | null
     _avg: LeaseAvgAggregateOutputType | null
     _sum: LeaseSumAggregateOutputType | null
@@ -16946,9 +17276,16 @@ export namespace Prisma {
     managerSignatureUrl?: boolean
     lawyerStampUrl?: boolean
     clausesSnapshot?: boolean
+    terminationStatus?: boolean
+    terminationReason?: boolean
+    terminationRequestedAt?: boolean
+    terminationEffectiveDate?: boolean
+    terminatedAt?: boolean
+    terminationNote?: boolean
     property?: boolean | PropertyDefaultArgs<ExtArgs>
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
     application?: boolean | Lease$applicationArgs<ExtArgs>
+    occupiedUnits?: boolean | Lease$occupiedUnitsArgs<ExtArgs>
     payments?: boolean | Lease$paymentsArgs<ExtArgs>
     refunds?: boolean | Lease$refundsArgs<ExtArgs>
     escrowHolds?: boolean | Lease$escrowHoldsArgs<ExtArgs>
@@ -16981,6 +17318,12 @@ export namespace Prisma {
     managerSignatureUrl?: boolean
     lawyerStampUrl?: boolean
     clausesSnapshot?: boolean
+    terminationStatus?: boolean
+    terminationReason?: boolean
+    terminationRequestedAt?: boolean
+    terminationEffectiveDate?: boolean
+    terminatedAt?: boolean
+    terminationNote?: boolean
     property?: boolean | PropertyDefaultArgs<ExtArgs>
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["lease"]>
@@ -17010,6 +17353,12 @@ export namespace Prisma {
     managerSignatureUrl?: boolean
     lawyerStampUrl?: boolean
     clausesSnapshot?: boolean
+    terminationStatus?: boolean
+    terminationReason?: boolean
+    terminationRequestedAt?: boolean
+    terminationEffectiveDate?: boolean
+    terminatedAt?: boolean
+    terminationNote?: boolean
     property?: boolean | PropertyDefaultArgs<ExtArgs>
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["lease"]>
@@ -17039,13 +17388,20 @@ export namespace Prisma {
     managerSignatureUrl?: boolean
     lawyerStampUrl?: boolean
     clausesSnapshot?: boolean
+    terminationStatus?: boolean
+    terminationReason?: boolean
+    terminationRequestedAt?: boolean
+    terminationEffectiveDate?: boolean
+    terminatedAt?: boolean
+    terminationNote?: boolean
   }
 
-  export type LeaseOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "startDate" | "endDate" | "rent" | "deposit" | "unitsLeased" | "unitNumbers" | "unitNumber" | "leaseStatus" | "propertyId" | "tenantCognitoId" | "renewalStatus" | "renewalRent" | "renewalNote" | "acceptedAt" | "acceptedIp" | "acceptedByName" | "managerSignedAt" | "managerSignedIp" | "managerSignedByName" | "tenantSignatureUrl" | "managerSignatureUrl" | "lawyerStampUrl" | "clausesSnapshot", ExtArgs["result"]["lease"]>
+  export type LeaseOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "startDate" | "endDate" | "rent" | "deposit" | "unitsLeased" | "unitNumbers" | "unitNumber" | "leaseStatus" | "propertyId" | "tenantCognitoId" | "renewalStatus" | "renewalRent" | "renewalNote" | "acceptedAt" | "acceptedIp" | "acceptedByName" | "managerSignedAt" | "managerSignedIp" | "managerSignedByName" | "tenantSignatureUrl" | "managerSignatureUrl" | "lawyerStampUrl" | "clausesSnapshot" | "terminationStatus" | "terminationReason" | "terminationRequestedAt" | "terminationEffectiveDate" | "terminatedAt" | "terminationNote", ExtArgs["result"]["lease"]>
   export type LeaseInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     property?: boolean | PropertyDefaultArgs<ExtArgs>
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
     application?: boolean | Lease$applicationArgs<ExtArgs>
+    occupiedUnits?: boolean | Lease$occupiedUnitsArgs<ExtArgs>
     payments?: boolean | Lease$paymentsArgs<ExtArgs>
     refunds?: boolean | Lease$refundsArgs<ExtArgs>
     escrowHolds?: boolean | Lease$escrowHoldsArgs<ExtArgs>
@@ -17067,6 +17423,7 @@ export namespace Prisma {
       property: Prisma.$PropertyPayload<ExtArgs>
       tenant: Prisma.$TenantPayload<ExtArgs>
       application: Prisma.$ApplicationPayload<ExtArgs> | null
+      occupiedUnits: Prisma.$UnitPayload<ExtArgs>[]
       payments: Prisma.$PaymentPayload<ExtArgs>[]
       refunds: Prisma.$RefundPayload<ExtArgs>[]
       escrowHolds: Prisma.$EscrowHoldPayload<ExtArgs>[]
@@ -17097,6 +17454,12 @@ export namespace Prisma {
       managerSignatureUrl: string | null
       lawyerStampUrl: string | null
       clausesSnapshot: Prisma.JsonValue | null
+      terminationStatus: string | null
+      terminationReason: string | null
+      terminationRequestedAt: Date | null
+      terminationEffectiveDate: Date | null
+      terminatedAt: Date | null
+      terminationNote: string | null
     }, ExtArgs["result"]["lease"]>
     composites: {}
   }
@@ -17494,6 +17857,7 @@ export namespace Prisma {
     property<T extends PropertyDefaultArgs<ExtArgs> = {}>(args?: Subset<T, PropertyDefaultArgs<ExtArgs>>): Prisma__PropertyClient<$Result.GetResult<Prisma.$PropertyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     tenant<T extends TenantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, TenantDefaultArgs<ExtArgs>>): Prisma__TenantClient<$Result.GetResult<Prisma.$TenantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     application<T extends Lease$applicationArgs<ExtArgs> = {}>(args?: Subset<T, Lease$applicationArgs<ExtArgs>>): Prisma__ApplicationClient<$Result.GetResult<Prisma.$ApplicationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    occupiedUnits<T extends Lease$occupiedUnitsArgs<ExtArgs> = {}>(args?: Subset<T, Lease$occupiedUnitsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     payments<T extends Lease$paymentsArgs<ExtArgs> = {}>(args?: Subset<T, Lease$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     refunds<T extends Lease$refundsArgs<ExtArgs> = {}>(args?: Subset<T, Lease$refundsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RefundPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     escrowHolds<T extends Lease$escrowHoldsArgs<ExtArgs> = {}>(args?: Subset<T, Lease$escrowHoldsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EscrowHoldPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -17551,6 +17915,12 @@ export namespace Prisma {
     readonly managerSignatureUrl: FieldRef<"Lease", 'String'>
     readonly lawyerStampUrl: FieldRef<"Lease", 'String'>
     readonly clausesSnapshot: FieldRef<"Lease", 'Json'>
+    readonly terminationStatus: FieldRef<"Lease", 'String'>
+    readonly terminationReason: FieldRef<"Lease", 'String'>
+    readonly terminationRequestedAt: FieldRef<"Lease", 'DateTime'>
+    readonly terminationEffectiveDate: FieldRef<"Lease", 'DateTime'>
+    readonly terminatedAt: FieldRef<"Lease", 'DateTime'>
+    readonly terminationNote: FieldRef<"Lease", 'String'>
   }
     
 
@@ -17966,6 +18336,30 @@ export namespace Prisma {
   }
 
   /**
+   * Lease.occupiedUnits
+   */
+  export type Lease$occupiedUnitsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Unit
+     */
+    select?: UnitSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Unit
+     */
+    omit?: UnitOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UnitInclude<ExtArgs> | null
+    where?: UnitWhereInput
+    orderBy?: UnitOrderByWithRelationInput | UnitOrderByWithRelationInput[]
+    cursor?: UnitWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: UnitScalarFieldEnum | UnitScalarFieldEnum[]
+  }
+
+  /**
    * Lease.payments
    */
   export type Lease$paymentsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -18077,6 +18471,1146 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: LeaseInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model Unit
+   */
+
+  export type AggregateUnit = {
+    _count: UnitCountAggregateOutputType | null
+    _avg: UnitAvgAggregateOutputType | null
+    _sum: UnitSumAggregateOutputType | null
+    _min: UnitMinAggregateOutputType | null
+    _max: UnitMaxAggregateOutputType | null
+  }
+
+  export type UnitAvgAggregateOutputType = {
+    id: number | null
+    propertyId: number | null
+    currentLeaseId: number | null
+  }
+
+  export type UnitSumAggregateOutputType = {
+    id: number | null
+    propertyId: number | null
+    currentLeaseId: number | null
+  }
+
+  export type UnitMinAggregateOutputType = {
+    id: number | null
+    propertyId: number | null
+    label: string | null
+    status: $Enums.UnitStatus | null
+    currentLeaseId: number | null
+    createdAt: Date | null
+  }
+
+  export type UnitMaxAggregateOutputType = {
+    id: number | null
+    propertyId: number | null
+    label: string | null
+    status: $Enums.UnitStatus | null
+    currentLeaseId: number | null
+    createdAt: Date | null
+  }
+
+  export type UnitCountAggregateOutputType = {
+    id: number
+    propertyId: number
+    label: number
+    status: number
+    currentLeaseId: number
+    createdAt: number
+    _all: number
+  }
+
+
+  export type UnitAvgAggregateInputType = {
+    id?: true
+    propertyId?: true
+    currentLeaseId?: true
+  }
+
+  export type UnitSumAggregateInputType = {
+    id?: true
+    propertyId?: true
+    currentLeaseId?: true
+  }
+
+  export type UnitMinAggregateInputType = {
+    id?: true
+    propertyId?: true
+    label?: true
+    status?: true
+    currentLeaseId?: true
+    createdAt?: true
+  }
+
+  export type UnitMaxAggregateInputType = {
+    id?: true
+    propertyId?: true
+    label?: true
+    status?: true
+    currentLeaseId?: true
+    createdAt?: true
+  }
+
+  export type UnitCountAggregateInputType = {
+    id?: true
+    propertyId?: true
+    label?: true
+    status?: true
+    currentLeaseId?: true
+    createdAt?: true
+    _all?: true
+  }
+
+  export type UnitAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Unit to aggregate.
+     */
+    where?: UnitWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Units to fetch.
+     */
+    orderBy?: UnitOrderByWithRelationInput | UnitOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: UnitWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Units from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Units.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned Units
+    **/
+    _count?: true | UnitCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: UnitAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: UnitSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: UnitMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: UnitMaxAggregateInputType
+  }
+
+  export type GetUnitAggregateType<T extends UnitAggregateArgs> = {
+        [P in keyof T & keyof AggregateUnit]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateUnit[P]>
+      : GetScalarType<T[P], AggregateUnit[P]>
+  }
+
+
+
+
+  export type UnitGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: UnitWhereInput
+    orderBy?: UnitOrderByWithAggregationInput | UnitOrderByWithAggregationInput[]
+    by: UnitScalarFieldEnum[] | UnitScalarFieldEnum
+    having?: UnitScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: UnitCountAggregateInputType | true
+    _avg?: UnitAvgAggregateInputType
+    _sum?: UnitSumAggregateInputType
+    _min?: UnitMinAggregateInputType
+    _max?: UnitMaxAggregateInputType
+  }
+
+  export type UnitGroupByOutputType = {
+    id: number
+    propertyId: number
+    label: string
+    status: $Enums.UnitStatus
+    currentLeaseId: number | null
+    createdAt: Date
+    _count: UnitCountAggregateOutputType | null
+    _avg: UnitAvgAggregateOutputType | null
+    _sum: UnitSumAggregateOutputType | null
+    _min: UnitMinAggregateOutputType | null
+    _max: UnitMaxAggregateOutputType | null
+  }
+
+  type GetUnitGroupByPayload<T extends UnitGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<UnitGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof UnitGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], UnitGroupByOutputType[P]>
+            : GetScalarType<T[P], UnitGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type UnitSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    propertyId?: boolean
+    label?: boolean
+    status?: boolean
+    currentLeaseId?: boolean
+    createdAt?: boolean
+    property?: boolean | PropertyDefaultArgs<ExtArgs>
+    currentLease?: boolean | Unit$currentLeaseArgs<ExtArgs>
+  }, ExtArgs["result"]["unit"]>
+
+  export type UnitSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    propertyId?: boolean
+    label?: boolean
+    status?: boolean
+    currentLeaseId?: boolean
+    createdAt?: boolean
+    property?: boolean | PropertyDefaultArgs<ExtArgs>
+    currentLease?: boolean | Unit$currentLeaseArgs<ExtArgs>
+  }, ExtArgs["result"]["unit"]>
+
+  export type UnitSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    propertyId?: boolean
+    label?: boolean
+    status?: boolean
+    currentLeaseId?: boolean
+    createdAt?: boolean
+    property?: boolean | PropertyDefaultArgs<ExtArgs>
+    currentLease?: boolean | Unit$currentLeaseArgs<ExtArgs>
+  }, ExtArgs["result"]["unit"]>
+
+  export type UnitSelectScalar = {
+    id?: boolean
+    propertyId?: boolean
+    label?: boolean
+    status?: boolean
+    currentLeaseId?: boolean
+    createdAt?: boolean
+  }
+
+  export type UnitOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "propertyId" | "label" | "status" | "currentLeaseId" | "createdAt", ExtArgs["result"]["unit"]>
+  export type UnitInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    property?: boolean | PropertyDefaultArgs<ExtArgs>
+    currentLease?: boolean | Unit$currentLeaseArgs<ExtArgs>
+  }
+  export type UnitIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    property?: boolean | PropertyDefaultArgs<ExtArgs>
+    currentLease?: boolean | Unit$currentLeaseArgs<ExtArgs>
+  }
+  export type UnitIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    property?: boolean | PropertyDefaultArgs<ExtArgs>
+    currentLease?: boolean | Unit$currentLeaseArgs<ExtArgs>
+  }
+
+  export type $UnitPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "Unit"
+    objects: {
+      property: Prisma.$PropertyPayload<ExtArgs>
+      currentLease: Prisma.$LeasePayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: number
+      propertyId: number
+      label: string
+      status: $Enums.UnitStatus
+      currentLeaseId: number | null
+      createdAt: Date
+    }, ExtArgs["result"]["unit"]>
+    composites: {}
+  }
+
+  type UnitGetPayload<S extends boolean | null | undefined | UnitDefaultArgs> = $Result.GetResult<Prisma.$UnitPayload, S>
+
+  type UnitCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<UnitFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: UnitCountAggregateInputType | true
+    }
+
+  export interface UnitDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['Unit'], meta: { name: 'Unit' } }
+    /**
+     * Find zero or one Unit that matches the filter.
+     * @param {UnitFindUniqueArgs} args - Arguments to find a Unit
+     * @example
+     * // Get one Unit
+     * const unit = await prisma.unit.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends UnitFindUniqueArgs>(args: SelectSubset<T, UnitFindUniqueArgs<ExtArgs>>): Prisma__UnitClient<$Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one Unit that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {UnitFindUniqueOrThrowArgs} args - Arguments to find a Unit
+     * @example
+     * // Get one Unit
+     * const unit = await prisma.unit.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends UnitFindUniqueOrThrowArgs>(args: SelectSubset<T, UnitFindUniqueOrThrowArgs<ExtArgs>>): Prisma__UnitClient<$Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Unit that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UnitFindFirstArgs} args - Arguments to find a Unit
+     * @example
+     * // Get one Unit
+     * const unit = await prisma.unit.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends UnitFindFirstArgs>(args?: SelectSubset<T, UnitFindFirstArgs<ExtArgs>>): Prisma__UnitClient<$Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first Unit that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UnitFindFirstOrThrowArgs} args - Arguments to find a Unit
+     * @example
+     * // Get one Unit
+     * const unit = await prisma.unit.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends UnitFindFirstOrThrowArgs>(args?: SelectSubset<T, UnitFindFirstOrThrowArgs<ExtArgs>>): Prisma__UnitClient<$Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more Units that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UnitFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all Units
+     * const units = await prisma.unit.findMany()
+     * 
+     * // Get first 10 Units
+     * const units = await prisma.unit.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const unitWithIdOnly = await prisma.unit.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends UnitFindManyArgs>(args?: SelectSubset<T, UnitFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a Unit.
+     * @param {UnitCreateArgs} args - Arguments to create a Unit.
+     * @example
+     * // Create one Unit
+     * const Unit = await prisma.unit.create({
+     *   data: {
+     *     // ... data to create a Unit
+     *   }
+     * })
+     * 
+     */
+    create<T extends UnitCreateArgs>(args: SelectSubset<T, UnitCreateArgs<ExtArgs>>): Prisma__UnitClient<$Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many Units.
+     * @param {UnitCreateManyArgs} args - Arguments to create many Units.
+     * @example
+     * // Create many Units
+     * const unit = await prisma.unit.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends UnitCreateManyArgs>(args?: SelectSubset<T, UnitCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many Units and returns the data saved in the database.
+     * @param {UnitCreateManyAndReturnArgs} args - Arguments to create many Units.
+     * @example
+     * // Create many Units
+     * const unit = await prisma.unit.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many Units and only return the `id`
+     * const unitWithIdOnly = await prisma.unit.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends UnitCreateManyAndReturnArgs>(args?: SelectSubset<T, UnitCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a Unit.
+     * @param {UnitDeleteArgs} args - Arguments to delete one Unit.
+     * @example
+     * // Delete one Unit
+     * const Unit = await prisma.unit.delete({
+     *   where: {
+     *     // ... filter to delete one Unit
+     *   }
+     * })
+     * 
+     */
+    delete<T extends UnitDeleteArgs>(args: SelectSubset<T, UnitDeleteArgs<ExtArgs>>): Prisma__UnitClient<$Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one Unit.
+     * @param {UnitUpdateArgs} args - Arguments to update one Unit.
+     * @example
+     * // Update one Unit
+     * const unit = await prisma.unit.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends UnitUpdateArgs>(args: SelectSubset<T, UnitUpdateArgs<ExtArgs>>): Prisma__UnitClient<$Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more Units.
+     * @param {UnitDeleteManyArgs} args - Arguments to filter Units to delete.
+     * @example
+     * // Delete a few Units
+     * const { count } = await prisma.unit.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends UnitDeleteManyArgs>(args?: SelectSubset<T, UnitDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Units.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UnitUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many Units
+     * const unit = await prisma.unit.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends UnitUpdateManyArgs>(args: SelectSubset<T, UnitUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more Units and returns the data updated in the database.
+     * @param {UnitUpdateManyAndReturnArgs} args - Arguments to update many Units.
+     * @example
+     * // Update many Units
+     * const unit = await prisma.unit.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more Units and only return the `id`
+     * const unitWithIdOnly = await prisma.unit.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends UnitUpdateManyAndReturnArgs>(args: SelectSubset<T, UnitUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one Unit.
+     * @param {UnitUpsertArgs} args - Arguments to update or create a Unit.
+     * @example
+     * // Update or create a Unit
+     * const unit = await prisma.unit.upsert({
+     *   create: {
+     *     // ... data to create a Unit
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the Unit we want to update
+     *   }
+     * })
+     */
+    upsert<T extends UnitUpsertArgs>(args: SelectSubset<T, UnitUpsertArgs<ExtArgs>>): Prisma__UnitClient<$Result.GetResult<Prisma.$UnitPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of Units.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UnitCountArgs} args - Arguments to filter Units to count.
+     * @example
+     * // Count the number of Units
+     * const count = await prisma.unit.count({
+     *   where: {
+     *     // ... the filter for the Units we want to count
+     *   }
+     * })
+    **/
+    count<T extends UnitCountArgs>(
+      args?: Subset<T, UnitCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], UnitCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a Unit.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UnitAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends UnitAggregateArgs>(args: Subset<T, UnitAggregateArgs>): Prisma.PrismaPromise<GetUnitAggregateType<T>>
+
+    /**
+     * Group by Unit.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UnitGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends UnitGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: UnitGroupByArgs['orderBy'] }
+        : { orderBy?: UnitGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, UnitGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetUnitGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the Unit model
+   */
+  readonly fields: UnitFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for Unit.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__UnitClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    property<T extends PropertyDefaultArgs<ExtArgs> = {}>(args?: Subset<T, PropertyDefaultArgs<ExtArgs>>): Prisma__PropertyClient<$Result.GetResult<Prisma.$PropertyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    currentLease<T extends Unit$currentLeaseArgs<ExtArgs> = {}>(args?: Subset<T, Unit$currentLeaseArgs<ExtArgs>>): Prisma__LeaseClient<$Result.GetResult<Prisma.$LeasePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the Unit model
+   */
+  interface UnitFieldRefs {
+    readonly id: FieldRef<"Unit", 'Int'>
+    readonly propertyId: FieldRef<"Unit", 'Int'>
+    readonly label: FieldRef<"Unit", 'String'>
+    readonly status: FieldRef<"Unit", 'UnitStatus'>
+    readonly currentLeaseId: FieldRef<"Unit", 'Int'>
+    readonly createdAt: FieldRef<"Unit", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * Unit findUnique
+   */
+  export type UnitFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Unit
+     */
+    select?: UnitSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Unit
+     */
+    omit?: UnitOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UnitInclude<ExtArgs> | null
+    /**
+     * Filter, which Unit to fetch.
+     */
+    where: UnitWhereUniqueInput
+  }
+
+  /**
+   * Unit findUniqueOrThrow
+   */
+  export type UnitFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Unit
+     */
+    select?: UnitSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Unit
+     */
+    omit?: UnitOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UnitInclude<ExtArgs> | null
+    /**
+     * Filter, which Unit to fetch.
+     */
+    where: UnitWhereUniqueInput
+  }
+
+  /**
+   * Unit findFirst
+   */
+  export type UnitFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Unit
+     */
+    select?: UnitSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Unit
+     */
+    omit?: UnitOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UnitInclude<ExtArgs> | null
+    /**
+     * Filter, which Unit to fetch.
+     */
+    where?: UnitWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Units to fetch.
+     */
+    orderBy?: UnitOrderByWithRelationInput | UnitOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Units.
+     */
+    cursor?: UnitWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Units from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Units.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Units.
+     */
+    distinct?: UnitScalarFieldEnum | UnitScalarFieldEnum[]
+  }
+
+  /**
+   * Unit findFirstOrThrow
+   */
+  export type UnitFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Unit
+     */
+    select?: UnitSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Unit
+     */
+    omit?: UnitOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UnitInclude<ExtArgs> | null
+    /**
+     * Filter, which Unit to fetch.
+     */
+    where?: UnitWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Units to fetch.
+     */
+    orderBy?: UnitOrderByWithRelationInput | UnitOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for Units.
+     */
+    cursor?: UnitWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Units from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Units.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of Units.
+     */
+    distinct?: UnitScalarFieldEnum | UnitScalarFieldEnum[]
+  }
+
+  /**
+   * Unit findMany
+   */
+  export type UnitFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Unit
+     */
+    select?: UnitSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Unit
+     */
+    omit?: UnitOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UnitInclude<ExtArgs> | null
+    /**
+     * Filter, which Units to fetch.
+     */
+    where?: UnitWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of Units to fetch.
+     */
+    orderBy?: UnitOrderByWithRelationInput | UnitOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing Units.
+     */
+    cursor?: UnitWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` Units from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` Units.
+     */
+    skip?: number
+    distinct?: UnitScalarFieldEnum | UnitScalarFieldEnum[]
+  }
+
+  /**
+   * Unit create
+   */
+  export type UnitCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Unit
+     */
+    select?: UnitSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Unit
+     */
+    omit?: UnitOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UnitInclude<ExtArgs> | null
+    /**
+     * The data needed to create a Unit.
+     */
+    data: XOR<UnitCreateInput, UnitUncheckedCreateInput>
+  }
+
+  /**
+   * Unit createMany
+   */
+  export type UnitCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many Units.
+     */
+    data: UnitCreateManyInput | UnitCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * Unit createManyAndReturn
+   */
+  export type UnitCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Unit
+     */
+    select?: UnitSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Unit
+     */
+    omit?: UnitOmit<ExtArgs> | null
+    /**
+     * The data used to create many Units.
+     */
+    data: UnitCreateManyInput | UnitCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UnitIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * Unit update
+   */
+  export type UnitUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Unit
+     */
+    select?: UnitSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Unit
+     */
+    omit?: UnitOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UnitInclude<ExtArgs> | null
+    /**
+     * The data needed to update a Unit.
+     */
+    data: XOR<UnitUpdateInput, UnitUncheckedUpdateInput>
+    /**
+     * Choose, which Unit to update.
+     */
+    where: UnitWhereUniqueInput
+  }
+
+  /**
+   * Unit updateMany
+   */
+  export type UnitUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update Units.
+     */
+    data: XOR<UnitUpdateManyMutationInput, UnitUncheckedUpdateManyInput>
+    /**
+     * Filter which Units to update
+     */
+    where?: UnitWhereInput
+    /**
+     * Limit how many Units to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * Unit updateManyAndReturn
+   */
+  export type UnitUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Unit
+     */
+    select?: UnitSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the Unit
+     */
+    omit?: UnitOmit<ExtArgs> | null
+    /**
+     * The data used to update Units.
+     */
+    data: XOR<UnitUpdateManyMutationInput, UnitUncheckedUpdateManyInput>
+    /**
+     * Filter which Units to update
+     */
+    where?: UnitWhereInput
+    /**
+     * Limit how many Units to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UnitIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * Unit upsert
+   */
+  export type UnitUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Unit
+     */
+    select?: UnitSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Unit
+     */
+    omit?: UnitOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UnitInclude<ExtArgs> | null
+    /**
+     * The filter to search for the Unit to update in case it exists.
+     */
+    where: UnitWhereUniqueInput
+    /**
+     * In case the Unit found by the `where` argument doesn't exist, create a new Unit with this data.
+     */
+    create: XOR<UnitCreateInput, UnitUncheckedCreateInput>
+    /**
+     * In case the Unit was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<UnitUpdateInput, UnitUncheckedUpdateInput>
+  }
+
+  /**
+   * Unit delete
+   */
+  export type UnitDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Unit
+     */
+    select?: UnitSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Unit
+     */
+    omit?: UnitOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UnitInclude<ExtArgs> | null
+    /**
+     * Filter which Unit to delete.
+     */
+    where: UnitWhereUniqueInput
+  }
+
+  /**
+   * Unit deleteMany
+   */
+  export type UnitDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which Units to delete
+     */
+    where?: UnitWhereInput
+    /**
+     * Limit how many Units to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * Unit.currentLease
+   */
+  export type Unit$currentLeaseArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Lease
+     */
+    select?: LeaseSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Lease
+     */
+    omit?: LeaseOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: LeaseInclude<ExtArgs> | null
+    where?: LeaseWhereInput
+  }
+
+  /**
+   * Unit without action
+   */
+  export type UnitDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Unit
+     */
+    select?: UnitSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Unit
+     */
+    omit?: UnitOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UnitInclude<ExtArgs> | null
   }
 
 
@@ -22226,6 +23760,7 @@ export namespace Prisma {
     actions?: boolean | Admin$actionsArgs<ExtArgs>
     reports?: boolean | Admin$reportsArgs<ExtArgs>
     assignedTickets?: boolean | Admin$assignedTicketsArgs<ExtArgs>
+    opsAssignedLandlords?: boolean | Admin$opsAssignedLandlordsArgs<ExtArgs>
     _count?: boolean | AdminCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["admin"]>
 
@@ -22264,6 +23799,7 @@ export namespace Prisma {
     actions?: boolean | Admin$actionsArgs<ExtArgs>
     reports?: boolean | Admin$reportsArgs<ExtArgs>
     assignedTickets?: boolean | Admin$assignedTicketsArgs<ExtArgs>
+    opsAssignedLandlords?: boolean | Admin$opsAssignedLandlordsArgs<ExtArgs>
     _count?: boolean | AdminCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type AdminIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -22275,6 +23811,7 @@ export namespace Prisma {
       actions: Prisma.$AdminActionPayload<ExtArgs>[]
       reports: Prisma.$ReportPayload<ExtArgs>[]
       assignedTickets: Prisma.$SupportTicketPayload<ExtArgs>[]
+      opsAssignedLandlords: Prisma.$LandlordPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: number
@@ -22681,6 +24218,7 @@ export namespace Prisma {
     actions<T extends Admin$actionsArgs<ExtArgs> = {}>(args?: Subset<T, Admin$actionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AdminActionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     reports<T extends Admin$reportsArgs<ExtArgs> = {}>(args?: Subset<T, Admin$reportsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     assignedTickets<T extends Admin$assignedTicketsArgs<ExtArgs> = {}>(args?: Subset<T, Admin$assignedTicketsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SupportTicketPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    opsAssignedLandlords<T extends Admin$opsAssignedLandlordsArgs<ExtArgs> = {}>(args?: Subset<T, Admin$opsAssignedLandlordsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$LandlordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -23174,6 +24712,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: SupportTicketScalarFieldEnum | SupportTicketScalarFieldEnum[]
+  }
+
+  /**
+   * Admin.opsAssignedLandlords
+   */
+  export type Admin$opsAssignedLandlordsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Landlord
+     */
+    select?: LandlordSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Landlord
+     */
+    omit?: LandlordOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: LandlordInclude<ExtArgs> | null
+    where?: LandlordWhereInput
+    orderBy?: LandlordOrderByWithRelationInput | LandlordOrderByWithRelationInput[]
+    cursor?: LandlordWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: LandlordScalarFieldEnum | LandlordScalarFieldEnum[]
   }
 
   /**
@@ -61380,6 +62942,7 @@ export namespace Prisma {
     status: 'status',
     verifiedAt: 'verifiedAt',
     verifiedBy: 'verifiedBy',
+    ownershipVerifiedAt: 'ownershipVerifiedAt',
     rejectionReason: 'rejectionReason',
     totalUnits: 'totalUnits',
     listingMode: 'listingMode',
@@ -61396,6 +62959,7 @@ export namespace Prisma {
     paymentFrequency: 'paymentFrequency',
     securityDepositMonths: 'securityDepositMonths',
     videoTourUrl: 'videoTourUrl',
+    virtualTourUrl: 'virtualTourUrl',
     promotedUntil: 'promotedUntil',
     fraudScore: 'fraudScore',
     fraudFlags: 'fraudFlags',
@@ -61504,7 +63068,8 @@ export namespace Prisma {
     deletedAt: 'deletedAt',
     deletionReason: 'deletionReason',
     deletionScheduledAt: 'deletionScheduledAt',
-    createdAt: 'createdAt'
+    createdAt: 'createdAt',
+    assignedOpsAgentId: 'assignedOpsAgentId'
   };
 
   export type LandlordScalarFieldEnum = (typeof LandlordScalarFieldEnum)[keyof typeof LandlordScalarFieldEnum]
@@ -61513,6 +63078,8 @@ export namespace Prisma {
   export const OwnershipVerificationScalarFieldEnum: {
     id: 'id',
     propertyId: 'propertyId',
+    submittedByCognitoId: 'submittedByCognitoId',
+    submitterRole: 'submitterRole',
     landlordCognitoId: 'landlordCognitoId',
     documentType: 'documentType',
     documentUrl: 'documentUrl',
@@ -61595,10 +63162,28 @@ export namespace Prisma {
     tenantSignatureUrl: 'tenantSignatureUrl',
     managerSignatureUrl: 'managerSignatureUrl',
     lawyerStampUrl: 'lawyerStampUrl',
-    clausesSnapshot: 'clausesSnapshot'
+    clausesSnapshot: 'clausesSnapshot',
+    terminationStatus: 'terminationStatus',
+    terminationReason: 'terminationReason',
+    terminationRequestedAt: 'terminationRequestedAt',
+    terminationEffectiveDate: 'terminationEffectiveDate',
+    terminatedAt: 'terminatedAt',
+    terminationNote: 'terminationNote'
   };
 
   export type LeaseScalarFieldEnum = (typeof LeaseScalarFieldEnum)[keyof typeof LeaseScalarFieldEnum]
+
+
+  export const UnitScalarFieldEnum: {
+    id: 'id',
+    propertyId: 'propertyId',
+    label: 'label',
+    status: 'status',
+    currentLeaseId: 'currentLeaseId',
+    createdAt: 'createdAt'
+  };
+
+  export type UnitScalarFieldEnum = (typeof UnitScalarFieldEnum)[keyof typeof UnitScalarFieldEnum]
 
 
   export const PaymentScalarFieldEnum: {
@@ -62548,6 +64133,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'UnitStatus'
+   */
+  export type EnumUnitStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UnitStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'UnitStatus[]'
+   */
+  export type ListEnumUnitStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UnitStatus[]'>
+    
+
+
+  /**
    * Reference to a field of type 'PaymentStatus'
    */
   export type EnumPaymentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PaymentStatus'>
@@ -62976,6 +64575,7 @@ export namespace Prisma {
     status?: EnumListingStatusFilter<"Property"> | $Enums.ListingStatus
     verifiedAt?: DateTimeNullableFilter<"Property"> | Date | string | null
     verifiedBy?: IntNullableFilter<"Property"> | number | null
+    ownershipVerifiedAt?: DateTimeNullableFilter<"Property"> | Date | string | null
     rejectionReason?: StringNullableFilter<"Property"> | string | null
     totalUnits?: IntFilter<"Property"> | number
     listingMode?: EnumListingModeFilter<"Property"> | $Enums.ListingMode
@@ -62992,6 +64592,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFilter<"Property"> | $Enums.PaymentFrequency
     securityDepositMonths?: IntNullableFilter<"Property"> | number | null
     videoTourUrl?: StringNullableFilter<"Property"> | string | null
+    virtualTourUrl?: StringNullableFilter<"Property"> | string | null
     promotedUntil?: DateTimeNullableFilter<"Property"> | Date | string | null
     fraudScore?: FloatNullableFilter<"Property"> | number | null
     fraudFlags?: StringNullableListFilter<"Property">
@@ -63020,6 +64621,7 @@ export namespace Prisma {
     paymentSplit?: XOR<PaymentSplitNullableScalarRelationFilter, PaymentSplitWhereInput> | null
     payoutConfig?: XOR<PropertyPayoutConfigNullableScalarRelationFilter, PropertyPayoutConfigWhereInput> | null
     supportTickets?: SupportTicketListRelationFilter
+    units?: UnitListRelationFilter
   }
 
   export type PropertyOrderByWithRelationInput = {
@@ -63053,6 +64655,7 @@ export namespace Prisma {
     status?: SortOrder
     verifiedAt?: SortOrderInput | SortOrder
     verifiedBy?: SortOrderInput | SortOrder
+    ownershipVerifiedAt?: SortOrderInput | SortOrder
     rejectionReason?: SortOrderInput | SortOrder
     totalUnits?: SortOrder
     listingMode?: SortOrder
@@ -63069,6 +64672,7 @@ export namespace Prisma {
     paymentFrequency?: SortOrder
     securityDepositMonths?: SortOrderInput | SortOrder
     videoTourUrl?: SortOrderInput | SortOrder
+    virtualTourUrl?: SortOrderInput | SortOrder
     promotedUntil?: SortOrderInput | SortOrder
     fraudScore?: SortOrderInput | SortOrder
     fraudFlags?: SortOrder
@@ -63097,6 +64701,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitOrderByWithRelationInput
     payoutConfig?: PropertyPayoutConfigOrderByWithRelationInput
     supportTickets?: SupportTicketOrderByRelationAggregateInput
+    units?: UnitOrderByRelationAggregateInput
   }
 
   export type PropertyWhereUniqueInput = Prisma.AtLeast<{
@@ -63133,6 +64738,7 @@ export namespace Prisma {
     status?: EnumListingStatusFilter<"Property"> | $Enums.ListingStatus
     verifiedAt?: DateTimeNullableFilter<"Property"> | Date | string | null
     verifiedBy?: IntNullableFilter<"Property"> | number | null
+    ownershipVerifiedAt?: DateTimeNullableFilter<"Property"> | Date | string | null
     rejectionReason?: StringNullableFilter<"Property"> | string | null
     totalUnits?: IntFilter<"Property"> | number
     listingMode?: EnumListingModeFilter<"Property"> | $Enums.ListingMode
@@ -63149,6 +64755,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFilter<"Property"> | $Enums.PaymentFrequency
     securityDepositMonths?: IntNullableFilter<"Property"> | number | null
     videoTourUrl?: StringNullableFilter<"Property"> | string | null
+    virtualTourUrl?: StringNullableFilter<"Property"> | string | null
     promotedUntil?: DateTimeNullableFilter<"Property"> | Date | string | null
     fraudScore?: FloatNullableFilter<"Property"> | number | null
     fraudFlags?: StringNullableListFilter<"Property">
@@ -63177,6 +64784,7 @@ export namespace Prisma {
     paymentSplit?: XOR<PaymentSplitNullableScalarRelationFilter, PaymentSplitWhereInput> | null
     payoutConfig?: XOR<PropertyPayoutConfigNullableScalarRelationFilter, PropertyPayoutConfigWhereInput> | null
     supportTickets?: SupportTicketListRelationFilter
+    units?: UnitListRelationFilter
   }, "id">
 
   export type PropertyOrderByWithAggregationInput = {
@@ -63210,6 +64818,7 @@ export namespace Prisma {
     status?: SortOrder
     verifiedAt?: SortOrderInput | SortOrder
     verifiedBy?: SortOrderInput | SortOrder
+    ownershipVerifiedAt?: SortOrderInput | SortOrder
     rejectionReason?: SortOrderInput | SortOrder
     totalUnits?: SortOrder
     listingMode?: SortOrder
@@ -63226,6 +64835,7 @@ export namespace Prisma {
     paymentFrequency?: SortOrder
     securityDepositMonths?: SortOrderInput | SortOrder
     videoTourUrl?: SortOrderInput | SortOrder
+    virtualTourUrl?: SortOrderInput | SortOrder
     promotedUntil?: SortOrderInput | SortOrder
     fraudScore?: SortOrderInput | SortOrder
     fraudFlags?: SortOrder
@@ -63278,6 +64888,7 @@ export namespace Prisma {
     status?: EnumListingStatusWithAggregatesFilter<"Property"> | $Enums.ListingStatus
     verifiedAt?: DateTimeNullableWithAggregatesFilter<"Property"> | Date | string | null
     verifiedBy?: IntNullableWithAggregatesFilter<"Property"> | number | null
+    ownershipVerifiedAt?: DateTimeNullableWithAggregatesFilter<"Property"> | Date | string | null
     rejectionReason?: StringNullableWithAggregatesFilter<"Property"> | string | null
     totalUnits?: IntWithAggregatesFilter<"Property"> | number
     listingMode?: EnumListingModeWithAggregatesFilter<"Property"> | $Enums.ListingMode
@@ -63294,6 +64905,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyWithAggregatesFilter<"Property"> | $Enums.PaymentFrequency
     securityDepositMonths?: IntNullableWithAggregatesFilter<"Property"> | number | null
     videoTourUrl?: StringNullableWithAggregatesFilter<"Property"> | string | null
+    virtualTourUrl?: StringNullableWithAggregatesFilter<"Property"> | string | null
     promotedUntil?: DateTimeNullableWithAggregatesFilter<"Property"> | Date | string | null
     fraudScore?: FloatNullableWithAggregatesFilter<"Property"> | number | null
     fraudFlags?: StringNullableListFilter<"Property">
@@ -63698,9 +65310,11 @@ export namespace Prisma {
     deletionReason?: StringNullableFilter<"Landlord"> | string | null
     deletionScheduledAt?: DateTimeNullableFilter<"Landlord"> | Date | string | null
     createdAt?: DateTimeFilter<"Landlord"> | Date | string
+    assignedOpsAgentId?: IntNullableFilter<"Landlord"> | number | null
     properties?: PropertyListRelationFilter
     ownershipVerifications?: OwnershipVerificationListRelationFilter
     subscriptions?: LandlordSubscriptionListRelationFilter
+    assignedOpsAgent?: XOR<AdminNullableScalarRelationFilter, AdminWhereInput> | null
   }
 
   export type LandlordOrderByWithRelationInput = {
@@ -63730,9 +65344,11 @@ export namespace Prisma {
     deletionReason?: SortOrderInput | SortOrder
     deletionScheduledAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
+    assignedOpsAgentId?: SortOrderInput | SortOrder
     properties?: PropertyOrderByRelationAggregateInput
     ownershipVerifications?: OwnershipVerificationOrderByRelationAggregateInput
     subscriptions?: LandlordSubscriptionOrderByRelationAggregateInput
+    assignedOpsAgent?: AdminOrderByWithRelationInput
   }
 
   export type LandlordWhereUniqueInput = Prisma.AtLeast<{
@@ -63765,9 +65381,11 @@ export namespace Prisma {
     deletionReason?: StringNullableFilter<"Landlord"> | string | null
     deletionScheduledAt?: DateTimeNullableFilter<"Landlord"> | Date | string | null
     createdAt?: DateTimeFilter<"Landlord"> | Date | string
+    assignedOpsAgentId?: IntNullableFilter<"Landlord"> | number | null
     properties?: PropertyListRelationFilter
     ownershipVerifications?: OwnershipVerificationListRelationFilter
     subscriptions?: LandlordSubscriptionListRelationFilter
+    assignedOpsAgent?: XOR<AdminNullableScalarRelationFilter, AdminWhereInput> | null
   }, "id" | "cognitoId">
 
   export type LandlordOrderByWithAggregationInput = {
@@ -63797,6 +65415,7 @@ export namespace Prisma {
     deletionReason?: SortOrderInput | SortOrder
     deletionScheduledAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
+    assignedOpsAgentId?: SortOrderInput | SortOrder
     _count?: LandlordCountOrderByAggregateInput
     _avg?: LandlordAvgOrderByAggregateInput
     _max?: LandlordMaxOrderByAggregateInput
@@ -63834,6 +65453,7 @@ export namespace Prisma {
     deletionReason?: StringNullableWithAggregatesFilter<"Landlord"> | string | null
     deletionScheduledAt?: DateTimeNullableWithAggregatesFilter<"Landlord"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Landlord"> | Date | string
+    assignedOpsAgentId?: IntNullableWithAggregatesFilter<"Landlord"> | number | null
   }
 
   export type OwnershipVerificationWhereInput = {
@@ -63842,7 +65462,9 @@ export namespace Prisma {
     NOT?: OwnershipVerificationWhereInput | OwnershipVerificationWhereInput[]
     id?: IntFilter<"OwnershipVerification"> | number
     propertyId?: IntFilter<"OwnershipVerification"> | number
-    landlordCognitoId?: StringFilter<"OwnershipVerification"> | string
+    submittedByCognitoId?: StringFilter<"OwnershipVerification"> | string
+    submitterRole?: StringFilter<"OwnershipVerification"> | string
+    landlordCognitoId?: StringNullableFilter<"OwnershipVerification"> | string | null
     documentType?: EnumOwnershipDocTypeFilter<"OwnershipVerification"> | $Enums.OwnershipDocType
     documentUrl?: StringFilter<"OwnershipVerification"> | string
     status?: EnumOwnershipStatusFilter<"OwnershipVerification"> | $Enums.OwnershipStatus
@@ -63851,13 +65473,15 @@ export namespace Prisma {
     reviewedAt?: DateTimeNullableFilter<"OwnershipVerification"> | Date | string | null
     createdAt?: DateTimeFilter<"OwnershipVerification"> | Date | string
     property?: XOR<PropertyScalarRelationFilter, PropertyWhereInput>
-    landlord?: XOR<LandlordScalarRelationFilter, LandlordWhereInput>
+    landlord?: XOR<LandlordNullableScalarRelationFilter, LandlordWhereInput> | null
   }
 
   export type OwnershipVerificationOrderByWithRelationInput = {
     id?: SortOrder
     propertyId?: SortOrder
-    landlordCognitoId?: SortOrder
+    submittedByCognitoId?: SortOrder
+    submitterRole?: SortOrder
+    landlordCognitoId?: SortOrderInput | SortOrder
     documentType?: SortOrder
     documentUrl?: SortOrder
     status?: SortOrder
@@ -63875,7 +65499,9 @@ export namespace Prisma {
     OR?: OwnershipVerificationWhereInput[]
     NOT?: OwnershipVerificationWhereInput | OwnershipVerificationWhereInput[]
     propertyId?: IntFilter<"OwnershipVerification"> | number
-    landlordCognitoId?: StringFilter<"OwnershipVerification"> | string
+    submittedByCognitoId?: StringFilter<"OwnershipVerification"> | string
+    submitterRole?: StringFilter<"OwnershipVerification"> | string
+    landlordCognitoId?: StringNullableFilter<"OwnershipVerification"> | string | null
     documentType?: EnumOwnershipDocTypeFilter<"OwnershipVerification"> | $Enums.OwnershipDocType
     documentUrl?: StringFilter<"OwnershipVerification"> | string
     status?: EnumOwnershipStatusFilter<"OwnershipVerification"> | $Enums.OwnershipStatus
@@ -63884,13 +65510,15 @@ export namespace Prisma {
     reviewedAt?: DateTimeNullableFilter<"OwnershipVerification"> | Date | string | null
     createdAt?: DateTimeFilter<"OwnershipVerification"> | Date | string
     property?: XOR<PropertyScalarRelationFilter, PropertyWhereInput>
-    landlord?: XOR<LandlordScalarRelationFilter, LandlordWhereInput>
+    landlord?: XOR<LandlordNullableScalarRelationFilter, LandlordWhereInput> | null
   }, "id">
 
   export type OwnershipVerificationOrderByWithAggregationInput = {
     id?: SortOrder
     propertyId?: SortOrder
-    landlordCognitoId?: SortOrder
+    submittedByCognitoId?: SortOrder
+    submitterRole?: SortOrder
+    landlordCognitoId?: SortOrderInput | SortOrder
     documentType?: SortOrder
     documentUrl?: SortOrder
     status?: SortOrder
@@ -63911,7 +65539,9 @@ export namespace Prisma {
     NOT?: OwnershipVerificationScalarWhereWithAggregatesInput | OwnershipVerificationScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"OwnershipVerification"> | number
     propertyId?: IntWithAggregatesFilter<"OwnershipVerification"> | number
-    landlordCognitoId?: StringWithAggregatesFilter<"OwnershipVerification"> | string
+    submittedByCognitoId?: StringWithAggregatesFilter<"OwnershipVerification"> | string
+    submitterRole?: StringWithAggregatesFilter<"OwnershipVerification"> | string
+    landlordCognitoId?: StringNullableWithAggregatesFilter<"OwnershipVerification"> | string | null
     documentType?: EnumOwnershipDocTypeWithAggregatesFilter<"OwnershipVerification"> | $Enums.OwnershipDocType
     documentUrl?: StringWithAggregatesFilter<"OwnershipVerification"> | string
     status?: EnumOwnershipStatusWithAggregatesFilter<"OwnershipVerification"> | $Enums.OwnershipStatus
@@ -64187,9 +65817,16 @@ export namespace Prisma {
     managerSignatureUrl?: StringNullableFilter<"Lease"> | string | null
     lawyerStampUrl?: StringNullableFilter<"Lease"> | string | null
     clausesSnapshot?: JsonNullableFilter<"Lease">
+    terminationStatus?: StringNullableFilter<"Lease"> | string | null
+    terminationReason?: StringNullableFilter<"Lease"> | string | null
+    terminationRequestedAt?: DateTimeNullableFilter<"Lease"> | Date | string | null
+    terminationEffectiveDate?: DateTimeNullableFilter<"Lease"> | Date | string | null
+    terminatedAt?: DateTimeNullableFilter<"Lease"> | Date | string | null
+    terminationNote?: StringNullableFilter<"Lease"> | string | null
     property?: XOR<PropertyScalarRelationFilter, PropertyWhereInput>
     tenant?: XOR<TenantScalarRelationFilter, TenantWhereInput>
     application?: XOR<ApplicationNullableScalarRelationFilter, ApplicationWhereInput> | null
+    occupiedUnits?: UnitListRelationFilter
     payments?: PaymentListRelationFilter
     refunds?: RefundListRelationFilter
     escrowHolds?: EscrowHoldListRelationFilter
@@ -64221,9 +65858,16 @@ export namespace Prisma {
     managerSignatureUrl?: SortOrderInput | SortOrder
     lawyerStampUrl?: SortOrderInput | SortOrder
     clausesSnapshot?: SortOrderInput | SortOrder
+    terminationStatus?: SortOrderInput | SortOrder
+    terminationReason?: SortOrderInput | SortOrder
+    terminationRequestedAt?: SortOrderInput | SortOrder
+    terminationEffectiveDate?: SortOrderInput | SortOrder
+    terminatedAt?: SortOrderInput | SortOrder
+    terminationNote?: SortOrderInput | SortOrder
     property?: PropertyOrderByWithRelationInput
     tenant?: TenantOrderByWithRelationInput
     application?: ApplicationOrderByWithRelationInput
+    occupiedUnits?: UnitOrderByRelationAggregateInput
     payments?: PaymentOrderByRelationAggregateInput
     refunds?: RefundOrderByRelationAggregateInput
     escrowHolds?: EscrowHoldOrderByRelationAggregateInput
@@ -64258,9 +65902,16 @@ export namespace Prisma {
     managerSignatureUrl?: StringNullableFilter<"Lease"> | string | null
     lawyerStampUrl?: StringNullableFilter<"Lease"> | string | null
     clausesSnapshot?: JsonNullableFilter<"Lease">
+    terminationStatus?: StringNullableFilter<"Lease"> | string | null
+    terminationReason?: StringNullableFilter<"Lease"> | string | null
+    terminationRequestedAt?: DateTimeNullableFilter<"Lease"> | Date | string | null
+    terminationEffectiveDate?: DateTimeNullableFilter<"Lease"> | Date | string | null
+    terminatedAt?: DateTimeNullableFilter<"Lease"> | Date | string | null
+    terminationNote?: StringNullableFilter<"Lease"> | string | null
     property?: XOR<PropertyScalarRelationFilter, PropertyWhereInput>
     tenant?: XOR<TenantScalarRelationFilter, TenantWhereInput>
     application?: XOR<ApplicationNullableScalarRelationFilter, ApplicationWhereInput> | null
+    occupiedUnits?: UnitListRelationFilter
     payments?: PaymentListRelationFilter
     refunds?: RefundListRelationFilter
     escrowHolds?: EscrowHoldListRelationFilter
@@ -64292,6 +65943,12 @@ export namespace Prisma {
     managerSignatureUrl?: SortOrderInput | SortOrder
     lawyerStampUrl?: SortOrderInput | SortOrder
     clausesSnapshot?: SortOrderInput | SortOrder
+    terminationStatus?: SortOrderInput | SortOrder
+    terminationReason?: SortOrderInput | SortOrder
+    terminationRequestedAt?: SortOrderInput | SortOrder
+    terminationEffectiveDate?: SortOrderInput | SortOrder
+    terminatedAt?: SortOrderInput | SortOrder
+    terminationNote?: SortOrderInput | SortOrder
     _count?: LeaseCountOrderByAggregateInput
     _avg?: LeaseAvgOrderByAggregateInput
     _max?: LeaseMaxOrderByAggregateInput
@@ -64327,6 +65984,78 @@ export namespace Prisma {
     managerSignatureUrl?: StringNullableWithAggregatesFilter<"Lease"> | string | null
     lawyerStampUrl?: StringNullableWithAggregatesFilter<"Lease"> | string | null
     clausesSnapshot?: JsonNullableWithAggregatesFilter<"Lease">
+    terminationStatus?: StringNullableWithAggregatesFilter<"Lease"> | string | null
+    terminationReason?: StringNullableWithAggregatesFilter<"Lease"> | string | null
+    terminationRequestedAt?: DateTimeNullableWithAggregatesFilter<"Lease"> | Date | string | null
+    terminationEffectiveDate?: DateTimeNullableWithAggregatesFilter<"Lease"> | Date | string | null
+    terminatedAt?: DateTimeNullableWithAggregatesFilter<"Lease"> | Date | string | null
+    terminationNote?: StringNullableWithAggregatesFilter<"Lease"> | string | null
+  }
+
+  export type UnitWhereInput = {
+    AND?: UnitWhereInput | UnitWhereInput[]
+    OR?: UnitWhereInput[]
+    NOT?: UnitWhereInput | UnitWhereInput[]
+    id?: IntFilter<"Unit"> | number
+    propertyId?: IntFilter<"Unit"> | number
+    label?: StringFilter<"Unit"> | string
+    status?: EnumUnitStatusFilter<"Unit"> | $Enums.UnitStatus
+    currentLeaseId?: IntNullableFilter<"Unit"> | number | null
+    createdAt?: DateTimeFilter<"Unit"> | Date | string
+    property?: XOR<PropertyScalarRelationFilter, PropertyWhereInput>
+    currentLease?: XOR<LeaseNullableScalarRelationFilter, LeaseWhereInput> | null
+  }
+
+  export type UnitOrderByWithRelationInput = {
+    id?: SortOrder
+    propertyId?: SortOrder
+    label?: SortOrder
+    status?: SortOrder
+    currentLeaseId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    property?: PropertyOrderByWithRelationInput
+    currentLease?: LeaseOrderByWithRelationInput
+  }
+
+  export type UnitWhereUniqueInput = Prisma.AtLeast<{
+    id?: number
+    propertyId_label?: UnitPropertyIdLabelCompoundUniqueInput
+    AND?: UnitWhereInput | UnitWhereInput[]
+    OR?: UnitWhereInput[]
+    NOT?: UnitWhereInput | UnitWhereInput[]
+    propertyId?: IntFilter<"Unit"> | number
+    label?: StringFilter<"Unit"> | string
+    status?: EnumUnitStatusFilter<"Unit"> | $Enums.UnitStatus
+    currentLeaseId?: IntNullableFilter<"Unit"> | number | null
+    createdAt?: DateTimeFilter<"Unit"> | Date | string
+    property?: XOR<PropertyScalarRelationFilter, PropertyWhereInput>
+    currentLease?: XOR<LeaseNullableScalarRelationFilter, LeaseWhereInput> | null
+  }, "id" | "propertyId_label">
+
+  export type UnitOrderByWithAggregationInput = {
+    id?: SortOrder
+    propertyId?: SortOrder
+    label?: SortOrder
+    status?: SortOrder
+    currentLeaseId?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    _count?: UnitCountOrderByAggregateInput
+    _avg?: UnitAvgOrderByAggregateInput
+    _max?: UnitMaxOrderByAggregateInput
+    _min?: UnitMinOrderByAggregateInput
+    _sum?: UnitSumOrderByAggregateInput
+  }
+
+  export type UnitScalarWhereWithAggregatesInput = {
+    AND?: UnitScalarWhereWithAggregatesInput | UnitScalarWhereWithAggregatesInput[]
+    OR?: UnitScalarWhereWithAggregatesInput[]
+    NOT?: UnitScalarWhereWithAggregatesInput | UnitScalarWhereWithAggregatesInput[]
+    id?: IntWithAggregatesFilter<"Unit"> | number
+    propertyId?: IntWithAggregatesFilter<"Unit"> | number
+    label?: StringWithAggregatesFilter<"Unit"> | string
+    status?: EnumUnitStatusWithAggregatesFilter<"Unit"> | $Enums.UnitStatus
+    currentLeaseId?: IntNullableWithAggregatesFilter<"Unit"> | number | null
+    createdAt?: DateTimeWithAggregatesFilter<"Unit"> | Date | string
   }
 
   export type PaymentWhereInput = {
@@ -64678,6 +66407,7 @@ export namespace Prisma {
     actions?: AdminActionListRelationFilter
     reports?: ReportListRelationFilter
     assignedTickets?: SupportTicketListRelationFilter
+    opsAssignedLandlords?: LandlordListRelationFilter
   }
 
   export type AdminOrderByWithRelationInput = {
@@ -64691,6 +66421,7 @@ export namespace Prisma {
     actions?: AdminActionOrderByRelationAggregateInput
     reports?: ReportOrderByRelationAggregateInput
     assignedTickets?: SupportTicketOrderByRelationAggregateInput
+    opsAssignedLandlords?: LandlordOrderByRelationAggregateInput
   }
 
   export type AdminWhereUniqueInput = Prisma.AtLeast<{
@@ -64707,6 +66438,7 @@ export namespace Prisma {
     actions?: AdminActionListRelationFilter
     reports?: ReportListRelationFilter
     assignedTickets?: SupportTicketListRelationFilter
+    opsAssignedLandlords?: LandlordListRelationFilter
   }, "id" | "cognitoId" | "email">
 
   export type AdminOrderByWithAggregationInput = {
@@ -67560,6 +69292,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -67576,6 +69309,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -67601,6 +69335,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateInput = {
@@ -67634,6 +69369,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -67650,6 +69386,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -67675,6 +69412,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUpdateInput = {
@@ -67707,6 +69445,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -67723,6 +69462,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -67748,6 +69488,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateInput = {
@@ -67781,6 +69522,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -67797,6 +69539,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -67822,6 +69565,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyCreateManyInput = {
@@ -67855,6 +69599,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -67871,6 +69616,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -67914,6 +69660,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -67930,6 +69677,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -67971,6 +69719,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -67987,6 +69736,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -68487,6 +70237,7 @@ export namespace Prisma {
     properties?: PropertyCreateNestedManyWithoutLandlordInput
     ownershipVerifications?: OwnershipVerificationCreateNestedManyWithoutLandlordInput
     subscriptions?: LandlordSubscriptionCreateNestedManyWithoutLandlordInput
+    assignedOpsAgent?: AdminCreateNestedOneWithoutOpsAssignedLandlordsInput
   }
 
   export type LandlordUncheckedCreateInput = {
@@ -68516,6 +70267,7 @@ export namespace Prisma {
     deletionReason?: string | null
     deletionScheduledAt?: Date | string | null
     createdAt?: Date | string
+    assignedOpsAgentId?: number | null
     properties?: PropertyUncheckedCreateNestedManyWithoutLandlordInput
     ownershipVerifications?: OwnershipVerificationUncheckedCreateNestedManyWithoutLandlordInput
     subscriptions?: LandlordSubscriptionUncheckedCreateNestedManyWithoutLandlordInput
@@ -68550,6 +70302,7 @@ export namespace Prisma {
     properties?: PropertyUpdateManyWithoutLandlordNestedInput
     ownershipVerifications?: OwnershipVerificationUpdateManyWithoutLandlordNestedInput
     subscriptions?: LandlordSubscriptionUpdateManyWithoutLandlordNestedInput
+    assignedOpsAgent?: AdminUpdateOneWithoutOpsAssignedLandlordsNestedInput
   }
 
   export type LandlordUncheckedUpdateInput = {
@@ -68579,6 +70332,7 @@ export namespace Prisma {
     deletionReason?: NullableStringFieldUpdateOperationsInput | string | null
     deletionScheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    assignedOpsAgentId?: NullableIntFieldUpdateOperationsInput | number | null
     properties?: PropertyUncheckedUpdateManyWithoutLandlordNestedInput
     ownershipVerifications?: OwnershipVerificationUncheckedUpdateManyWithoutLandlordNestedInput
     subscriptions?: LandlordSubscriptionUncheckedUpdateManyWithoutLandlordNestedInput
@@ -68611,6 +70365,7 @@ export namespace Prisma {
     deletionReason?: string | null
     deletionScheduledAt?: Date | string | null
     createdAt?: Date | string
+    assignedOpsAgentId?: number | null
   }
 
   export type LandlordUpdateManyMutationInput = {
@@ -68668,9 +70423,12 @@ export namespace Prisma {
     deletionReason?: NullableStringFieldUpdateOperationsInput | string | null
     deletionScheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    assignedOpsAgentId?: NullableIntFieldUpdateOperationsInput | number | null
   }
 
   export type OwnershipVerificationCreateInput = {
+    submittedByCognitoId?: string
+    submitterRole?: string
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status?: $Enums.OwnershipStatus
@@ -68679,13 +70437,15 @@ export namespace Prisma {
     reviewedAt?: Date | string | null
     createdAt?: Date | string
     property: PropertyCreateNestedOneWithoutOwnershipVerificationsInput
-    landlord: LandlordCreateNestedOneWithoutOwnershipVerificationsInput
+    landlord?: LandlordCreateNestedOneWithoutOwnershipVerificationsInput
   }
 
   export type OwnershipVerificationUncheckedCreateInput = {
     id?: number
     propertyId: number
-    landlordCognitoId: string
+    submittedByCognitoId?: string
+    submitterRole?: string
+    landlordCognitoId?: string | null
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status?: $Enums.OwnershipStatus
@@ -68696,6 +70456,8 @@ export namespace Prisma {
   }
 
   export type OwnershipVerificationUpdateInput = {
+    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submitterRole?: StringFieldUpdateOperationsInput | string
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
     status?: EnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus
@@ -68704,13 +70466,15 @@ export namespace Prisma {
     reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     property?: PropertyUpdateOneRequiredWithoutOwnershipVerificationsNestedInput
-    landlord?: LandlordUpdateOneRequiredWithoutOwnershipVerificationsNestedInput
+    landlord?: LandlordUpdateOneWithoutOwnershipVerificationsNestedInput
   }
 
   export type OwnershipVerificationUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
-    landlordCognitoId?: StringFieldUpdateOperationsInput | string
+    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submitterRole?: StringFieldUpdateOperationsInput | string
+    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
     status?: EnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus
@@ -68723,7 +70487,9 @@ export namespace Prisma {
   export type OwnershipVerificationCreateManyInput = {
     id?: number
     propertyId: number
-    landlordCognitoId: string
+    submittedByCognitoId?: string
+    submitterRole?: string
+    landlordCognitoId?: string | null
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status?: $Enums.OwnershipStatus
@@ -68734,6 +70500,8 @@ export namespace Prisma {
   }
 
   export type OwnershipVerificationUpdateManyMutationInput = {
+    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submitterRole?: StringFieldUpdateOperationsInput | string
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
     status?: EnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus
@@ -68746,7 +70514,9 @@ export namespace Prisma {
   export type OwnershipVerificationUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
-    landlordCognitoId?: StringFieldUpdateOperationsInput | string
+    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submitterRole?: StringFieldUpdateOperationsInput | string
+    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
     status?: EnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus
@@ -69022,9 +70792,16 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     property: PropertyCreateNestedOneWithoutLeasesInput
     tenant: TenantCreateNestedOneWithoutLeasesInput
     application?: ApplicationCreateNestedOneWithoutLeaseInput
+    occupiedUnits?: UnitCreateNestedManyWithoutCurrentLeaseInput
     payments?: PaymentCreateNestedManyWithoutLeaseInput
     refunds?: RefundCreateNestedManyWithoutLeaseInput
     escrowHolds?: EscrowHoldCreateNestedManyWithoutLeaseInput
@@ -69056,7 +70833,14 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     application?: ApplicationUncheckedCreateNestedOneWithoutLeaseInput
+    occupiedUnits?: UnitUncheckedCreateNestedManyWithoutCurrentLeaseInput
     payments?: PaymentUncheckedCreateNestedManyWithoutLeaseInput
     refunds?: RefundUncheckedCreateNestedManyWithoutLeaseInput
     escrowHolds?: EscrowHoldUncheckedCreateNestedManyWithoutLeaseInput
@@ -69085,9 +70869,16 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     property?: PropertyUpdateOneRequiredWithoutLeasesNestedInput
     tenant?: TenantUpdateOneRequiredWithoutLeasesNestedInput
     application?: ApplicationUpdateOneWithoutLeaseNestedInput
+    occupiedUnits?: UnitUpdateManyWithoutCurrentLeaseNestedInput
     payments?: PaymentUpdateManyWithoutLeaseNestedInput
     refunds?: RefundUpdateManyWithoutLeaseNestedInput
     escrowHolds?: EscrowHoldUpdateManyWithoutLeaseNestedInput
@@ -69119,7 +70910,14 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     application?: ApplicationUncheckedUpdateOneWithoutLeaseNestedInput
+    occupiedUnits?: UnitUncheckedUpdateManyWithoutCurrentLeaseNestedInput
     payments?: PaymentUncheckedUpdateManyWithoutLeaseNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutLeaseNestedInput
     escrowHolds?: EscrowHoldUncheckedUpdateManyWithoutLeaseNestedInput
@@ -69151,6 +70949,12 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
   }
 
   export type LeaseUpdateManyMutationInput = {
@@ -69175,6 +70979,12 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type LeaseUncheckedUpdateManyInput = {
@@ -69202,6 +71012,70 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type UnitCreateInput = {
+    label: string
+    status?: $Enums.UnitStatus
+    createdAt?: Date | string
+    property: PropertyCreateNestedOneWithoutUnitsInput
+    currentLease?: LeaseCreateNestedOneWithoutOccupiedUnitsInput
+  }
+
+  export type UnitUncheckedCreateInput = {
+    id?: number
+    propertyId: number
+    label: string
+    status?: $Enums.UnitStatus
+    currentLeaseId?: number | null
+    createdAt?: Date | string
+  }
+
+  export type UnitUpdateInput = {
+    label?: StringFieldUpdateOperationsInput | string
+    status?: EnumUnitStatusFieldUpdateOperationsInput | $Enums.UnitStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    property?: PropertyUpdateOneRequiredWithoutUnitsNestedInput
+    currentLease?: LeaseUpdateOneWithoutOccupiedUnitsNestedInput
+  }
+
+  export type UnitUncheckedUpdateInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    propertyId?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    status?: EnumUnitStatusFieldUpdateOperationsInput | $Enums.UnitStatus
+    currentLeaseId?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UnitCreateManyInput = {
+    id?: number
+    propertyId: number
+    label: string
+    status?: $Enums.UnitStatus
+    currentLeaseId?: number | null
+    createdAt?: Date | string
+  }
+
+  export type UnitUpdateManyMutationInput = {
+    label?: StringFieldUpdateOperationsInput | string
+    status?: EnumUnitStatusFieldUpdateOperationsInput | $Enums.UnitStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UnitUncheckedUpdateManyInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    propertyId?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    status?: EnumUnitStatusFieldUpdateOperationsInput | $Enums.UnitStatus
+    currentLeaseId?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type PaymentCreateInput = {
@@ -69583,6 +71457,7 @@ export namespace Prisma {
     actions?: AdminActionCreateNestedManyWithoutAdminInput
     reports?: ReportCreateNestedManyWithoutAssignedAdminInput
     assignedTickets?: SupportTicketCreateNestedManyWithoutAssignedAdminInput
+    opsAssignedLandlords?: LandlordCreateNestedManyWithoutAssignedOpsAgentInput
   }
 
   export type AdminUncheckedCreateInput = {
@@ -69596,6 +71471,7 @@ export namespace Prisma {
     actions?: AdminActionUncheckedCreateNestedManyWithoutAdminInput
     reports?: ReportUncheckedCreateNestedManyWithoutAssignedAdminInput
     assignedTickets?: SupportTicketUncheckedCreateNestedManyWithoutAssignedAdminInput
+    opsAssignedLandlords?: LandlordUncheckedCreateNestedManyWithoutAssignedOpsAgentInput
   }
 
   export type AdminUpdateInput = {
@@ -69608,6 +71484,7 @@ export namespace Prisma {
     actions?: AdminActionUpdateManyWithoutAdminNestedInput
     reports?: ReportUpdateManyWithoutAssignedAdminNestedInput
     assignedTickets?: SupportTicketUpdateManyWithoutAssignedAdminNestedInput
+    opsAssignedLandlords?: LandlordUpdateManyWithoutAssignedOpsAgentNestedInput
   }
 
   export type AdminUncheckedUpdateInput = {
@@ -69621,6 +71498,7 @@ export namespace Prisma {
     actions?: AdminActionUncheckedUpdateManyWithoutAdminNestedInput
     reports?: ReportUncheckedUpdateManyWithoutAssignedAdminNestedInput
     assignedTickets?: SupportTicketUncheckedUpdateManyWithoutAssignedAdminNestedInput
+    opsAssignedLandlords?: LandlordUncheckedUpdateManyWithoutAssignedOpsAgentNestedInput
   }
 
   export type AdminCreateManyInput = {
@@ -72954,6 +74832,12 @@ export namespace Prisma {
     none?: SupportTicketWhereInput
   }
 
+  export type UnitListRelationFilter = {
+    every?: UnitWhereInput
+    some?: UnitWhereInput
+    none?: UnitWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -73003,6 +74887,10 @@ export namespace Prisma {
     _count?: SortOrder
   }
 
+  export type UnitOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
   export type PropertyCountOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
@@ -73034,6 +74922,7 @@ export namespace Prisma {
     status?: SortOrder
     verifiedAt?: SortOrder
     verifiedBy?: SortOrder
+    ownershipVerifiedAt?: SortOrder
     rejectionReason?: SortOrder
     totalUnits?: SortOrder
     listingMode?: SortOrder
@@ -73050,6 +74939,7 @@ export namespace Prisma {
     paymentFrequency?: SortOrder
     securityDepositMonths?: SortOrder
     videoTourUrl?: SortOrder
+    virtualTourUrl?: SortOrder
     promotedUntil?: SortOrder
     fraudScore?: SortOrder
     fraudFlags?: SortOrder
@@ -73120,6 +75010,7 @@ export namespace Prisma {
     status?: SortOrder
     verifiedAt?: SortOrder
     verifiedBy?: SortOrder
+    ownershipVerifiedAt?: SortOrder
     rejectionReason?: SortOrder
     totalUnits?: SortOrder
     listingMode?: SortOrder
@@ -73136,6 +75027,7 @@ export namespace Prisma {
     paymentFrequency?: SortOrder
     securityDepositMonths?: SortOrder
     videoTourUrl?: SortOrder
+    virtualTourUrl?: SortOrder
     promotedUntil?: SortOrder
     fraudScore?: SortOrder
     locationId?: SortOrder
@@ -73173,6 +75065,7 @@ export namespace Prisma {
     status?: SortOrder
     verifiedAt?: SortOrder
     verifiedBy?: SortOrder
+    ownershipVerifiedAt?: SortOrder
     rejectionReason?: SortOrder
     totalUnits?: SortOrder
     listingMode?: SortOrder
@@ -73189,6 +75082,7 @@ export namespace Prisma {
     paymentFrequency?: SortOrder
     securityDepositMonths?: SortOrder
     videoTourUrl?: SortOrder
+    virtualTourUrl?: SortOrder
     promotedUntil?: SortOrder
     fraudScore?: SortOrder
     locationId?: SortOrder
@@ -73691,6 +75585,11 @@ export namespace Prisma {
     none?: LandlordSubscriptionWhereInput
   }
 
+  export type AdminNullableScalarRelationFilter = {
+    is?: AdminWhereInput | null
+    isNot?: AdminWhereInput | null
+  }
+
   export type LandlordSubscriptionOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
@@ -73722,12 +75621,14 @@ export namespace Prisma {
     deletionReason?: SortOrder
     deletionScheduledAt?: SortOrder
     createdAt?: SortOrder
+    assignedOpsAgentId?: SortOrder
   }
 
   export type LandlordAvgOrderByAggregateInput = {
     id?: SortOrder
     verificationAttempts?: SortOrder
     smileConfidence?: SortOrder
+    assignedOpsAgentId?: SortOrder
   }
 
   export type LandlordMaxOrderByAggregateInput = {
@@ -73757,6 +75658,7 @@ export namespace Prisma {
     deletionReason?: SortOrder
     deletionScheduledAt?: SortOrder
     createdAt?: SortOrder
+    assignedOpsAgentId?: SortOrder
   }
 
   export type LandlordMinOrderByAggregateInput = {
@@ -73786,12 +75688,14 @@ export namespace Prisma {
     deletionReason?: SortOrder
     deletionScheduledAt?: SortOrder
     createdAt?: SortOrder
+    assignedOpsAgentId?: SortOrder
   }
 
   export type LandlordSumOrderByAggregateInput = {
     id?: SortOrder
     verificationAttempts?: SortOrder
     smileConfidence?: SortOrder
+    assignedOpsAgentId?: SortOrder
   }
 
   export type EnumOwnershipDocTypeFilter<$PrismaModel = never> = {
@@ -73813,14 +75717,11 @@ export namespace Prisma {
     isNot?: PropertyWhereInput
   }
 
-  export type LandlordScalarRelationFilter = {
-    is?: LandlordWhereInput
-    isNot?: LandlordWhereInput
-  }
-
   export type OwnershipVerificationCountOrderByAggregateInput = {
     id?: SortOrder
     propertyId?: SortOrder
+    submittedByCognitoId?: SortOrder
+    submitterRole?: SortOrder
     landlordCognitoId?: SortOrder
     documentType?: SortOrder
     documentUrl?: SortOrder
@@ -73839,6 +75740,8 @@ export namespace Prisma {
   export type OwnershipVerificationMaxOrderByAggregateInput = {
     id?: SortOrder
     propertyId?: SortOrder
+    submittedByCognitoId?: SortOrder
+    submitterRole?: SortOrder
     landlordCognitoId?: SortOrder
     documentType?: SortOrder
     documentUrl?: SortOrder
@@ -73852,6 +75755,8 @@ export namespace Prisma {
   export type OwnershipVerificationMinOrderByAggregateInput = {
     id?: SortOrder
     propertyId?: SortOrder
+    submittedByCognitoId?: SortOrder
+    submitterRole?: SortOrder
     landlordCognitoId?: SortOrder
     documentType?: SortOrder
     documentUrl?: SortOrder
@@ -74198,6 +76103,12 @@ export namespace Prisma {
     managerSignatureUrl?: SortOrder
     lawyerStampUrl?: SortOrder
     clausesSnapshot?: SortOrder
+    terminationStatus?: SortOrder
+    terminationReason?: SortOrder
+    terminationRequestedAt?: SortOrder
+    terminationEffectiveDate?: SortOrder
+    terminatedAt?: SortOrder
+    terminationNote?: SortOrder
   }
 
   export type LeaseAvgOrderByAggregateInput = {
@@ -74233,6 +76144,12 @@ export namespace Prisma {
     tenantSignatureUrl?: SortOrder
     managerSignatureUrl?: SortOrder
     lawyerStampUrl?: SortOrder
+    terminationStatus?: SortOrder
+    terminationReason?: SortOrder
+    terminationRequestedAt?: SortOrder
+    terminationEffectiveDate?: SortOrder
+    terminatedAt?: SortOrder
+    terminationNote?: SortOrder
   }
 
   export type LeaseMinOrderByAggregateInput = {
@@ -74259,6 +76176,12 @@ export namespace Prisma {
     tenantSignatureUrl?: SortOrder
     managerSignatureUrl?: SortOrder
     lawyerStampUrl?: SortOrder
+    terminationStatus?: SortOrder
+    terminationReason?: SortOrder
+    terminationRequestedAt?: SortOrder
+    terminationEffectiveDate?: SortOrder
+    terminatedAt?: SortOrder
+    terminationNote?: SortOrder
   }
 
   export type LeaseSumOrderByAggregateInput = {
@@ -74278,6 +76201,67 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumLeaseStatusFilter<$PrismaModel>
     _max?: NestedEnumLeaseStatusFilter<$PrismaModel>
+  }
+
+  export type EnumUnitStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.UnitStatus | EnumUnitStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.UnitStatus[] | ListEnumUnitStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.UnitStatus[] | ListEnumUnitStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumUnitStatusFilter<$PrismaModel> | $Enums.UnitStatus
+  }
+
+  export type UnitPropertyIdLabelCompoundUniqueInput = {
+    propertyId: number
+    label: string
+  }
+
+  export type UnitCountOrderByAggregateInput = {
+    id?: SortOrder
+    propertyId?: SortOrder
+    label?: SortOrder
+    status?: SortOrder
+    currentLeaseId?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type UnitAvgOrderByAggregateInput = {
+    id?: SortOrder
+    propertyId?: SortOrder
+    currentLeaseId?: SortOrder
+  }
+
+  export type UnitMaxOrderByAggregateInput = {
+    id?: SortOrder
+    propertyId?: SortOrder
+    label?: SortOrder
+    status?: SortOrder
+    currentLeaseId?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type UnitMinOrderByAggregateInput = {
+    id?: SortOrder
+    propertyId?: SortOrder
+    label?: SortOrder
+    status?: SortOrder
+    currentLeaseId?: SortOrder
+    createdAt?: SortOrder
+  }
+
+  export type UnitSumOrderByAggregateInput = {
+    id?: SortOrder
+    propertyId?: SortOrder
+    currentLeaseId?: SortOrder
+  }
+
+  export type EnumUnitStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.UnitStatus | EnumUnitStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.UnitStatus[] | ListEnumUnitStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.UnitStatus[] | ListEnumUnitStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumUnitStatusWithAggregatesFilter<$PrismaModel> | $Enums.UnitStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumUnitStatusFilter<$PrismaModel>
+    _max?: NestedEnumUnitStatusFilter<$PrismaModel>
   }
 
   export type EnumPaymentStatusFilter<$PrismaModel = never> = {
@@ -74598,7 +76582,17 @@ export namespace Prisma {
     none?: AdminActionWhereInput
   }
 
+  export type LandlordListRelationFilter = {
+    every?: LandlordWhereInput
+    some?: LandlordWhereInput
+    none?: LandlordWhereInput
+  }
+
   export type AdminActionOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type LandlordOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -74713,11 +76707,6 @@ export namespace Prisma {
   export type PropertyNullableScalarRelationFilter = {
     is?: PropertyWhereInput | null
     isNot?: PropertyWhereInput | null
-  }
-
-  export type AdminNullableScalarRelationFilter = {
-    is?: AdminWhereInput | null
-    isNot?: AdminWhereInput | null
   }
 
   export type ReportCountOrderByAggregateInput = {
@@ -75307,6 +77296,11 @@ export namespace Prisma {
     in?: $Enums.LandlordPlan[] | ListEnumLandlordPlanFieldRefInput<$PrismaModel>
     notIn?: $Enums.LandlordPlan[] | ListEnumLandlordPlanFieldRefInput<$PrismaModel>
     not?: NestedEnumLandlordPlanFilter<$PrismaModel> | $Enums.LandlordPlan
+  }
+
+  export type LandlordScalarRelationFilter = {
+    is?: LandlordWhereInput
+    isNot?: LandlordWhereInput
   }
 
   export type LandlordSubscriptionCountOrderByAggregateInput = {
@@ -77057,6 +79051,13 @@ export namespace Prisma {
     connect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
   }
 
+  export type UnitCreateNestedManyWithoutPropertyInput = {
+    create?: XOR<UnitCreateWithoutPropertyInput, UnitUncheckedCreateWithoutPropertyInput> | UnitCreateWithoutPropertyInput[] | UnitUncheckedCreateWithoutPropertyInput[]
+    connectOrCreate?: UnitCreateOrConnectWithoutPropertyInput | UnitCreateOrConnectWithoutPropertyInput[]
+    createMany?: UnitCreateManyPropertyInputEnvelope
+    connect?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+  }
+
   export type LeaseUncheckedCreateNestedManyWithoutPropertyInput = {
     create?: XOR<LeaseCreateWithoutPropertyInput, LeaseUncheckedCreateWithoutPropertyInput> | LeaseCreateWithoutPropertyInput[] | LeaseUncheckedCreateWithoutPropertyInput[]
     connectOrCreate?: LeaseCreateOrConnectWithoutPropertyInput | LeaseCreateOrConnectWithoutPropertyInput[]
@@ -77149,6 +79150,13 @@ export namespace Prisma {
     connectOrCreate?: SupportTicketCreateOrConnectWithoutPropertyInput | SupportTicketCreateOrConnectWithoutPropertyInput[]
     createMany?: SupportTicketCreateManyPropertyInputEnvelope
     connect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+  }
+
+  export type UnitUncheckedCreateNestedManyWithoutPropertyInput = {
+    create?: XOR<UnitCreateWithoutPropertyInput, UnitUncheckedCreateWithoutPropertyInput> | UnitCreateWithoutPropertyInput[] | UnitUncheckedCreateWithoutPropertyInput[]
+    connectOrCreate?: UnitCreateOrConnectWithoutPropertyInput | UnitCreateOrConnectWithoutPropertyInput[]
+    createMany?: UnitCreateManyPropertyInputEnvelope
+    connect?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -77462,6 +79470,20 @@ export namespace Prisma {
     deleteMany?: SupportTicketScalarWhereInput | SupportTicketScalarWhereInput[]
   }
 
+  export type UnitUpdateManyWithoutPropertyNestedInput = {
+    create?: XOR<UnitCreateWithoutPropertyInput, UnitUncheckedCreateWithoutPropertyInput> | UnitCreateWithoutPropertyInput[] | UnitUncheckedCreateWithoutPropertyInput[]
+    connectOrCreate?: UnitCreateOrConnectWithoutPropertyInput | UnitCreateOrConnectWithoutPropertyInput[]
+    upsert?: UnitUpsertWithWhereUniqueWithoutPropertyInput | UnitUpsertWithWhereUniqueWithoutPropertyInput[]
+    createMany?: UnitCreateManyPropertyInputEnvelope
+    set?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    disconnect?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    delete?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    connect?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    update?: UnitUpdateWithWhereUniqueWithoutPropertyInput | UnitUpdateWithWhereUniqueWithoutPropertyInput[]
+    updateMany?: UnitUpdateManyWithWhereWithoutPropertyInput | UnitUpdateManyWithWhereWithoutPropertyInput[]
+    deleteMany?: UnitScalarWhereInput | UnitScalarWhereInput[]
+  }
+
   export type LeaseUncheckedUpdateManyWithoutPropertyNestedInput = {
     create?: XOR<LeaseCreateWithoutPropertyInput, LeaseUncheckedCreateWithoutPropertyInput> | LeaseCreateWithoutPropertyInput[] | LeaseUncheckedCreateWithoutPropertyInput[]
     connectOrCreate?: LeaseCreateOrConnectWithoutPropertyInput | LeaseCreateOrConnectWithoutPropertyInput[]
@@ -77646,6 +79668,20 @@ export namespace Prisma {
     update?: SupportTicketUpdateWithWhereUniqueWithoutPropertyInput | SupportTicketUpdateWithWhereUniqueWithoutPropertyInput[]
     updateMany?: SupportTicketUpdateManyWithWhereWithoutPropertyInput | SupportTicketUpdateManyWithWhereWithoutPropertyInput[]
     deleteMany?: SupportTicketScalarWhereInput | SupportTicketScalarWhereInput[]
+  }
+
+  export type UnitUncheckedUpdateManyWithoutPropertyNestedInput = {
+    create?: XOR<UnitCreateWithoutPropertyInput, UnitUncheckedCreateWithoutPropertyInput> | UnitCreateWithoutPropertyInput[] | UnitUncheckedCreateWithoutPropertyInput[]
+    connectOrCreate?: UnitCreateOrConnectWithoutPropertyInput | UnitCreateOrConnectWithoutPropertyInput[]
+    upsert?: UnitUpsertWithWhereUniqueWithoutPropertyInput | UnitUpsertWithWhereUniqueWithoutPropertyInput[]
+    createMany?: UnitCreateManyPropertyInputEnvelope
+    set?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    disconnect?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    delete?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    connect?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    update?: UnitUpdateWithWhereUniqueWithoutPropertyInput | UnitUpdateWithWhereUniqueWithoutPropertyInput[]
+    updateMany?: UnitUpdateManyWithWhereWithoutPropertyInput | UnitUpdateManyWithWhereWithoutPropertyInput[]
+    deleteMany?: UnitScalarWhereInput | UnitScalarWhereInput[]
   }
 
   export type PropertyCreateNestedManyWithoutManagerInput = {
@@ -78123,6 +80159,12 @@ export namespace Prisma {
     connect?: LandlordSubscriptionWhereUniqueInput | LandlordSubscriptionWhereUniqueInput[]
   }
 
+  export type AdminCreateNestedOneWithoutOpsAssignedLandlordsInput = {
+    create?: XOR<AdminCreateWithoutOpsAssignedLandlordsInput, AdminUncheckedCreateWithoutOpsAssignedLandlordsInput>
+    connectOrCreate?: AdminCreateOrConnectWithoutOpsAssignedLandlordsInput
+    connect?: AdminWhereUniqueInput
+  }
+
   export type PropertyUncheckedCreateNestedManyWithoutLandlordInput = {
     create?: XOR<PropertyCreateWithoutLandlordInput, PropertyUncheckedCreateWithoutLandlordInput> | PropertyCreateWithoutLandlordInput[] | PropertyUncheckedCreateWithoutLandlordInput[]
     connectOrCreate?: PropertyCreateOrConnectWithoutLandlordInput | PropertyCreateOrConnectWithoutLandlordInput[]
@@ -78184,6 +80226,16 @@ export namespace Prisma {
     update?: LandlordSubscriptionUpdateWithWhereUniqueWithoutLandlordInput | LandlordSubscriptionUpdateWithWhereUniqueWithoutLandlordInput[]
     updateMany?: LandlordSubscriptionUpdateManyWithWhereWithoutLandlordInput | LandlordSubscriptionUpdateManyWithWhereWithoutLandlordInput[]
     deleteMany?: LandlordSubscriptionScalarWhereInput | LandlordSubscriptionScalarWhereInput[]
+  }
+
+  export type AdminUpdateOneWithoutOpsAssignedLandlordsNestedInput = {
+    create?: XOR<AdminCreateWithoutOpsAssignedLandlordsInput, AdminUncheckedCreateWithoutOpsAssignedLandlordsInput>
+    connectOrCreate?: AdminCreateOrConnectWithoutOpsAssignedLandlordsInput
+    upsert?: AdminUpsertWithoutOpsAssignedLandlordsInput
+    disconnect?: AdminWhereInput | boolean
+    delete?: AdminWhereInput | boolean
+    connect?: AdminWhereUniqueInput
+    update?: XOR<XOR<AdminUpdateToOneWithWhereWithoutOpsAssignedLandlordsInput, AdminUpdateWithoutOpsAssignedLandlordsInput>, AdminUncheckedUpdateWithoutOpsAssignedLandlordsInput>
   }
 
   export type PropertyUncheckedUpdateManyWithoutLandlordNestedInput = {
@@ -78256,10 +80308,12 @@ export namespace Prisma {
     update?: XOR<XOR<PropertyUpdateToOneWithWhereWithoutOwnershipVerificationsInput, PropertyUpdateWithoutOwnershipVerificationsInput>, PropertyUncheckedUpdateWithoutOwnershipVerificationsInput>
   }
 
-  export type LandlordUpdateOneRequiredWithoutOwnershipVerificationsNestedInput = {
+  export type LandlordUpdateOneWithoutOwnershipVerificationsNestedInput = {
     create?: XOR<LandlordCreateWithoutOwnershipVerificationsInput, LandlordUncheckedCreateWithoutOwnershipVerificationsInput>
     connectOrCreate?: LandlordCreateOrConnectWithoutOwnershipVerificationsInput
     upsert?: LandlordUpsertWithoutOwnershipVerificationsInput
+    disconnect?: LandlordWhereInput | boolean
+    delete?: LandlordWhereInput | boolean
     connect?: LandlordWhereUniqueInput
     update?: XOR<XOR<LandlordUpdateToOneWithWhereWithoutOwnershipVerificationsInput, LandlordUpdateWithoutOwnershipVerificationsInput>, LandlordUncheckedUpdateWithoutOwnershipVerificationsInput>
   }
@@ -78416,6 +80470,13 @@ export namespace Prisma {
     connect?: ApplicationWhereUniqueInput
   }
 
+  export type UnitCreateNestedManyWithoutCurrentLeaseInput = {
+    create?: XOR<UnitCreateWithoutCurrentLeaseInput, UnitUncheckedCreateWithoutCurrentLeaseInput> | UnitCreateWithoutCurrentLeaseInput[] | UnitUncheckedCreateWithoutCurrentLeaseInput[]
+    connectOrCreate?: UnitCreateOrConnectWithoutCurrentLeaseInput | UnitCreateOrConnectWithoutCurrentLeaseInput[]
+    createMany?: UnitCreateManyCurrentLeaseInputEnvelope
+    connect?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+  }
+
   export type PaymentCreateNestedManyWithoutLeaseInput = {
     create?: XOR<PaymentCreateWithoutLeaseInput, PaymentUncheckedCreateWithoutLeaseInput> | PaymentCreateWithoutLeaseInput[] | PaymentUncheckedCreateWithoutLeaseInput[]
     connectOrCreate?: PaymentCreateOrConnectWithoutLeaseInput | PaymentCreateOrConnectWithoutLeaseInput[]
@@ -78448,6 +80509,13 @@ export namespace Prisma {
     create?: XOR<ApplicationCreateWithoutLeaseInput, ApplicationUncheckedCreateWithoutLeaseInput>
     connectOrCreate?: ApplicationCreateOrConnectWithoutLeaseInput
     connect?: ApplicationWhereUniqueInput
+  }
+
+  export type UnitUncheckedCreateNestedManyWithoutCurrentLeaseInput = {
+    create?: XOR<UnitCreateWithoutCurrentLeaseInput, UnitUncheckedCreateWithoutCurrentLeaseInput> | UnitCreateWithoutCurrentLeaseInput[] | UnitUncheckedCreateWithoutCurrentLeaseInput[]
+    connectOrCreate?: UnitCreateOrConnectWithoutCurrentLeaseInput | UnitCreateOrConnectWithoutCurrentLeaseInput[]
+    createMany?: UnitCreateManyCurrentLeaseInputEnvelope
+    connect?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
   }
 
   export type PaymentUncheckedCreateNestedManyWithoutLeaseInput = {
@@ -78506,6 +80574,20 @@ export namespace Prisma {
     delete?: ApplicationWhereInput | boolean
     connect?: ApplicationWhereUniqueInput
     update?: XOR<XOR<ApplicationUpdateToOneWithWhereWithoutLeaseInput, ApplicationUpdateWithoutLeaseInput>, ApplicationUncheckedUpdateWithoutLeaseInput>
+  }
+
+  export type UnitUpdateManyWithoutCurrentLeaseNestedInput = {
+    create?: XOR<UnitCreateWithoutCurrentLeaseInput, UnitUncheckedCreateWithoutCurrentLeaseInput> | UnitCreateWithoutCurrentLeaseInput[] | UnitUncheckedCreateWithoutCurrentLeaseInput[]
+    connectOrCreate?: UnitCreateOrConnectWithoutCurrentLeaseInput | UnitCreateOrConnectWithoutCurrentLeaseInput[]
+    upsert?: UnitUpsertWithWhereUniqueWithoutCurrentLeaseInput | UnitUpsertWithWhereUniqueWithoutCurrentLeaseInput[]
+    createMany?: UnitCreateManyCurrentLeaseInputEnvelope
+    set?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    disconnect?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    delete?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    connect?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    update?: UnitUpdateWithWhereUniqueWithoutCurrentLeaseInput | UnitUpdateWithWhereUniqueWithoutCurrentLeaseInput[]
+    updateMany?: UnitUpdateManyWithWhereWithoutCurrentLeaseInput | UnitUpdateManyWithWhereWithoutCurrentLeaseInput[]
+    deleteMany?: UnitScalarWhereInput | UnitScalarWhereInput[]
   }
 
   export type PaymentUpdateManyWithoutLeaseNestedInput = {
@@ -78574,6 +80656,20 @@ export namespace Prisma {
     update?: XOR<XOR<ApplicationUpdateToOneWithWhereWithoutLeaseInput, ApplicationUpdateWithoutLeaseInput>, ApplicationUncheckedUpdateWithoutLeaseInput>
   }
 
+  export type UnitUncheckedUpdateManyWithoutCurrentLeaseNestedInput = {
+    create?: XOR<UnitCreateWithoutCurrentLeaseInput, UnitUncheckedCreateWithoutCurrentLeaseInput> | UnitCreateWithoutCurrentLeaseInput[] | UnitUncheckedCreateWithoutCurrentLeaseInput[]
+    connectOrCreate?: UnitCreateOrConnectWithoutCurrentLeaseInput | UnitCreateOrConnectWithoutCurrentLeaseInput[]
+    upsert?: UnitUpsertWithWhereUniqueWithoutCurrentLeaseInput | UnitUpsertWithWhereUniqueWithoutCurrentLeaseInput[]
+    createMany?: UnitCreateManyCurrentLeaseInputEnvelope
+    set?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    disconnect?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    delete?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    connect?: UnitWhereUniqueInput | UnitWhereUniqueInput[]
+    update?: UnitUpdateWithWhereUniqueWithoutCurrentLeaseInput | UnitUpdateWithWhereUniqueWithoutCurrentLeaseInput[]
+    updateMany?: UnitUpdateManyWithWhereWithoutCurrentLeaseInput | UnitUpdateManyWithWhereWithoutCurrentLeaseInput[]
+    deleteMany?: UnitScalarWhereInput | UnitScalarWhereInput[]
+  }
+
   export type PaymentUncheckedUpdateManyWithoutLeaseNestedInput = {
     create?: XOR<PaymentCreateWithoutLeaseInput, PaymentUncheckedCreateWithoutLeaseInput> | PaymentCreateWithoutLeaseInput[] | PaymentUncheckedCreateWithoutLeaseInput[]
     connectOrCreate?: PaymentCreateOrConnectWithoutLeaseInput | PaymentCreateOrConnectWithoutLeaseInput[]
@@ -78628,6 +80724,40 @@ export namespace Prisma {
     update?: MoveInInvoiceUpdateWithWhereUniqueWithoutLeaseInput | MoveInInvoiceUpdateWithWhereUniqueWithoutLeaseInput[]
     updateMany?: MoveInInvoiceUpdateManyWithWhereWithoutLeaseInput | MoveInInvoiceUpdateManyWithWhereWithoutLeaseInput[]
     deleteMany?: MoveInInvoiceScalarWhereInput | MoveInInvoiceScalarWhereInput[]
+  }
+
+  export type PropertyCreateNestedOneWithoutUnitsInput = {
+    create?: XOR<PropertyCreateWithoutUnitsInput, PropertyUncheckedCreateWithoutUnitsInput>
+    connectOrCreate?: PropertyCreateOrConnectWithoutUnitsInput
+    connect?: PropertyWhereUniqueInput
+  }
+
+  export type LeaseCreateNestedOneWithoutOccupiedUnitsInput = {
+    create?: XOR<LeaseCreateWithoutOccupiedUnitsInput, LeaseUncheckedCreateWithoutOccupiedUnitsInput>
+    connectOrCreate?: LeaseCreateOrConnectWithoutOccupiedUnitsInput
+    connect?: LeaseWhereUniqueInput
+  }
+
+  export type EnumUnitStatusFieldUpdateOperationsInput = {
+    set?: $Enums.UnitStatus
+  }
+
+  export type PropertyUpdateOneRequiredWithoutUnitsNestedInput = {
+    create?: XOR<PropertyCreateWithoutUnitsInput, PropertyUncheckedCreateWithoutUnitsInput>
+    connectOrCreate?: PropertyCreateOrConnectWithoutUnitsInput
+    upsert?: PropertyUpsertWithoutUnitsInput
+    connect?: PropertyWhereUniqueInput
+    update?: XOR<XOR<PropertyUpdateToOneWithWhereWithoutUnitsInput, PropertyUpdateWithoutUnitsInput>, PropertyUncheckedUpdateWithoutUnitsInput>
+  }
+
+  export type LeaseUpdateOneWithoutOccupiedUnitsNestedInput = {
+    create?: XOR<LeaseCreateWithoutOccupiedUnitsInput, LeaseUncheckedCreateWithoutOccupiedUnitsInput>
+    connectOrCreate?: LeaseCreateOrConnectWithoutOccupiedUnitsInput
+    upsert?: LeaseUpsertWithoutOccupiedUnitsInput
+    disconnect?: LeaseWhereInput | boolean
+    delete?: LeaseWhereInput | boolean
+    connect?: LeaseWhereUniqueInput
+    update?: XOR<XOR<LeaseUpdateToOneWithWhereWithoutOccupiedUnitsInput, LeaseUpdateWithoutOccupiedUnitsInput>, LeaseUncheckedUpdateWithoutOccupiedUnitsInput>
   }
 
   export type LeaseCreateNestedOneWithoutPaymentsInput = {
@@ -78967,6 +81097,13 @@ export namespace Prisma {
     connect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
   }
 
+  export type LandlordCreateNestedManyWithoutAssignedOpsAgentInput = {
+    create?: XOR<LandlordCreateWithoutAssignedOpsAgentInput, LandlordUncheckedCreateWithoutAssignedOpsAgentInput> | LandlordCreateWithoutAssignedOpsAgentInput[] | LandlordUncheckedCreateWithoutAssignedOpsAgentInput[]
+    connectOrCreate?: LandlordCreateOrConnectWithoutAssignedOpsAgentInput | LandlordCreateOrConnectWithoutAssignedOpsAgentInput[]
+    createMany?: LandlordCreateManyAssignedOpsAgentInputEnvelope
+    connect?: LandlordWhereUniqueInput | LandlordWhereUniqueInput[]
+  }
+
   export type AdminActionUncheckedCreateNestedManyWithoutAdminInput = {
     create?: XOR<AdminActionCreateWithoutAdminInput, AdminActionUncheckedCreateWithoutAdminInput> | AdminActionCreateWithoutAdminInput[] | AdminActionUncheckedCreateWithoutAdminInput[]
     connectOrCreate?: AdminActionCreateOrConnectWithoutAdminInput | AdminActionCreateOrConnectWithoutAdminInput[]
@@ -78986,6 +81123,13 @@ export namespace Prisma {
     connectOrCreate?: SupportTicketCreateOrConnectWithoutAssignedAdminInput | SupportTicketCreateOrConnectWithoutAssignedAdminInput[]
     createMany?: SupportTicketCreateManyAssignedAdminInputEnvelope
     connect?: SupportTicketWhereUniqueInput | SupportTicketWhereUniqueInput[]
+  }
+
+  export type LandlordUncheckedCreateNestedManyWithoutAssignedOpsAgentInput = {
+    create?: XOR<LandlordCreateWithoutAssignedOpsAgentInput, LandlordUncheckedCreateWithoutAssignedOpsAgentInput> | LandlordCreateWithoutAssignedOpsAgentInput[] | LandlordUncheckedCreateWithoutAssignedOpsAgentInput[]
+    connectOrCreate?: LandlordCreateOrConnectWithoutAssignedOpsAgentInput | LandlordCreateOrConnectWithoutAssignedOpsAgentInput[]
+    createMany?: LandlordCreateManyAssignedOpsAgentInputEnvelope
+    connect?: LandlordWhereUniqueInput | LandlordWhereUniqueInput[]
   }
 
   export type EnumAdminRoleFieldUpdateOperationsInput = {
@@ -79034,6 +81178,20 @@ export namespace Prisma {
     deleteMany?: SupportTicketScalarWhereInput | SupportTicketScalarWhereInput[]
   }
 
+  export type LandlordUpdateManyWithoutAssignedOpsAgentNestedInput = {
+    create?: XOR<LandlordCreateWithoutAssignedOpsAgentInput, LandlordUncheckedCreateWithoutAssignedOpsAgentInput> | LandlordCreateWithoutAssignedOpsAgentInput[] | LandlordUncheckedCreateWithoutAssignedOpsAgentInput[]
+    connectOrCreate?: LandlordCreateOrConnectWithoutAssignedOpsAgentInput | LandlordCreateOrConnectWithoutAssignedOpsAgentInput[]
+    upsert?: LandlordUpsertWithWhereUniqueWithoutAssignedOpsAgentInput | LandlordUpsertWithWhereUniqueWithoutAssignedOpsAgentInput[]
+    createMany?: LandlordCreateManyAssignedOpsAgentInputEnvelope
+    set?: LandlordWhereUniqueInput | LandlordWhereUniqueInput[]
+    disconnect?: LandlordWhereUniqueInput | LandlordWhereUniqueInput[]
+    delete?: LandlordWhereUniqueInput | LandlordWhereUniqueInput[]
+    connect?: LandlordWhereUniqueInput | LandlordWhereUniqueInput[]
+    update?: LandlordUpdateWithWhereUniqueWithoutAssignedOpsAgentInput | LandlordUpdateWithWhereUniqueWithoutAssignedOpsAgentInput[]
+    updateMany?: LandlordUpdateManyWithWhereWithoutAssignedOpsAgentInput | LandlordUpdateManyWithWhereWithoutAssignedOpsAgentInput[]
+    deleteMany?: LandlordScalarWhereInput | LandlordScalarWhereInput[]
+  }
+
   export type AdminActionUncheckedUpdateManyWithoutAdminNestedInput = {
     create?: XOR<AdminActionCreateWithoutAdminInput, AdminActionUncheckedCreateWithoutAdminInput> | AdminActionCreateWithoutAdminInput[] | AdminActionUncheckedCreateWithoutAdminInput[]
     connectOrCreate?: AdminActionCreateOrConnectWithoutAdminInput | AdminActionCreateOrConnectWithoutAdminInput[]
@@ -79074,6 +81232,20 @@ export namespace Prisma {
     update?: SupportTicketUpdateWithWhereUniqueWithoutAssignedAdminInput | SupportTicketUpdateWithWhereUniqueWithoutAssignedAdminInput[]
     updateMany?: SupportTicketUpdateManyWithWhereWithoutAssignedAdminInput | SupportTicketUpdateManyWithWhereWithoutAssignedAdminInput[]
     deleteMany?: SupportTicketScalarWhereInput | SupportTicketScalarWhereInput[]
+  }
+
+  export type LandlordUncheckedUpdateManyWithoutAssignedOpsAgentNestedInput = {
+    create?: XOR<LandlordCreateWithoutAssignedOpsAgentInput, LandlordUncheckedCreateWithoutAssignedOpsAgentInput> | LandlordCreateWithoutAssignedOpsAgentInput[] | LandlordUncheckedCreateWithoutAssignedOpsAgentInput[]
+    connectOrCreate?: LandlordCreateOrConnectWithoutAssignedOpsAgentInput | LandlordCreateOrConnectWithoutAssignedOpsAgentInput[]
+    upsert?: LandlordUpsertWithWhereUniqueWithoutAssignedOpsAgentInput | LandlordUpsertWithWhereUniqueWithoutAssignedOpsAgentInput[]
+    createMany?: LandlordCreateManyAssignedOpsAgentInputEnvelope
+    set?: LandlordWhereUniqueInput | LandlordWhereUniqueInput[]
+    disconnect?: LandlordWhereUniqueInput | LandlordWhereUniqueInput[]
+    delete?: LandlordWhereUniqueInput | LandlordWhereUniqueInput[]
+    connect?: LandlordWhereUniqueInput | LandlordWhereUniqueInput[]
+    update?: LandlordUpdateWithWhereUniqueWithoutAssignedOpsAgentInput | LandlordUpdateWithWhereUniqueWithoutAssignedOpsAgentInput[]
+    updateMany?: LandlordUpdateManyWithWhereWithoutAssignedOpsAgentInput | LandlordUpdateManyWithWhereWithoutAssignedOpsAgentInput[]
+    deleteMany?: LandlordScalarWhereInput | LandlordScalarWhereInput[]
   }
 
   export type AdminCreateNestedOneWithoutActionsInput = {
@@ -80292,6 +82464,23 @@ export namespace Prisma {
     _max?: NestedEnumLeaseStatusFilter<$PrismaModel>
   }
 
+  export type NestedEnumUnitStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.UnitStatus | EnumUnitStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.UnitStatus[] | ListEnumUnitStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.UnitStatus[] | ListEnumUnitStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumUnitStatusFilter<$PrismaModel> | $Enums.UnitStatus
+  }
+
+  export type NestedEnumUnitStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.UnitStatus | EnumUnitStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.UnitStatus[] | ListEnumUnitStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.UnitStatus[] | ListEnumUnitStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumUnitStatusWithAggregatesFilter<$PrismaModel> | $Enums.UnitStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumUnitStatusFilter<$PrismaModel>
+    _max?: NestedEnumUnitStatusFilter<$PrismaModel>
+  }
+
   export type NestedEnumPaymentStatusFilter<$PrismaModel = never> = {
     equals?: $Enums.PaymentStatus | EnumPaymentStatusFieldRefInput<$PrismaModel>
     in?: $Enums.PaymentStatus[] | ListEnumPaymentStatusFieldRefInput<$PrismaModel>
@@ -80941,6 +83130,7 @@ export namespace Prisma {
     createdAt?: Date | string
     ownershipVerifications?: OwnershipVerificationCreateNestedManyWithoutLandlordInput
     subscriptions?: LandlordSubscriptionCreateNestedManyWithoutLandlordInput
+    assignedOpsAgent?: AdminCreateNestedOneWithoutOpsAssignedLandlordsInput
   }
 
   export type LandlordUncheckedCreateWithoutPropertiesInput = {
@@ -80970,6 +83160,7 @@ export namespace Prisma {
     deletionReason?: string | null
     deletionScheduledAt?: Date | string | null
     createdAt?: Date | string
+    assignedOpsAgentId?: number | null
     ownershipVerifications?: OwnershipVerificationUncheckedCreateNestedManyWithoutLandlordInput
     subscriptions?: LandlordSubscriptionUncheckedCreateNestedManyWithoutLandlordInput
   }
@@ -81001,8 +83192,15 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     tenant: TenantCreateNestedOneWithoutLeasesInput
     application?: ApplicationCreateNestedOneWithoutLeaseInput
+    occupiedUnits?: UnitCreateNestedManyWithoutCurrentLeaseInput
     payments?: PaymentCreateNestedManyWithoutLeaseInput
     refunds?: RefundCreateNestedManyWithoutLeaseInput
     escrowHolds?: EscrowHoldCreateNestedManyWithoutLeaseInput
@@ -81033,7 +83231,14 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     application?: ApplicationUncheckedCreateNestedOneWithoutLeaseInput
+    occupiedUnits?: UnitUncheckedCreateNestedManyWithoutCurrentLeaseInput
     payments?: PaymentUncheckedCreateNestedManyWithoutLeaseInput
     refunds?: RefundUncheckedCreateNestedManyWithoutLeaseInput
     escrowHolds?: EscrowHoldUncheckedCreateNestedManyWithoutLeaseInput
@@ -81486,6 +83691,8 @@ export namespace Prisma {
   }
 
   export type OwnershipVerificationCreateWithoutPropertyInput = {
+    submittedByCognitoId?: string
+    submitterRole?: string
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status?: $Enums.OwnershipStatus
@@ -81493,12 +83700,14 @@ export namespace Prisma {
     reviewNotes?: string | null
     reviewedAt?: Date | string | null
     createdAt?: Date | string
-    landlord: LandlordCreateNestedOneWithoutOwnershipVerificationsInput
+    landlord?: LandlordCreateNestedOneWithoutOwnershipVerificationsInput
   }
 
   export type OwnershipVerificationUncheckedCreateWithoutPropertyInput = {
     id?: number
-    landlordCognitoId: string
+    submittedByCognitoId?: string
+    submitterRole?: string
+    landlordCognitoId?: string | null
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status?: $Enums.OwnershipStatus
@@ -81630,6 +83839,31 @@ export namespace Prisma {
 
   export type SupportTicketCreateManyPropertyInputEnvelope = {
     data: SupportTicketCreateManyPropertyInput | SupportTicketCreateManyPropertyInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type UnitCreateWithoutPropertyInput = {
+    label: string
+    status?: $Enums.UnitStatus
+    createdAt?: Date | string
+    currentLease?: LeaseCreateNestedOneWithoutOccupiedUnitsInput
+  }
+
+  export type UnitUncheckedCreateWithoutPropertyInput = {
+    id?: number
+    label: string
+    status?: $Enums.UnitStatus
+    currentLeaseId?: number | null
+    createdAt?: Date | string
+  }
+
+  export type UnitCreateOrConnectWithoutPropertyInput = {
+    where: UnitWhereUniqueInput
+    create: XOR<UnitCreateWithoutPropertyInput, UnitUncheckedCreateWithoutPropertyInput>
+  }
+
+  export type UnitCreateManyPropertyInputEnvelope = {
+    data: UnitCreateManyPropertyInput | UnitCreateManyPropertyInput[]
     skipDuplicates?: boolean
   }
 
@@ -81768,6 +84002,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ownershipVerifications?: OwnershipVerificationUpdateManyWithoutLandlordNestedInput
     subscriptions?: LandlordSubscriptionUpdateManyWithoutLandlordNestedInput
+    assignedOpsAgent?: AdminUpdateOneWithoutOpsAssignedLandlordsNestedInput
   }
 
   export type LandlordUncheckedUpdateWithoutPropertiesInput = {
@@ -81797,6 +84032,7 @@ export namespace Prisma {
     deletionReason?: NullableStringFieldUpdateOperationsInput | string | null
     deletionScheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    assignedOpsAgentId?: NullableIntFieldUpdateOperationsInput | number | null
     ownershipVerifications?: OwnershipVerificationUncheckedUpdateManyWithoutLandlordNestedInput
     subscriptions?: LandlordSubscriptionUncheckedUpdateManyWithoutLandlordNestedInput
   }
@@ -81845,6 +84081,12 @@ export namespace Prisma {
     managerSignatureUrl?: StringNullableFilter<"Lease"> | string | null
     lawyerStampUrl?: StringNullableFilter<"Lease"> | string | null
     clausesSnapshot?: JsonNullableFilter<"Lease">
+    terminationStatus?: StringNullableFilter<"Lease"> | string | null
+    terminationReason?: StringNullableFilter<"Lease"> | string | null
+    terminationRequestedAt?: DateTimeNullableFilter<"Lease"> | Date | string | null
+    terminationEffectiveDate?: DateTimeNullableFilter<"Lease"> | Date | string | null
+    terminatedAt?: DateTimeNullableFilter<"Lease"> | Date | string | null
+    terminationNote?: StringNullableFilter<"Lease"> | string | null
   }
 
   export type ApplicationUpsertWithWhereUniqueWithoutPropertyInput = {
@@ -82176,7 +84418,9 @@ export namespace Prisma {
     NOT?: OwnershipVerificationScalarWhereInput | OwnershipVerificationScalarWhereInput[]
     id?: IntFilter<"OwnershipVerification"> | number
     propertyId?: IntFilter<"OwnershipVerification"> | number
-    landlordCognitoId?: StringFilter<"OwnershipVerification"> | string
+    submittedByCognitoId?: StringFilter<"OwnershipVerification"> | string
+    submitterRole?: StringFilter<"OwnershipVerification"> | string
+    landlordCognitoId?: StringNullableFilter<"OwnershipVerification"> | string | null
     documentType?: EnumOwnershipDocTypeFilter<"OwnershipVerification"> | $Enums.OwnershipDocType
     documentUrl?: StringFilter<"OwnershipVerification"> | string
     status?: EnumOwnershipStatusFilter<"OwnershipVerification"> | $Enums.OwnershipStatus
@@ -82298,6 +84542,34 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"SupportTicket"> | Date | string
   }
 
+  export type UnitUpsertWithWhereUniqueWithoutPropertyInput = {
+    where: UnitWhereUniqueInput
+    update: XOR<UnitUpdateWithoutPropertyInput, UnitUncheckedUpdateWithoutPropertyInput>
+    create: XOR<UnitCreateWithoutPropertyInput, UnitUncheckedCreateWithoutPropertyInput>
+  }
+
+  export type UnitUpdateWithWhereUniqueWithoutPropertyInput = {
+    where: UnitWhereUniqueInput
+    data: XOR<UnitUpdateWithoutPropertyInput, UnitUncheckedUpdateWithoutPropertyInput>
+  }
+
+  export type UnitUpdateManyWithWhereWithoutPropertyInput = {
+    where: UnitScalarWhereInput
+    data: XOR<UnitUpdateManyMutationInput, UnitUncheckedUpdateManyWithoutPropertyInput>
+  }
+
+  export type UnitScalarWhereInput = {
+    AND?: UnitScalarWhereInput | UnitScalarWhereInput[]
+    OR?: UnitScalarWhereInput[]
+    NOT?: UnitScalarWhereInput | UnitScalarWhereInput[]
+    id?: IntFilter<"Unit"> | number
+    propertyId?: IntFilter<"Unit"> | number
+    label?: StringFilter<"Unit"> | string
+    status?: EnumUnitStatusFilter<"Unit"> | $Enums.UnitStatus
+    currentLeaseId?: IntNullableFilter<"Unit"> | number | null
+    createdAt?: DateTimeFilter<"Unit"> | Date | string
+  }
+
   export type PropertyCreateWithoutManagerInput = {
     name: string
     description: string
@@ -82328,6 +84600,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -82344,6 +84617,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -82368,6 +84642,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutManagerInput = {
@@ -82401,6 +84676,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -82417,6 +84693,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -82441,6 +84718,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutManagerInput = {
@@ -82540,6 +84818,7 @@ export namespace Prisma {
     status?: EnumListingStatusFilter<"Property"> | $Enums.ListingStatus
     verifiedAt?: DateTimeNullableFilter<"Property"> | Date | string | null
     verifiedBy?: IntNullableFilter<"Property"> | number | null
+    ownershipVerifiedAt?: DateTimeNullableFilter<"Property"> | Date | string | null
     rejectionReason?: StringNullableFilter<"Property"> | string | null
     totalUnits?: IntFilter<"Property"> | number
     listingMode?: EnumListingModeFilter<"Property"> | $Enums.ListingMode
@@ -82556,6 +84835,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFilter<"Property"> | $Enums.PaymentFrequency
     securityDepositMonths?: IntNullableFilter<"Property"> | number | null
     videoTourUrl?: StringNullableFilter<"Property"> | string | null
+    virtualTourUrl?: StringNullableFilter<"Property"> | string | null
     promotedUntil?: DateTimeNullableFilter<"Property"> | Date | string | null
     fraudScore?: FloatNullableFilter<"Property"> | number | null
     fraudFlags?: StringNullableListFilter<"Property">
@@ -82633,6 +84913,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -82649,6 +84930,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -82673,6 +84955,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutTenantsInput = {
@@ -82706,6 +84989,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -82722,6 +85006,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -82746,6 +85031,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutTenantsInput = {
@@ -82783,6 +85069,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -82799,6 +85086,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -82823,6 +85111,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutFavoritedByInput = {
@@ -82856,6 +85145,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -82872,6 +85162,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -82896,6 +85187,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutFavoritedByInput = {
@@ -82994,8 +85286,15 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     property: PropertyCreateNestedOneWithoutLeasesInput
     application?: ApplicationCreateNestedOneWithoutLeaseInput
+    occupiedUnits?: UnitCreateNestedManyWithoutCurrentLeaseInput
     payments?: PaymentCreateNestedManyWithoutLeaseInput
     refunds?: RefundCreateNestedManyWithoutLeaseInput
     escrowHolds?: EscrowHoldCreateNestedManyWithoutLeaseInput
@@ -83026,7 +85325,14 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     application?: ApplicationUncheckedCreateNestedOneWithoutLeaseInput
+    occupiedUnits?: UnitUncheckedCreateNestedManyWithoutCurrentLeaseInput
     payments?: PaymentUncheckedCreateNestedManyWithoutLeaseInput
     refunds?: RefundUncheckedCreateNestedManyWithoutLeaseInput
     escrowHolds?: EscrowHoldUncheckedCreateNestedManyWithoutLeaseInput
@@ -83424,6 +85730,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -83440,6 +85747,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -83464,6 +85772,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutLandlordInput = {
@@ -83497,6 +85806,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -83513,6 +85823,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -83537,6 +85848,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutLandlordInput = {
@@ -83550,6 +85862,8 @@ export namespace Prisma {
   }
 
   export type OwnershipVerificationCreateWithoutLandlordInput = {
+    submittedByCognitoId?: string
+    submitterRole?: string
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status?: $Enums.OwnershipStatus
@@ -83563,6 +85877,8 @@ export namespace Prisma {
   export type OwnershipVerificationUncheckedCreateWithoutLandlordInput = {
     id?: number
     propertyId: number
+    submittedByCognitoId?: string
+    submitterRole?: string
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status?: $Enums.OwnershipStatus
@@ -83617,6 +85933,36 @@ export namespace Prisma {
   export type LandlordSubscriptionCreateManyLandlordInputEnvelope = {
     data: LandlordSubscriptionCreateManyLandlordInput | LandlordSubscriptionCreateManyLandlordInput[]
     skipDuplicates?: boolean
+  }
+
+  export type AdminCreateWithoutOpsAssignedLandlordsInput = {
+    cognitoId: string
+    name: string
+    email: string
+    role: $Enums.AdminRole
+    isActive?: boolean
+    createdAt?: Date | string
+    actions?: AdminActionCreateNestedManyWithoutAdminInput
+    reports?: ReportCreateNestedManyWithoutAssignedAdminInput
+    assignedTickets?: SupportTicketCreateNestedManyWithoutAssignedAdminInput
+  }
+
+  export type AdminUncheckedCreateWithoutOpsAssignedLandlordsInput = {
+    id?: number
+    cognitoId: string
+    name: string
+    email: string
+    role: $Enums.AdminRole
+    isActive?: boolean
+    createdAt?: Date | string
+    actions?: AdminActionUncheckedCreateNestedManyWithoutAdminInput
+    reports?: ReportUncheckedCreateNestedManyWithoutAssignedAdminInput
+    assignedTickets?: SupportTicketUncheckedCreateNestedManyWithoutAssignedAdminInput
+  }
+
+  export type AdminCreateOrConnectWithoutOpsAssignedLandlordsInput = {
+    where: AdminWhereUniqueInput
+    create: XOR<AdminCreateWithoutOpsAssignedLandlordsInput, AdminUncheckedCreateWithoutOpsAssignedLandlordsInput>
   }
 
   export type PropertyUpsertWithWhereUniqueWithoutLandlordInput = {
@@ -83685,6 +86031,42 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"LandlordSubscription"> | Date | string
   }
 
+  export type AdminUpsertWithoutOpsAssignedLandlordsInput = {
+    update: XOR<AdminUpdateWithoutOpsAssignedLandlordsInput, AdminUncheckedUpdateWithoutOpsAssignedLandlordsInput>
+    create: XOR<AdminCreateWithoutOpsAssignedLandlordsInput, AdminUncheckedCreateWithoutOpsAssignedLandlordsInput>
+    where?: AdminWhereInput
+  }
+
+  export type AdminUpdateToOneWithWhereWithoutOpsAssignedLandlordsInput = {
+    where?: AdminWhereInput
+    data: XOR<AdminUpdateWithoutOpsAssignedLandlordsInput, AdminUncheckedUpdateWithoutOpsAssignedLandlordsInput>
+  }
+
+  export type AdminUpdateWithoutOpsAssignedLandlordsInput = {
+    cognitoId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    role?: EnumAdminRoleFieldUpdateOperationsInput | $Enums.AdminRole
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    actions?: AdminActionUpdateManyWithoutAdminNestedInput
+    reports?: ReportUpdateManyWithoutAssignedAdminNestedInput
+    assignedTickets?: SupportTicketUpdateManyWithoutAssignedAdminNestedInput
+  }
+
+  export type AdminUncheckedUpdateWithoutOpsAssignedLandlordsInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    cognitoId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    role?: EnumAdminRoleFieldUpdateOperationsInput | $Enums.AdminRole
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    actions?: AdminActionUncheckedUpdateManyWithoutAdminNestedInput
+    reports?: ReportUncheckedUpdateManyWithoutAssignedAdminNestedInput
+    assignedTickets?: SupportTicketUncheckedUpdateManyWithoutAssignedAdminNestedInput
+  }
+
   export type PropertyCreateWithoutOwnershipVerificationsInput = {
     name: string
     description: string
@@ -83715,6 +86097,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -83731,6 +86114,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -83755,6 +86139,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutOwnershipVerificationsInput = {
@@ -83788,6 +86173,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -83804,6 +86190,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -83828,6 +86215,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutOwnershipVerificationsInput = {
@@ -83863,6 +86251,7 @@ export namespace Prisma {
     createdAt?: Date | string
     properties?: PropertyCreateNestedManyWithoutLandlordInput
     subscriptions?: LandlordSubscriptionCreateNestedManyWithoutLandlordInput
+    assignedOpsAgent?: AdminCreateNestedOneWithoutOpsAssignedLandlordsInput
   }
 
   export type LandlordUncheckedCreateWithoutOwnershipVerificationsInput = {
@@ -83892,6 +86281,7 @@ export namespace Prisma {
     deletionReason?: string | null
     deletionScheduledAt?: Date | string | null
     createdAt?: Date | string
+    assignedOpsAgentId?: number | null
     properties?: PropertyUncheckedCreateNestedManyWithoutLandlordInput
     subscriptions?: LandlordSubscriptionUncheckedCreateNestedManyWithoutLandlordInput
   }
@@ -83942,6 +86332,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -83958,6 +86349,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -83982,6 +86374,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutOwnershipVerificationsInput = {
@@ -84015,6 +86408,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -84031,6 +86425,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -84055,6 +86450,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type LandlordUpsertWithoutOwnershipVerificationsInput = {
@@ -84096,6 +86492,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     properties?: PropertyUpdateManyWithoutLandlordNestedInput
     subscriptions?: LandlordSubscriptionUpdateManyWithoutLandlordNestedInput
+    assignedOpsAgent?: AdminUpdateOneWithoutOpsAssignedLandlordsNestedInput
   }
 
   export type LandlordUncheckedUpdateWithoutOwnershipVerificationsInput = {
@@ -84125,6 +86522,7 @@ export namespace Prisma {
     deletionReason?: NullableStringFieldUpdateOperationsInput | string | null
     deletionScheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    assignedOpsAgentId?: NullableIntFieldUpdateOperationsInput | number | null
     properties?: PropertyUncheckedUpdateManyWithoutLandlordNestedInput
     subscriptions?: LandlordSubscriptionUncheckedUpdateManyWithoutLandlordNestedInput
   }
@@ -84159,6 +86557,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -84175,6 +86574,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -84199,6 +86599,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutLocationInput = {
@@ -84232,6 +86633,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -84248,6 +86650,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -84272,6 +86675,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutLocationInput = {
@@ -84330,6 +86734,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -84346,6 +86751,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -84370,6 +86776,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutApplicationsInput = {
@@ -84403,6 +86810,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -84419,6 +86827,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -84443,6 +86852,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutApplicationsInput = {
@@ -84550,8 +86960,15 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     property: PropertyCreateNestedOneWithoutLeasesInput
     tenant: TenantCreateNestedOneWithoutLeasesInput
+    occupiedUnits?: UnitCreateNestedManyWithoutCurrentLeaseInput
     payments?: PaymentCreateNestedManyWithoutLeaseInput
     refunds?: RefundCreateNestedManyWithoutLeaseInput
     escrowHolds?: EscrowHoldCreateNestedManyWithoutLeaseInput
@@ -84583,6 +87000,13 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
+    occupiedUnits?: UnitUncheckedCreateNestedManyWithoutCurrentLeaseInput
     payments?: PaymentUncheckedCreateNestedManyWithoutLeaseInput
     refunds?: RefundUncheckedCreateNestedManyWithoutLeaseInput
     escrowHolds?: EscrowHoldUncheckedCreateNestedManyWithoutLeaseInput
@@ -84678,6 +87102,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -84694,6 +87119,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -84718,6 +87144,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutApplicationsInput = {
@@ -84751,6 +87178,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -84767,6 +87195,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -84791,6 +87220,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type TenantUpsertWithoutApplicationsInput = {
@@ -84910,8 +87340,15 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     property?: PropertyUpdateOneRequiredWithoutLeasesNestedInput
     tenant?: TenantUpdateOneRequiredWithoutLeasesNestedInput
+    occupiedUnits?: UnitUpdateManyWithoutCurrentLeaseNestedInput
     payments?: PaymentUpdateManyWithoutLeaseNestedInput
     refunds?: RefundUpdateManyWithoutLeaseNestedInput
     escrowHolds?: EscrowHoldUpdateManyWithoutLeaseNestedInput
@@ -84943,6 +87380,13 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
+    occupiedUnits?: UnitUncheckedUpdateManyWithoutCurrentLeaseNestedInput
     payments?: PaymentUncheckedUpdateManyWithoutLeaseNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutLeaseNestedInput
     escrowHolds?: EscrowHoldUncheckedUpdateManyWithoutLeaseNestedInput
@@ -85015,6 +87459,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -85031,6 +87476,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -85055,6 +87501,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutLeasesInput = {
@@ -85088,6 +87535,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -85104,6 +87552,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -85128,6 +87577,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutLeasesInput = {
@@ -85275,6 +87725,31 @@ export namespace Prisma {
   export type ApplicationCreateOrConnectWithoutLeaseInput = {
     where: ApplicationWhereUniqueInput
     create: XOR<ApplicationCreateWithoutLeaseInput, ApplicationUncheckedCreateWithoutLeaseInput>
+  }
+
+  export type UnitCreateWithoutCurrentLeaseInput = {
+    label: string
+    status?: $Enums.UnitStatus
+    createdAt?: Date | string
+    property: PropertyCreateNestedOneWithoutUnitsInput
+  }
+
+  export type UnitUncheckedCreateWithoutCurrentLeaseInput = {
+    id?: number
+    propertyId: number
+    label: string
+    status?: $Enums.UnitStatus
+    createdAt?: Date | string
+  }
+
+  export type UnitCreateOrConnectWithoutCurrentLeaseInput = {
+    where: UnitWhereUniqueInput
+    create: XOR<UnitCreateWithoutCurrentLeaseInput, UnitUncheckedCreateWithoutCurrentLeaseInput>
+  }
+
+  export type UnitCreateManyCurrentLeaseInputEnvelope = {
+    data: UnitCreateManyCurrentLeaseInput | UnitCreateManyCurrentLeaseInput[]
+    skipDuplicates?: boolean
   }
 
   export type PaymentCreateWithoutLeaseInput = {
@@ -85480,6 +87955,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -85496,6 +87972,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -85520,6 +87997,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutLeasesInput = {
@@ -85553,6 +88031,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -85569,6 +88048,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -85593,6 +88073,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type TenantUpsertWithoutLeasesInput = {
@@ -85749,6 +88230,22 @@ export namespace Prisma {
     moveInInvoices?: MoveInInvoiceUncheckedUpdateManyWithoutApplicationNestedInput
   }
 
+  export type UnitUpsertWithWhereUniqueWithoutCurrentLeaseInput = {
+    where: UnitWhereUniqueInput
+    update: XOR<UnitUpdateWithoutCurrentLeaseInput, UnitUncheckedUpdateWithoutCurrentLeaseInput>
+    create: XOR<UnitCreateWithoutCurrentLeaseInput, UnitUncheckedCreateWithoutCurrentLeaseInput>
+  }
+
+  export type UnitUpdateWithWhereUniqueWithoutCurrentLeaseInput = {
+    where: UnitWhereUniqueInput
+    data: XOR<UnitUpdateWithoutCurrentLeaseInput, UnitUncheckedUpdateWithoutCurrentLeaseInput>
+  }
+
+  export type UnitUpdateManyWithWhereWithoutCurrentLeaseInput = {
+    where: UnitScalarWhereInput
+    data: XOR<UnitUpdateManyMutationInput, UnitUncheckedUpdateManyWithoutCurrentLeaseInput>
+  }
+
   export type PaymentUpsertWithWhereUniqueWithoutLeaseInput = {
     where: PaymentWhereUniqueInput
     update: XOR<PaymentUpdateWithoutLeaseInput, PaymentUncheckedUpdateWithoutLeaseInput>
@@ -85868,6 +88365,490 @@ export namespace Prisma {
     data: XOR<MoveInInvoiceUpdateManyMutationInput, MoveInInvoiceUncheckedUpdateManyWithoutLeaseInput>
   }
 
+  export type PropertyCreateWithoutUnitsInput = {
+    name: string
+    description: string
+    pricePerMonth: number
+    pricePerAnnum?: number | null
+    securityDeposit: number
+    applicationFee: number
+    serviceFee?: number | null
+    agencyFee?: number | null
+    agencyFeePct?: number | null
+    legalFee?: number | null
+    photoUrls?: PropertyCreatephotoUrlsInput | string[]
+    amenities?: PropertyCreateamenitiesInput | $Enums.Amenity[]
+    highlights?: PropertyCreatehighlightsInput | $Enums.Highlight[]
+    isPetsAllowed?: boolean
+    isParkingIncluded?: boolean
+    isFurnished?: boolean
+    isServiced?: boolean
+    beds: number
+    baths: number
+    squareFeet: number
+    areaInSqm?: number | null
+    propertyType: $Enums.PropertyType
+    neighborhood?: string | null
+    postedDate?: Date | string
+    averageRating?: number | null
+    numberOfReviews?: number | null
+    status?: $Enums.ListingStatus
+    verifiedAt?: Date | string | null
+    verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
+    rejectionReason?: string | null
+    totalUnits?: number
+    listingMode?: $Enums.ListingMode
+    nightlyPrice?: number | null
+    minNights?: number | null
+    maxNights?: number | null
+    cleaningFee?: number | null
+    cautionDeposit?: number | null
+    instantBook?: boolean
+    checkInTime?: string | null
+    checkOutTime?: string | null
+    houseRules?: string | null
+    cancellationPolicy?: $Enums.CancellationPolicy | null
+    paymentFrequency?: $Enums.PaymentFrequency
+    securityDepositMonths?: number | null
+    videoTourUrl?: string | null
+    virtualTourUrl?: string | null
+    promotedUntil?: Date | string | null
+    fraudScore?: number | null
+    fraudFlags?: PropertyCreatefraudFlagsInput | string[]
+    documentUrls?: PropertyCreatedocumentUrlsInput | string[]
+    agentCommission?: number | null
+    managementAgreementUrl?: string | null
+    customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
+    excludedClauseKeys?: PropertyCreateexcludedClauseKeysInput | string[]
+    location: LocationCreateNestedOneWithoutPropertiesInput
+    manager: ManagerCreateNestedOneWithoutManagedPropertiesInput
+    landlord?: LandlordCreateNestedOneWithoutPropertiesInput
+    leases?: LeaseCreateNestedManyWithoutPropertyInput
+    applications?: ApplicationCreateNestedManyWithoutPropertyInput
+    bookings?: BookingCreateNestedManyWithoutPropertyInput
+    favoritedBy?: TenantCreateNestedManyWithoutFavoritesInput
+    tenants?: TenantCreateNestedManyWithoutPropertiesInput
+    reviews?: ReviewCreateNestedManyWithoutPropertyInput
+    reports?: ReportCreateNestedManyWithoutPropertyInput
+    conversations?: ConversationCreateNestedManyWithoutPropertyInput
+    maintenanceRequests?: MaintenanceRequestCreateNestedManyWithoutPropertyInput
+    propertyViews?: PropertyViewCreateNestedManyWithoutPropertyInput
+    ownershipVerifications?: OwnershipVerificationCreateNestedManyWithoutPropertyInput
+    paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
+    payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
+    supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+  }
+
+  export type PropertyUncheckedCreateWithoutUnitsInput = {
+    id?: number
+    name: string
+    description: string
+    pricePerMonth: number
+    pricePerAnnum?: number | null
+    securityDeposit: number
+    applicationFee: number
+    serviceFee?: number | null
+    agencyFee?: number | null
+    agencyFeePct?: number | null
+    legalFee?: number | null
+    photoUrls?: PropertyCreatephotoUrlsInput | string[]
+    amenities?: PropertyCreateamenitiesInput | $Enums.Amenity[]
+    highlights?: PropertyCreatehighlightsInput | $Enums.Highlight[]
+    isPetsAllowed?: boolean
+    isParkingIncluded?: boolean
+    isFurnished?: boolean
+    isServiced?: boolean
+    beds: number
+    baths: number
+    squareFeet: number
+    areaInSqm?: number | null
+    propertyType: $Enums.PropertyType
+    neighborhood?: string | null
+    postedDate?: Date | string
+    averageRating?: number | null
+    numberOfReviews?: number | null
+    status?: $Enums.ListingStatus
+    verifiedAt?: Date | string | null
+    verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
+    rejectionReason?: string | null
+    totalUnits?: number
+    listingMode?: $Enums.ListingMode
+    nightlyPrice?: number | null
+    minNights?: number | null
+    maxNights?: number | null
+    cleaningFee?: number | null
+    cautionDeposit?: number | null
+    instantBook?: boolean
+    checkInTime?: string | null
+    checkOutTime?: string | null
+    houseRules?: string | null
+    cancellationPolicy?: $Enums.CancellationPolicy | null
+    paymentFrequency?: $Enums.PaymentFrequency
+    securityDepositMonths?: number | null
+    videoTourUrl?: string | null
+    virtualTourUrl?: string | null
+    promotedUntil?: Date | string | null
+    fraudScore?: number | null
+    fraudFlags?: PropertyCreatefraudFlagsInput | string[]
+    documentUrls?: PropertyCreatedocumentUrlsInput | string[]
+    locationId: number
+    managerCognitoId: string
+    landlordCognitoId?: string | null
+    agentCommission?: number | null
+    managementAgreementUrl?: string | null
+    customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
+    excludedClauseKeys?: PropertyCreateexcludedClauseKeysInput | string[]
+    leases?: LeaseUncheckedCreateNestedManyWithoutPropertyInput
+    applications?: ApplicationUncheckedCreateNestedManyWithoutPropertyInput
+    bookings?: BookingUncheckedCreateNestedManyWithoutPropertyInput
+    favoritedBy?: TenantUncheckedCreateNestedManyWithoutFavoritesInput
+    tenants?: TenantUncheckedCreateNestedManyWithoutPropertiesInput
+    reviews?: ReviewUncheckedCreateNestedManyWithoutPropertyInput
+    reports?: ReportUncheckedCreateNestedManyWithoutPropertyInput
+    conversations?: ConversationUncheckedCreateNestedManyWithoutPropertyInput
+    maintenanceRequests?: MaintenanceRequestUncheckedCreateNestedManyWithoutPropertyInput
+    propertyViews?: PropertyViewUncheckedCreateNestedManyWithoutPropertyInput
+    ownershipVerifications?: OwnershipVerificationUncheckedCreateNestedManyWithoutPropertyInput
+    paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
+    payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
+    supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+  }
+
+  export type PropertyCreateOrConnectWithoutUnitsInput = {
+    where: PropertyWhereUniqueInput
+    create: XOR<PropertyCreateWithoutUnitsInput, PropertyUncheckedCreateWithoutUnitsInput>
+  }
+
+  export type LeaseCreateWithoutOccupiedUnitsInput = {
+    startDate: Date | string
+    endDate: Date | string
+    rent: number
+    deposit: number
+    unitsLeased?: number
+    unitNumbers?: string | null
+    unitNumber?: string | null
+    leaseStatus?: $Enums.LeaseStatus
+    renewalStatus?: string | null
+    renewalRent?: number | null
+    renewalNote?: string | null
+    acceptedAt?: Date | string | null
+    acceptedIp?: string | null
+    acceptedByName?: string | null
+    managerSignedAt?: Date | string | null
+    managerSignedIp?: string | null
+    managerSignedByName?: string | null
+    tenantSignatureUrl?: string | null
+    managerSignatureUrl?: string | null
+    lawyerStampUrl?: string | null
+    clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
+    property: PropertyCreateNestedOneWithoutLeasesInput
+    tenant: TenantCreateNestedOneWithoutLeasesInput
+    application?: ApplicationCreateNestedOneWithoutLeaseInput
+    payments?: PaymentCreateNestedManyWithoutLeaseInput
+    refunds?: RefundCreateNestedManyWithoutLeaseInput
+    escrowHolds?: EscrowHoldCreateNestedManyWithoutLeaseInput
+    moveInInvoices?: MoveInInvoiceCreateNestedManyWithoutLeaseInput
+  }
+
+  export type LeaseUncheckedCreateWithoutOccupiedUnitsInput = {
+    id?: number
+    startDate: Date | string
+    endDate: Date | string
+    rent: number
+    deposit: number
+    unitsLeased?: number
+    unitNumbers?: string | null
+    unitNumber?: string | null
+    leaseStatus?: $Enums.LeaseStatus
+    propertyId: number
+    tenantCognitoId: string
+    renewalStatus?: string | null
+    renewalRent?: number | null
+    renewalNote?: string | null
+    acceptedAt?: Date | string | null
+    acceptedIp?: string | null
+    acceptedByName?: string | null
+    managerSignedAt?: Date | string | null
+    managerSignedIp?: string | null
+    managerSignedByName?: string | null
+    tenantSignatureUrl?: string | null
+    managerSignatureUrl?: string | null
+    lawyerStampUrl?: string | null
+    clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
+    application?: ApplicationUncheckedCreateNestedOneWithoutLeaseInput
+    payments?: PaymentUncheckedCreateNestedManyWithoutLeaseInput
+    refunds?: RefundUncheckedCreateNestedManyWithoutLeaseInput
+    escrowHolds?: EscrowHoldUncheckedCreateNestedManyWithoutLeaseInput
+    moveInInvoices?: MoveInInvoiceUncheckedCreateNestedManyWithoutLeaseInput
+  }
+
+  export type LeaseCreateOrConnectWithoutOccupiedUnitsInput = {
+    where: LeaseWhereUniqueInput
+    create: XOR<LeaseCreateWithoutOccupiedUnitsInput, LeaseUncheckedCreateWithoutOccupiedUnitsInput>
+  }
+
+  export type PropertyUpsertWithoutUnitsInput = {
+    update: XOR<PropertyUpdateWithoutUnitsInput, PropertyUncheckedUpdateWithoutUnitsInput>
+    create: XOR<PropertyCreateWithoutUnitsInput, PropertyUncheckedCreateWithoutUnitsInput>
+    where?: PropertyWhereInput
+  }
+
+  export type PropertyUpdateToOneWithWhereWithoutUnitsInput = {
+    where?: PropertyWhereInput
+    data: XOR<PropertyUpdateWithoutUnitsInput, PropertyUncheckedUpdateWithoutUnitsInput>
+  }
+
+  export type PropertyUpdateWithoutUnitsInput = {
+    name?: StringFieldUpdateOperationsInput | string
+    description?: StringFieldUpdateOperationsInput | string
+    pricePerMonth?: FloatFieldUpdateOperationsInput | number
+    pricePerAnnum?: NullableFloatFieldUpdateOperationsInput | number | null
+    securityDeposit?: FloatFieldUpdateOperationsInput | number
+    applicationFee?: FloatFieldUpdateOperationsInput | number
+    serviceFee?: NullableFloatFieldUpdateOperationsInput | number | null
+    agencyFee?: NullableFloatFieldUpdateOperationsInput | number | null
+    agencyFeePct?: NullableFloatFieldUpdateOperationsInput | number | null
+    legalFee?: NullableFloatFieldUpdateOperationsInput | number | null
+    photoUrls?: PropertyUpdatephotoUrlsInput | string[]
+    amenities?: PropertyUpdateamenitiesInput | $Enums.Amenity[]
+    highlights?: PropertyUpdatehighlightsInput | $Enums.Highlight[]
+    isPetsAllowed?: BoolFieldUpdateOperationsInput | boolean
+    isParkingIncluded?: BoolFieldUpdateOperationsInput | boolean
+    isFurnished?: BoolFieldUpdateOperationsInput | boolean
+    isServiced?: BoolFieldUpdateOperationsInput | boolean
+    beds?: IntFieldUpdateOperationsInput | number
+    baths?: FloatFieldUpdateOperationsInput | number
+    squareFeet?: IntFieldUpdateOperationsInput | number
+    areaInSqm?: NullableFloatFieldUpdateOperationsInput | number | null
+    propertyType?: EnumPropertyTypeFieldUpdateOperationsInput | $Enums.PropertyType
+    neighborhood?: NullableStringFieldUpdateOperationsInput | string | null
+    postedDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    averageRating?: NullableFloatFieldUpdateOperationsInput | number | null
+    numberOfReviews?: NullableIntFieldUpdateOperationsInput | number | null
+    status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    totalUnits?: IntFieldUpdateOperationsInput | number
+    listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
+    nightlyPrice?: NullableFloatFieldUpdateOperationsInput | number | null
+    minNights?: NullableIntFieldUpdateOperationsInput | number | null
+    maxNights?: NullableIntFieldUpdateOperationsInput | number | null
+    cleaningFee?: NullableFloatFieldUpdateOperationsInput | number | null
+    cautionDeposit?: NullableFloatFieldUpdateOperationsInput | number | null
+    instantBook?: BoolFieldUpdateOperationsInput | boolean
+    checkInTime?: NullableStringFieldUpdateOperationsInput | string | null
+    checkOutTime?: NullableStringFieldUpdateOperationsInput | string | null
+    houseRules?: NullableStringFieldUpdateOperationsInput | string | null
+    cancellationPolicy?: NullableEnumCancellationPolicyFieldUpdateOperationsInput | $Enums.CancellationPolicy | null
+    paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
+    securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
+    fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
+    documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
+    agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
+    managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
+    excludedClauseKeys?: PropertyUpdateexcludedClauseKeysInput | string[]
+    location?: LocationUpdateOneRequiredWithoutPropertiesNestedInput
+    manager?: ManagerUpdateOneRequiredWithoutManagedPropertiesNestedInput
+    landlord?: LandlordUpdateOneWithoutPropertiesNestedInput
+    leases?: LeaseUpdateManyWithoutPropertyNestedInput
+    applications?: ApplicationUpdateManyWithoutPropertyNestedInput
+    bookings?: BookingUpdateManyWithoutPropertyNestedInput
+    favoritedBy?: TenantUpdateManyWithoutFavoritesNestedInput
+    tenants?: TenantUpdateManyWithoutPropertiesNestedInput
+    reviews?: ReviewUpdateManyWithoutPropertyNestedInput
+    reports?: ReportUpdateManyWithoutPropertyNestedInput
+    conversations?: ConversationUpdateManyWithoutPropertyNestedInput
+    maintenanceRequests?: MaintenanceRequestUpdateManyWithoutPropertyNestedInput
+    propertyViews?: PropertyViewUpdateManyWithoutPropertyNestedInput
+    ownershipVerifications?: OwnershipVerificationUpdateManyWithoutPropertyNestedInput
+    paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
+    payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
+    supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+  }
+
+  export type PropertyUncheckedUpdateWithoutUnitsInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    name?: StringFieldUpdateOperationsInput | string
+    description?: StringFieldUpdateOperationsInput | string
+    pricePerMonth?: FloatFieldUpdateOperationsInput | number
+    pricePerAnnum?: NullableFloatFieldUpdateOperationsInput | number | null
+    securityDeposit?: FloatFieldUpdateOperationsInput | number
+    applicationFee?: FloatFieldUpdateOperationsInput | number
+    serviceFee?: NullableFloatFieldUpdateOperationsInput | number | null
+    agencyFee?: NullableFloatFieldUpdateOperationsInput | number | null
+    agencyFeePct?: NullableFloatFieldUpdateOperationsInput | number | null
+    legalFee?: NullableFloatFieldUpdateOperationsInput | number | null
+    photoUrls?: PropertyUpdatephotoUrlsInput | string[]
+    amenities?: PropertyUpdateamenitiesInput | $Enums.Amenity[]
+    highlights?: PropertyUpdatehighlightsInput | $Enums.Highlight[]
+    isPetsAllowed?: BoolFieldUpdateOperationsInput | boolean
+    isParkingIncluded?: BoolFieldUpdateOperationsInput | boolean
+    isFurnished?: BoolFieldUpdateOperationsInput | boolean
+    isServiced?: BoolFieldUpdateOperationsInput | boolean
+    beds?: IntFieldUpdateOperationsInput | number
+    baths?: FloatFieldUpdateOperationsInput | number
+    squareFeet?: IntFieldUpdateOperationsInput | number
+    areaInSqm?: NullableFloatFieldUpdateOperationsInput | number | null
+    propertyType?: EnumPropertyTypeFieldUpdateOperationsInput | $Enums.PropertyType
+    neighborhood?: NullableStringFieldUpdateOperationsInput | string | null
+    postedDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    averageRating?: NullableFloatFieldUpdateOperationsInput | number | null
+    numberOfReviews?: NullableIntFieldUpdateOperationsInput | number | null
+    status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    totalUnits?: IntFieldUpdateOperationsInput | number
+    listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
+    nightlyPrice?: NullableFloatFieldUpdateOperationsInput | number | null
+    minNights?: NullableIntFieldUpdateOperationsInput | number | null
+    maxNights?: NullableIntFieldUpdateOperationsInput | number | null
+    cleaningFee?: NullableFloatFieldUpdateOperationsInput | number | null
+    cautionDeposit?: NullableFloatFieldUpdateOperationsInput | number | null
+    instantBook?: BoolFieldUpdateOperationsInput | boolean
+    checkInTime?: NullableStringFieldUpdateOperationsInput | string | null
+    checkOutTime?: NullableStringFieldUpdateOperationsInput | string | null
+    houseRules?: NullableStringFieldUpdateOperationsInput | string | null
+    cancellationPolicy?: NullableEnumCancellationPolicyFieldUpdateOperationsInput | $Enums.CancellationPolicy | null
+    paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
+    securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
+    fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
+    documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
+    locationId?: IntFieldUpdateOperationsInput | number
+    managerCognitoId?: StringFieldUpdateOperationsInput | string
+    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
+    managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
+    excludedClauseKeys?: PropertyUpdateexcludedClauseKeysInput | string[]
+    leases?: LeaseUncheckedUpdateManyWithoutPropertyNestedInput
+    applications?: ApplicationUncheckedUpdateManyWithoutPropertyNestedInput
+    bookings?: BookingUncheckedUpdateManyWithoutPropertyNestedInput
+    favoritedBy?: TenantUncheckedUpdateManyWithoutFavoritesNestedInput
+    tenants?: TenantUncheckedUpdateManyWithoutPropertiesNestedInput
+    reviews?: ReviewUncheckedUpdateManyWithoutPropertyNestedInput
+    reports?: ReportUncheckedUpdateManyWithoutPropertyNestedInput
+    conversations?: ConversationUncheckedUpdateManyWithoutPropertyNestedInput
+    maintenanceRequests?: MaintenanceRequestUncheckedUpdateManyWithoutPropertyNestedInput
+    propertyViews?: PropertyViewUncheckedUpdateManyWithoutPropertyNestedInput
+    ownershipVerifications?: OwnershipVerificationUncheckedUpdateManyWithoutPropertyNestedInput
+    paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
+    payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
+    supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+  }
+
+  export type LeaseUpsertWithoutOccupiedUnitsInput = {
+    update: XOR<LeaseUpdateWithoutOccupiedUnitsInput, LeaseUncheckedUpdateWithoutOccupiedUnitsInput>
+    create: XOR<LeaseCreateWithoutOccupiedUnitsInput, LeaseUncheckedCreateWithoutOccupiedUnitsInput>
+    where?: LeaseWhereInput
+  }
+
+  export type LeaseUpdateToOneWithWhereWithoutOccupiedUnitsInput = {
+    where?: LeaseWhereInput
+    data: XOR<LeaseUpdateWithoutOccupiedUnitsInput, LeaseUncheckedUpdateWithoutOccupiedUnitsInput>
+  }
+
+  export type LeaseUpdateWithoutOccupiedUnitsInput = {
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    rent?: FloatFieldUpdateOperationsInput | number
+    deposit?: FloatFieldUpdateOperationsInput | number
+    unitsLeased?: IntFieldUpdateOperationsInput | number
+    unitNumbers?: NullableStringFieldUpdateOperationsInput | string | null
+    unitNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    leaseStatus?: EnumLeaseStatusFieldUpdateOperationsInput | $Enums.LeaseStatus
+    renewalStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    renewalRent?: NullableFloatFieldUpdateOperationsInput | number | null
+    renewalNote?: NullableStringFieldUpdateOperationsInput | string | null
+    acceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    acceptedIp?: NullableStringFieldUpdateOperationsInput | string | null
+    acceptedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    managerSignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    managerSignedIp?: NullableStringFieldUpdateOperationsInput | string | null
+    managerSignedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    tenantSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
+    property?: PropertyUpdateOneRequiredWithoutLeasesNestedInput
+    tenant?: TenantUpdateOneRequiredWithoutLeasesNestedInput
+    application?: ApplicationUpdateOneWithoutLeaseNestedInput
+    payments?: PaymentUpdateManyWithoutLeaseNestedInput
+    refunds?: RefundUpdateManyWithoutLeaseNestedInput
+    escrowHolds?: EscrowHoldUpdateManyWithoutLeaseNestedInput
+    moveInInvoices?: MoveInInvoiceUpdateManyWithoutLeaseNestedInput
+  }
+
+  export type LeaseUncheckedUpdateWithoutOccupiedUnitsInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    rent?: FloatFieldUpdateOperationsInput | number
+    deposit?: FloatFieldUpdateOperationsInput | number
+    unitsLeased?: IntFieldUpdateOperationsInput | number
+    unitNumbers?: NullableStringFieldUpdateOperationsInput | string | null
+    unitNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    leaseStatus?: EnumLeaseStatusFieldUpdateOperationsInput | $Enums.LeaseStatus
+    propertyId?: IntFieldUpdateOperationsInput | number
+    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    renewalStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    renewalRent?: NullableFloatFieldUpdateOperationsInput | number | null
+    renewalNote?: NullableStringFieldUpdateOperationsInput | string | null
+    acceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    acceptedIp?: NullableStringFieldUpdateOperationsInput | string | null
+    acceptedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    managerSignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    managerSignedIp?: NullableStringFieldUpdateOperationsInput | string | null
+    managerSignedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    tenantSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
+    application?: ApplicationUncheckedUpdateOneWithoutLeaseNestedInput
+    payments?: PaymentUncheckedUpdateManyWithoutLeaseNestedInput
+    refunds?: RefundUncheckedUpdateManyWithoutLeaseNestedInput
+    escrowHolds?: EscrowHoldUncheckedUpdateManyWithoutLeaseNestedInput
+    moveInInvoices?: MoveInInvoiceUncheckedUpdateManyWithoutLeaseNestedInput
+  }
+
   export type LeaseCreateWithoutPaymentsInput = {
     startDate: Date | string
     endDate: Date | string
@@ -85890,9 +88871,16 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     property: PropertyCreateNestedOneWithoutLeasesInput
     tenant: TenantCreateNestedOneWithoutLeasesInput
     application?: ApplicationCreateNestedOneWithoutLeaseInput
+    occupiedUnits?: UnitCreateNestedManyWithoutCurrentLeaseInput
     refunds?: RefundCreateNestedManyWithoutLeaseInput
     escrowHolds?: EscrowHoldCreateNestedManyWithoutLeaseInput
     moveInInvoices?: MoveInInvoiceCreateNestedManyWithoutLeaseInput
@@ -85923,7 +88911,14 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     application?: ApplicationUncheckedCreateNestedOneWithoutLeaseInput
+    occupiedUnits?: UnitUncheckedCreateNestedManyWithoutCurrentLeaseInput
     refunds?: RefundUncheckedCreateNestedManyWithoutLeaseInput
     escrowHolds?: EscrowHoldUncheckedCreateNestedManyWithoutLeaseInput
     moveInInvoices?: MoveInInvoiceUncheckedCreateNestedManyWithoutLeaseInput
@@ -86051,9 +89046,16 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     property?: PropertyUpdateOneRequiredWithoutLeasesNestedInput
     tenant?: TenantUpdateOneRequiredWithoutLeasesNestedInput
     application?: ApplicationUpdateOneWithoutLeaseNestedInput
+    occupiedUnits?: UnitUpdateManyWithoutCurrentLeaseNestedInput
     refunds?: RefundUpdateManyWithoutLeaseNestedInput
     escrowHolds?: EscrowHoldUpdateManyWithoutLeaseNestedInput
     moveInInvoices?: MoveInInvoiceUpdateManyWithoutLeaseNestedInput
@@ -86084,7 +89086,14 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     application?: ApplicationUncheckedUpdateOneWithoutLeaseNestedInput
+    occupiedUnits?: UnitUncheckedUpdateManyWithoutCurrentLeaseNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutLeaseNestedInput
     escrowHolds?: EscrowHoldUncheckedUpdateManyWithoutLeaseNestedInput
     moveInInvoices?: MoveInInvoiceUncheckedUpdateManyWithoutLeaseNestedInput
@@ -86173,6 +89182,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -86189,6 +89199,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -86213,6 +89224,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutBookingsInput = {
@@ -86246,6 +89258,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -86262,6 +89275,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -86286,6 +89300,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutBookingsInput = {
@@ -86539,6 +89554,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -86555,6 +89571,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -86579,6 +89596,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutBookingsInput = {
@@ -86612,6 +89630,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -86628,6 +89647,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -86652,6 +89672,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type TenantUpsertWithoutBookingsInput = {
@@ -86808,9 +89829,16 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     property: PropertyCreateNestedOneWithoutLeasesInput
     tenant: TenantCreateNestedOneWithoutLeasesInput
     application?: ApplicationCreateNestedOneWithoutLeaseInput
+    occupiedUnits?: UnitCreateNestedManyWithoutCurrentLeaseInput
     payments?: PaymentCreateNestedManyWithoutLeaseInput
     escrowHolds?: EscrowHoldCreateNestedManyWithoutLeaseInput
     moveInInvoices?: MoveInInvoiceCreateNestedManyWithoutLeaseInput
@@ -86841,7 +89869,14 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     application?: ApplicationUncheckedCreateNestedOneWithoutLeaseInput
+    occupiedUnits?: UnitUncheckedCreateNestedManyWithoutCurrentLeaseInput
     payments?: PaymentUncheckedCreateNestedManyWithoutLeaseInput
     escrowHolds?: EscrowHoldUncheckedCreateNestedManyWithoutLeaseInput
     moveInInvoices?: MoveInInvoiceUncheckedCreateNestedManyWithoutLeaseInput
@@ -86969,9 +90004,16 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     property?: PropertyUpdateOneRequiredWithoutLeasesNestedInput
     tenant?: TenantUpdateOneRequiredWithoutLeasesNestedInput
     application?: ApplicationUpdateOneWithoutLeaseNestedInput
+    occupiedUnits?: UnitUpdateManyWithoutCurrentLeaseNestedInput
     payments?: PaymentUpdateManyWithoutLeaseNestedInput
     escrowHolds?: EscrowHoldUpdateManyWithoutLeaseNestedInput
     moveInInvoices?: MoveInInvoiceUpdateManyWithoutLeaseNestedInput
@@ -87002,7 +90044,14 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     application?: ApplicationUncheckedUpdateOneWithoutLeaseNestedInput
+    occupiedUnits?: UnitUncheckedUpdateManyWithoutCurrentLeaseNestedInput
     payments?: PaymentUncheckedUpdateManyWithoutLeaseNestedInput
     escrowHolds?: EscrowHoldUncheckedUpdateManyWithoutLeaseNestedInput
     moveInInvoices?: MoveInInvoiceUncheckedUpdateManyWithoutLeaseNestedInput
@@ -87229,6 +90278,79 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type LandlordCreateWithoutAssignedOpsAgentInput = {
+    cognitoId: string
+    name: string
+    email: string
+    phoneNumber: string
+    profileImageUrl?: string | null
+    isVerified?: boolean
+    mfaEnrollmentDeadline?: Date | string | null
+    verificationStatus?: string | null
+    verificationNote?: string | null
+    verificationAttempts?: number
+    lastVerificationAt?: Date | string | null
+    verifiedAt?: Date | string | null
+    nin?: string | null
+    ninVerified?: boolean
+    verificationDocUrl?: string | null
+    smileJobId?: string | null
+    smileUserId?: string | null
+    smileResultCode?: string | null
+    smileResultText?: string | null
+    smileConfidence?: number | null
+    signatureUrl?: string | null
+    deletedAt?: Date | string | null
+    deletionReason?: string | null
+    deletionScheduledAt?: Date | string | null
+    createdAt?: Date | string
+    properties?: PropertyCreateNestedManyWithoutLandlordInput
+    ownershipVerifications?: OwnershipVerificationCreateNestedManyWithoutLandlordInput
+    subscriptions?: LandlordSubscriptionCreateNestedManyWithoutLandlordInput
+  }
+
+  export type LandlordUncheckedCreateWithoutAssignedOpsAgentInput = {
+    id?: number
+    cognitoId: string
+    name: string
+    email: string
+    phoneNumber: string
+    profileImageUrl?: string | null
+    isVerified?: boolean
+    mfaEnrollmentDeadline?: Date | string | null
+    verificationStatus?: string | null
+    verificationNote?: string | null
+    verificationAttempts?: number
+    lastVerificationAt?: Date | string | null
+    verifiedAt?: Date | string | null
+    nin?: string | null
+    ninVerified?: boolean
+    verificationDocUrl?: string | null
+    smileJobId?: string | null
+    smileUserId?: string | null
+    smileResultCode?: string | null
+    smileResultText?: string | null
+    smileConfidence?: number | null
+    signatureUrl?: string | null
+    deletedAt?: Date | string | null
+    deletionReason?: string | null
+    deletionScheduledAt?: Date | string | null
+    createdAt?: Date | string
+    properties?: PropertyUncheckedCreateNestedManyWithoutLandlordInput
+    ownershipVerifications?: OwnershipVerificationUncheckedCreateNestedManyWithoutLandlordInput
+    subscriptions?: LandlordSubscriptionUncheckedCreateNestedManyWithoutLandlordInput
+  }
+
+  export type LandlordCreateOrConnectWithoutAssignedOpsAgentInput = {
+    where: LandlordWhereUniqueInput
+    create: XOR<LandlordCreateWithoutAssignedOpsAgentInput, LandlordUncheckedCreateWithoutAssignedOpsAgentInput>
+  }
+
+  export type LandlordCreateManyAssignedOpsAgentInputEnvelope = {
+    data: LandlordCreateManyAssignedOpsAgentInput | LandlordCreateManyAssignedOpsAgentInput[]
+    skipDuplicates?: boolean
+  }
+
   export type AdminActionUpsertWithWhereUniqueWithoutAdminInput = {
     where: AdminActionWhereUniqueInput
     update: XOR<AdminActionUpdateWithoutAdminInput, AdminActionUncheckedUpdateWithoutAdminInput>
@@ -87291,6 +90413,55 @@ export namespace Prisma {
     data: XOR<SupportTicketUpdateManyMutationInput, SupportTicketUncheckedUpdateManyWithoutAssignedAdminInput>
   }
 
+  export type LandlordUpsertWithWhereUniqueWithoutAssignedOpsAgentInput = {
+    where: LandlordWhereUniqueInput
+    update: XOR<LandlordUpdateWithoutAssignedOpsAgentInput, LandlordUncheckedUpdateWithoutAssignedOpsAgentInput>
+    create: XOR<LandlordCreateWithoutAssignedOpsAgentInput, LandlordUncheckedCreateWithoutAssignedOpsAgentInput>
+  }
+
+  export type LandlordUpdateWithWhereUniqueWithoutAssignedOpsAgentInput = {
+    where: LandlordWhereUniqueInput
+    data: XOR<LandlordUpdateWithoutAssignedOpsAgentInput, LandlordUncheckedUpdateWithoutAssignedOpsAgentInput>
+  }
+
+  export type LandlordUpdateManyWithWhereWithoutAssignedOpsAgentInput = {
+    where: LandlordScalarWhereInput
+    data: XOR<LandlordUpdateManyMutationInput, LandlordUncheckedUpdateManyWithoutAssignedOpsAgentInput>
+  }
+
+  export type LandlordScalarWhereInput = {
+    AND?: LandlordScalarWhereInput | LandlordScalarWhereInput[]
+    OR?: LandlordScalarWhereInput[]
+    NOT?: LandlordScalarWhereInput | LandlordScalarWhereInput[]
+    id?: IntFilter<"Landlord"> | number
+    cognitoId?: StringFilter<"Landlord"> | string
+    name?: StringFilter<"Landlord"> | string
+    email?: StringFilter<"Landlord"> | string
+    phoneNumber?: StringFilter<"Landlord"> | string
+    profileImageUrl?: StringNullableFilter<"Landlord"> | string | null
+    isVerified?: BoolFilter<"Landlord"> | boolean
+    mfaEnrollmentDeadline?: DateTimeNullableFilter<"Landlord"> | Date | string | null
+    verificationStatus?: StringNullableFilter<"Landlord"> | string | null
+    verificationNote?: StringNullableFilter<"Landlord"> | string | null
+    verificationAttempts?: IntFilter<"Landlord"> | number
+    lastVerificationAt?: DateTimeNullableFilter<"Landlord"> | Date | string | null
+    verifiedAt?: DateTimeNullableFilter<"Landlord"> | Date | string | null
+    nin?: StringNullableFilter<"Landlord"> | string | null
+    ninVerified?: BoolFilter<"Landlord"> | boolean
+    verificationDocUrl?: StringNullableFilter<"Landlord"> | string | null
+    smileJobId?: StringNullableFilter<"Landlord"> | string | null
+    smileUserId?: StringNullableFilter<"Landlord"> | string | null
+    smileResultCode?: StringNullableFilter<"Landlord"> | string | null
+    smileResultText?: StringNullableFilter<"Landlord"> | string | null
+    smileConfidence?: FloatNullableFilter<"Landlord"> | number | null
+    signatureUrl?: StringNullableFilter<"Landlord"> | string | null
+    deletedAt?: DateTimeNullableFilter<"Landlord"> | Date | string | null
+    deletionReason?: StringNullableFilter<"Landlord"> | string | null
+    deletionScheduledAt?: DateTimeNullableFilter<"Landlord"> | Date | string | null
+    createdAt?: DateTimeFilter<"Landlord"> | Date | string
+    assignedOpsAgentId?: IntNullableFilter<"Landlord"> | number | null
+  }
+
   export type AdminCreateWithoutActionsInput = {
     cognitoId: string
     name: string
@@ -87300,6 +90471,7 @@ export namespace Prisma {
     createdAt?: Date | string
     reports?: ReportCreateNestedManyWithoutAssignedAdminInput
     assignedTickets?: SupportTicketCreateNestedManyWithoutAssignedAdminInput
+    opsAssignedLandlords?: LandlordCreateNestedManyWithoutAssignedOpsAgentInput
   }
 
   export type AdminUncheckedCreateWithoutActionsInput = {
@@ -87312,6 +90484,7 @@ export namespace Prisma {
     createdAt?: Date | string
     reports?: ReportUncheckedCreateNestedManyWithoutAssignedAdminInput
     assignedTickets?: SupportTicketUncheckedCreateNestedManyWithoutAssignedAdminInput
+    opsAssignedLandlords?: LandlordUncheckedCreateNestedManyWithoutAssignedOpsAgentInput
   }
 
   export type AdminCreateOrConnectWithoutActionsInput = {
@@ -87339,6 +90512,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     reports?: ReportUpdateManyWithoutAssignedAdminNestedInput
     assignedTickets?: SupportTicketUpdateManyWithoutAssignedAdminNestedInput
+    opsAssignedLandlords?: LandlordUpdateManyWithoutAssignedOpsAgentNestedInput
   }
 
   export type AdminUncheckedUpdateWithoutActionsInput = {
@@ -87351,6 +90525,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     reports?: ReportUncheckedUpdateManyWithoutAssignedAdminNestedInput
     assignedTickets?: SupportTicketUncheckedUpdateManyWithoutAssignedAdminNestedInput
+    opsAssignedLandlords?: LandlordUncheckedUpdateManyWithoutAssignedOpsAgentNestedInput
   }
 
   export type PropertyCreateWithoutReportsInput = {
@@ -87383,6 +90558,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -87399,6 +90575,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -87423,6 +90600,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutReportsInput = {
@@ -87456,6 +90634,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -87472,6 +90651,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -87496,6 +90676,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutReportsInput = {
@@ -87512,6 +90693,7 @@ export namespace Prisma {
     createdAt?: Date | string
     actions?: AdminActionCreateNestedManyWithoutAdminInput
     assignedTickets?: SupportTicketCreateNestedManyWithoutAssignedAdminInput
+    opsAssignedLandlords?: LandlordCreateNestedManyWithoutAssignedOpsAgentInput
   }
 
   export type AdminUncheckedCreateWithoutReportsInput = {
@@ -87524,6 +90706,7 @@ export namespace Prisma {
     createdAt?: Date | string
     actions?: AdminActionUncheckedCreateNestedManyWithoutAdminInput
     assignedTickets?: SupportTicketUncheckedCreateNestedManyWithoutAssignedAdminInput
+    opsAssignedLandlords?: LandlordUncheckedCreateNestedManyWithoutAssignedOpsAgentInput
   }
 
   export type AdminCreateOrConnectWithoutReportsInput = {
@@ -87572,6 +90755,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -87588,6 +90772,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -87612,6 +90797,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutReportsInput = {
@@ -87645,6 +90831,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -87661,6 +90848,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -87685,6 +90873,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type AdminUpsertWithoutReportsInput = {
@@ -87707,6 +90896,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     actions?: AdminActionUpdateManyWithoutAdminNestedInput
     assignedTickets?: SupportTicketUpdateManyWithoutAssignedAdminNestedInput
+    opsAssignedLandlords?: LandlordUpdateManyWithoutAssignedOpsAgentNestedInput
   }
 
   export type AdminUncheckedUpdateWithoutReportsInput = {
@@ -87719,6 +90909,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     actions?: AdminActionUncheckedUpdateManyWithoutAdminNestedInput
     assignedTickets?: SupportTicketUncheckedUpdateManyWithoutAssignedAdminNestedInput
+    opsAssignedLandlords?: LandlordUncheckedUpdateManyWithoutAssignedOpsAgentNestedInput
   }
 
   export type PropertyCreateWithoutReviewsInput = {
@@ -87751,6 +90942,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -87767,6 +90959,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -87791,6 +90984,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutReviewsInput = {
@@ -87824,6 +91018,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -87840,6 +91035,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -87864,6 +91060,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutReviewsInput = {
@@ -87990,6 +91187,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -88006,6 +91204,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -88030,6 +91229,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutReviewsInput = {
@@ -88063,6 +91263,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -88079,6 +91280,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -88103,6 +91305,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type TenantUpsertWithoutReviewsInput = {
@@ -88219,6 +91422,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -88235,6 +91439,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -88259,6 +91464,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutConversationsInput = {
@@ -88292,6 +91498,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -88308,6 +91515,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -88332,6 +91540,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutConversationsInput = {
@@ -88405,6 +91614,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -88421,6 +91631,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -88445,6 +91656,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutConversationsInput = {
@@ -88478,6 +91690,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -88494,6 +91707,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -88518,6 +91732,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type MessageUpsertWithWhereUniqueWithoutConversationInput = {
@@ -88632,6 +91847,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -88648,6 +91864,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -88672,6 +91889,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutMaintenanceRequestsInput = {
@@ -88705,6 +91923,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -88721,6 +91940,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -88745,6 +91965,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutMaintenanceRequestsInput = {
@@ -88871,6 +92092,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -88887,6 +92109,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -88911,6 +92134,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutMaintenanceRequestsInput = {
@@ -88944,6 +92168,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -88960,6 +92185,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -88984,6 +92210,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type TenantUpsertWithoutMaintenanceRequestsInput = {
@@ -89424,6 +92651,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -89440,6 +92668,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -89464,6 +92693,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutPropertyViewsInput = {
@@ -89497,6 +92727,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -89513,6 +92744,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -89537,6 +92769,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutPropertyViewsInput = {
@@ -89585,6 +92818,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -89601,6 +92835,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -89625,6 +92860,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutPropertyViewsInput = {
@@ -89658,6 +92894,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -89674,6 +92911,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -89698,6 +92936,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type ManagerCreateWithoutSubscriptionsInput = {
@@ -89870,6 +93109,7 @@ export namespace Prisma {
     createdAt?: Date | string
     properties?: PropertyCreateNestedManyWithoutLandlordInput
     ownershipVerifications?: OwnershipVerificationCreateNestedManyWithoutLandlordInput
+    assignedOpsAgent?: AdminCreateNestedOneWithoutOpsAssignedLandlordsInput
   }
 
   export type LandlordUncheckedCreateWithoutSubscriptionsInput = {
@@ -89899,6 +93139,7 @@ export namespace Prisma {
     deletionReason?: string | null
     deletionScheduledAt?: Date | string | null
     createdAt?: Date | string
+    assignedOpsAgentId?: number | null
     properties?: PropertyUncheckedCreateNestedManyWithoutLandlordInput
     ownershipVerifications?: OwnershipVerificationUncheckedCreateNestedManyWithoutLandlordInput
   }
@@ -89947,6 +93188,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     properties?: PropertyUpdateManyWithoutLandlordNestedInput
     ownershipVerifications?: OwnershipVerificationUpdateManyWithoutLandlordNestedInput
+    assignedOpsAgent?: AdminUpdateOneWithoutOpsAssignedLandlordsNestedInput
   }
 
   export type LandlordUncheckedUpdateWithoutSubscriptionsInput = {
@@ -89976,6 +93218,7 @@ export namespace Prisma {
     deletionReason?: NullableStringFieldUpdateOperationsInput | string | null
     deletionScheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    assignedOpsAgentId?: NullableIntFieldUpdateOperationsInput | number | null
     properties?: PropertyUncheckedUpdateManyWithoutLandlordNestedInput
     ownershipVerifications?: OwnershipVerificationUncheckedUpdateManyWithoutLandlordNestedInput
   }
@@ -90010,6 +93253,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -90026,6 +93270,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -90050,6 +93295,7 @@ export namespace Prisma {
     ownershipVerifications?: OwnershipVerificationCreateNestedManyWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutPaymentSplitInput = {
@@ -90083,6 +93329,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -90099,6 +93346,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -90123,6 +93371,7 @@ export namespace Prisma {
     ownershipVerifications?: OwnershipVerificationUncheckedCreateNestedManyWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutPaymentSplitInput = {
@@ -90171,6 +93420,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -90187,6 +93437,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -90211,6 +93462,7 @@ export namespace Prisma {
     ownershipVerifications?: OwnershipVerificationUpdateManyWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutPaymentSplitInput = {
@@ -90244,6 +93496,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -90260,6 +93513,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -90284,6 +93538,7 @@ export namespace Prisma {
     ownershipVerifications?: OwnershipVerificationUncheckedUpdateManyWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type PaymentCreateWithoutPayoutsInput = {
@@ -90570,9 +93825,16 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     property: PropertyCreateNestedOneWithoutLeasesInput
     tenant: TenantCreateNestedOneWithoutLeasesInput
     application?: ApplicationCreateNestedOneWithoutLeaseInput
+    occupiedUnits?: UnitCreateNestedManyWithoutCurrentLeaseInput
     payments?: PaymentCreateNestedManyWithoutLeaseInput
     refunds?: RefundCreateNestedManyWithoutLeaseInput
     moveInInvoices?: MoveInInvoiceCreateNestedManyWithoutLeaseInput
@@ -90603,7 +93865,14 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     application?: ApplicationUncheckedCreateNestedOneWithoutLeaseInput
+    occupiedUnits?: UnitUncheckedCreateNestedManyWithoutCurrentLeaseInput
     payments?: PaymentUncheckedCreateNestedManyWithoutLeaseInput
     refunds?: RefundUncheckedCreateNestedManyWithoutLeaseInput
     moveInInvoices?: MoveInInvoiceUncheckedCreateNestedManyWithoutLeaseInput
@@ -90744,9 +94013,16 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     property?: PropertyUpdateOneRequiredWithoutLeasesNestedInput
     tenant?: TenantUpdateOneRequiredWithoutLeasesNestedInput
     application?: ApplicationUpdateOneWithoutLeaseNestedInput
+    occupiedUnits?: UnitUpdateManyWithoutCurrentLeaseNestedInput
     payments?: PaymentUpdateManyWithoutLeaseNestedInput
     refunds?: RefundUpdateManyWithoutLeaseNestedInput
     moveInInvoices?: MoveInInvoiceUpdateManyWithoutLeaseNestedInput
@@ -90777,7 +94053,14 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     application?: ApplicationUncheckedUpdateOneWithoutLeaseNestedInput
+    occupiedUnits?: UnitUncheckedUpdateManyWithoutCurrentLeaseNestedInput
     payments?: PaymentUncheckedUpdateManyWithoutLeaseNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutLeaseNestedInput
     moveInInvoices?: MoveInInvoiceUncheckedUpdateManyWithoutLeaseNestedInput
@@ -90910,6 +94193,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -90926,6 +94210,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -90950,6 +94235,7 @@ export namespace Prisma {
     ownershipVerifications?: OwnershipVerificationCreateNestedManyWithoutPropertyInput
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketCreateNestedManyWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutPayoutConfigInput = {
@@ -90983,6 +94269,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -90999,6 +94286,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -91023,6 +94311,7 @@ export namespace Prisma {
     ownershipVerifications?: OwnershipVerificationUncheckedCreateNestedManyWithoutPropertyInput
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     supportTickets?: SupportTicketUncheckedCreateNestedManyWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutPayoutConfigInput = {
@@ -91071,6 +94360,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -91087,6 +94377,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -91111,6 +94402,7 @@ export namespace Prisma {
     ownershipVerifications?: OwnershipVerificationUpdateManyWithoutPropertyNestedInput
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutPayoutConfigInput = {
@@ -91144,6 +94436,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -91160,6 +94453,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -91184,6 +94478,7 @@ export namespace Prisma {
     ownershipVerifications?: OwnershipVerificationUncheckedUpdateManyWithoutPropertyNestedInput
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type EscrowHoldCreateWithoutClaimsInput = {
@@ -91290,9 +94585,16 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     property: PropertyCreateNestedOneWithoutLeasesInput
     tenant: TenantCreateNestedOneWithoutLeasesInput
     application?: ApplicationCreateNestedOneWithoutLeaseInput
+    occupiedUnits?: UnitCreateNestedManyWithoutCurrentLeaseInput
     payments?: PaymentCreateNestedManyWithoutLeaseInput
     refunds?: RefundCreateNestedManyWithoutLeaseInput
     escrowHolds?: EscrowHoldCreateNestedManyWithoutLeaseInput
@@ -91323,7 +94625,14 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
     application?: ApplicationUncheckedCreateNestedOneWithoutLeaseInput
+    occupiedUnits?: UnitUncheckedCreateNestedManyWithoutCurrentLeaseInput
     payments?: PaymentUncheckedCreateNestedManyWithoutLeaseInput
     refunds?: RefundUncheckedCreateNestedManyWithoutLeaseInput
     escrowHolds?: EscrowHoldUncheckedCreateNestedManyWithoutLeaseInput
@@ -91474,9 +94783,16 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     property?: PropertyUpdateOneRequiredWithoutLeasesNestedInput
     tenant?: TenantUpdateOneRequiredWithoutLeasesNestedInput
     application?: ApplicationUpdateOneWithoutLeaseNestedInput
+    occupiedUnits?: UnitUpdateManyWithoutCurrentLeaseNestedInput
     payments?: PaymentUpdateManyWithoutLeaseNestedInput
     refunds?: RefundUpdateManyWithoutLeaseNestedInput
     escrowHolds?: EscrowHoldUpdateManyWithoutLeaseNestedInput
@@ -91507,7 +94823,14 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     application?: ApplicationUncheckedUpdateOneWithoutLeaseNestedInput
+    occupiedUnits?: UnitUncheckedUpdateManyWithoutCurrentLeaseNestedInput
     payments?: PaymentUncheckedUpdateManyWithoutLeaseNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutLeaseNestedInput
     escrowHolds?: EscrowHoldUncheckedUpdateManyWithoutLeaseNestedInput
@@ -91608,6 +94931,7 @@ export namespace Prisma {
     createdAt?: Date | string
     actions?: AdminActionCreateNestedManyWithoutAdminInput
     reports?: ReportCreateNestedManyWithoutAssignedAdminInput
+    opsAssignedLandlords?: LandlordCreateNestedManyWithoutAssignedOpsAgentInput
   }
 
   export type AdminUncheckedCreateWithoutAssignedTicketsInput = {
@@ -91620,6 +94944,7 @@ export namespace Prisma {
     createdAt?: Date | string
     actions?: AdminActionUncheckedCreateNestedManyWithoutAdminInput
     reports?: ReportUncheckedCreateNestedManyWithoutAssignedAdminInput
+    opsAssignedLandlords?: LandlordUncheckedCreateNestedManyWithoutAssignedOpsAgentInput
   }
 
   export type AdminCreateOrConnectWithoutAssignedTicketsInput = {
@@ -91657,6 +94982,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -91673,6 +94999,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -91697,6 +95024,7 @@ export namespace Prisma {
     ownershipVerifications?: OwnershipVerificationCreateNestedManyWithoutPropertyInput
     paymentSplit?: PaymentSplitCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigCreateNestedOneWithoutPropertyInput
+    units?: UnitCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyUncheckedCreateWithoutSupportTicketsInput = {
@@ -91730,6 +95058,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -91746,6 +95075,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -91770,6 +95100,7 @@ export namespace Prisma {
     ownershipVerifications?: OwnershipVerificationUncheckedCreateNestedManyWithoutPropertyInput
     paymentSplit?: PaymentSplitUncheckedCreateNestedOneWithoutPropertyInput
     payoutConfig?: PropertyPayoutConfigUncheckedCreateNestedOneWithoutPropertyInput
+    units?: UnitUncheckedCreateNestedManyWithoutPropertyInput
   }
 
   export type PropertyCreateOrConnectWithoutSupportTicketsInput = {
@@ -91828,6 +95159,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     actions?: AdminActionUpdateManyWithoutAdminNestedInput
     reports?: ReportUpdateManyWithoutAssignedAdminNestedInput
+    opsAssignedLandlords?: LandlordUpdateManyWithoutAssignedOpsAgentNestedInput
   }
 
   export type AdminUncheckedUpdateWithoutAssignedTicketsInput = {
@@ -91840,6 +95172,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     actions?: AdminActionUncheckedUpdateManyWithoutAdminNestedInput
     reports?: ReportUncheckedUpdateManyWithoutAssignedAdminNestedInput
+    opsAssignedLandlords?: LandlordUncheckedUpdateManyWithoutAssignedOpsAgentNestedInput
   }
 
   export type PropertyUpsertWithoutSupportTicketsInput = {
@@ -91883,6 +95216,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -91899,6 +95233,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -91923,6 +95258,7 @@ export namespace Prisma {
     ownershipVerifications?: OwnershipVerificationUpdateManyWithoutPropertyNestedInput
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutSupportTicketsInput = {
@@ -91956,6 +95292,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -91972,6 +95309,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -91996,6 +95334,7 @@ export namespace Prisma {
     ownershipVerifications?: OwnershipVerificationUncheckedUpdateManyWithoutPropertyNestedInput
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type TicketReplyUpsertWithWhereUniqueWithoutTicketInput = {
@@ -92167,6 +95506,12 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
   }
 
   export type ApplicationCreateManyPropertyInput = {
@@ -92274,7 +95619,9 @@ export namespace Prisma {
 
   export type OwnershipVerificationCreateManyPropertyInput = {
     id?: number
-    landlordCognitoId: string
+    submittedByCognitoId?: string
+    submitterRole?: string
+    landlordCognitoId?: string | null
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status?: $Enums.OwnershipStatus
@@ -92308,6 +95655,14 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
+  export type UnitCreateManyPropertyInput = {
+    id?: number
+    label: string
+    status?: $Enums.UnitStatus
+    currentLeaseId?: number | null
+    createdAt?: Date | string
+  }
+
   export type LeaseUpdateWithoutPropertyInput = {
     startDate?: DateTimeFieldUpdateOperationsInput | Date | string
     endDate?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -92330,8 +95685,15 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     tenant?: TenantUpdateOneRequiredWithoutLeasesNestedInput
     application?: ApplicationUpdateOneWithoutLeaseNestedInput
+    occupiedUnits?: UnitUpdateManyWithoutCurrentLeaseNestedInput
     payments?: PaymentUpdateManyWithoutLeaseNestedInput
     refunds?: RefundUpdateManyWithoutLeaseNestedInput
     escrowHolds?: EscrowHoldUpdateManyWithoutLeaseNestedInput
@@ -92362,7 +95724,14 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     application?: ApplicationUncheckedUpdateOneWithoutLeaseNestedInput
+    occupiedUnits?: UnitUncheckedUpdateManyWithoutCurrentLeaseNestedInput
     payments?: PaymentUncheckedUpdateManyWithoutLeaseNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutLeaseNestedInput
     escrowHolds?: EscrowHoldUncheckedUpdateManyWithoutLeaseNestedInput
@@ -92393,6 +95762,12 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type ApplicationUpdateWithoutPropertyInput = {
@@ -92912,6 +96287,8 @@ export namespace Prisma {
   }
 
   export type OwnershipVerificationUpdateWithoutPropertyInput = {
+    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submitterRole?: StringFieldUpdateOperationsInput | string
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
     status?: EnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus
@@ -92919,12 +96296,14 @@ export namespace Prisma {
     reviewNotes?: NullableStringFieldUpdateOperationsInput | string | null
     reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    landlord?: LandlordUpdateOneRequiredWithoutOwnershipVerificationsNestedInput
+    landlord?: LandlordUpdateOneWithoutOwnershipVerificationsNestedInput
   }
 
   export type OwnershipVerificationUncheckedUpdateWithoutPropertyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    landlordCognitoId?: StringFieldUpdateOperationsInput | string
+    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submitterRole?: StringFieldUpdateOperationsInput | string
+    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
     status?: EnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus
@@ -92936,7 +96315,9 @@ export namespace Prisma {
 
   export type OwnershipVerificationUncheckedUpdateManyWithoutPropertyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    landlordCognitoId?: StringFieldUpdateOperationsInput | string
+    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submitterRole?: StringFieldUpdateOperationsInput | string
+    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
     status?: EnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus
@@ -93019,6 +96400,29 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type UnitUpdateWithoutPropertyInput = {
+    label?: StringFieldUpdateOperationsInput | string
+    status?: EnumUnitStatusFieldUpdateOperationsInput | $Enums.UnitStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    currentLease?: LeaseUpdateOneWithoutOccupiedUnitsNestedInput
+  }
+
+  export type UnitUncheckedUpdateWithoutPropertyInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    status?: EnumUnitStatusFieldUpdateOperationsInput | $Enums.UnitStatus
+    currentLeaseId?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UnitUncheckedUpdateManyWithoutPropertyInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    status?: EnumUnitStatusFieldUpdateOperationsInput | $Enums.UnitStatus
+    currentLeaseId?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type PropertyCreateManyManagerInput = {
     id?: number
     name: string
@@ -93050,6 +96454,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -93066,6 +96471,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -93122,6 +96528,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -93138,6 +96545,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -93162,6 +96570,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutManagerInput = {
@@ -93195,6 +96604,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -93211,6 +96621,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -93235,6 +96646,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateManyWithoutManagerInput = {
@@ -93268,6 +96680,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -93284,6 +96697,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -93390,6 +96804,12 @@ export namespace Prisma {
     managerSignatureUrl?: string | null
     lawyerStampUrl?: string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: string | null
+    terminationReason?: string | null
+    terminationRequestedAt?: Date | string | null
+    terminationEffectiveDate?: Date | string | null
+    terminatedAt?: Date | string | null
+    terminationNote?: string | null
   }
 
   export type BookingCreateManyTenantInput = {
@@ -93486,6 +96906,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -93502,6 +96923,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -93526,6 +96948,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutTenantsInput = {
@@ -93559,6 +96982,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -93575,6 +96999,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -93599,6 +97024,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateManyWithoutTenantsInput = {
@@ -93632,6 +97058,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -93648,6 +97075,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -93691,6 +97119,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -93707,6 +97136,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -93731,6 +97161,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutFavoritedByInput = {
@@ -93764,6 +97195,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -93780,6 +97212,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -93804,6 +97237,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateManyWithoutFavoritedByInput = {
@@ -93837,6 +97271,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -93853,6 +97288,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -93976,8 +97412,15 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     property?: PropertyUpdateOneRequiredWithoutLeasesNestedInput
     application?: ApplicationUpdateOneWithoutLeaseNestedInput
+    occupiedUnits?: UnitUpdateManyWithoutCurrentLeaseNestedInput
     payments?: PaymentUpdateManyWithoutLeaseNestedInput
     refunds?: RefundUpdateManyWithoutLeaseNestedInput
     escrowHolds?: EscrowHoldUpdateManyWithoutLeaseNestedInput
@@ -94008,7 +97451,14 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
     application?: ApplicationUncheckedUpdateOneWithoutLeaseNestedInput
+    occupiedUnits?: UnitUncheckedUpdateManyWithoutCurrentLeaseNestedInput
     payments?: PaymentUncheckedUpdateManyWithoutLeaseNestedInput
     refunds?: RefundUncheckedUpdateManyWithoutLeaseNestedInput
     escrowHolds?: EscrowHoldUncheckedUpdateManyWithoutLeaseNestedInput
@@ -94039,6 +97489,12 @@ export namespace Prisma {
     managerSignatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
     lawyerStampUrl?: NullableStringFieldUpdateOperationsInput | string | null
     clausesSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    terminationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationRequestedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationEffectiveDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    terminationNote?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type BookingUpdateWithoutTenantInput = {
@@ -94265,6 +97721,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -94281,6 +97738,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -94296,6 +97754,8 @@ export namespace Prisma {
   export type OwnershipVerificationCreateManyLandlordInput = {
     id?: number
     propertyId: number
+    submittedByCognitoId?: string
+    submitterRole?: string
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status?: $Enums.OwnershipStatus
@@ -94349,6 +97809,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -94365,6 +97826,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -94389,6 +97851,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutLandlordInput = {
@@ -94422,6 +97885,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -94438,6 +97902,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -94462,6 +97927,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateManyWithoutLandlordInput = {
@@ -94495,6 +97961,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -94511,6 +97978,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -94524,6 +97992,8 @@ export namespace Prisma {
   }
 
   export type OwnershipVerificationUpdateWithoutLandlordInput = {
+    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submitterRole?: StringFieldUpdateOperationsInput | string
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
     status?: EnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus
@@ -94537,6 +98007,8 @@ export namespace Prisma {
   export type OwnershipVerificationUncheckedUpdateWithoutLandlordInput = {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
+    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submitterRole?: StringFieldUpdateOperationsInput | string
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
     status?: EnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus
@@ -94549,6 +98021,8 @@ export namespace Prisma {
   export type OwnershipVerificationUncheckedUpdateManyWithoutLandlordInput = {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
+    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submitterRole?: StringFieldUpdateOperationsInput | string
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
     status?: EnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus
@@ -94629,6 +98103,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -94645,6 +98120,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -94669,6 +98145,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUpdateManyWithoutPropertyNestedInput
+    units?: UnitUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyUncheckedUpdateWithoutLocationInput = {
@@ -94702,6 +98179,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -94718,6 +98196,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -94742,6 +98221,7 @@ export namespace Prisma {
     paymentSplit?: PaymentSplitUncheckedUpdateOneWithoutPropertyNestedInput
     payoutConfig?: PropertyPayoutConfigUncheckedUpdateOneWithoutPropertyNestedInput
     supportTickets?: SupportTicketUncheckedUpdateManyWithoutPropertyNestedInput
+    units?: UnitUncheckedUpdateManyWithoutPropertyNestedInput
   }
 
   export type PropertyCreateManyLocationInput = {
@@ -94775,6 +98255,7 @@ export namespace Prisma {
     status?: $Enums.ListingStatus
     verifiedAt?: Date | string | null
     verifiedBy?: number | null
+    ownershipVerifiedAt?: Date | string | null
     rejectionReason?: string | null
     totalUnits?: number
     listingMode?: $Enums.ListingMode
@@ -94791,6 +98272,7 @@ export namespace Prisma {
     paymentFrequency?: $Enums.PaymentFrequency
     securityDepositMonths?: number | null
     videoTourUrl?: string | null
+    virtualTourUrl?: string | null
     promotedUntil?: Date | string | null
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
@@ -94834,6 +98316,7 @@ export namespace Prisma {
     status?: EnumListingStatusFieldUpdateOperationsInput | $Enums.ListingStatus
     verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     verifiedBy?: NullableIntFieldUpdateOperationsInput | number | null
+    ownershipVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     totalUnits?: IntFieldUpdateOperationsInput | number
     listingMode?: EnumListingModeFieldUpdateOperationsInput | $Enums.ListingMode
@@ -94850,6 +98333,7 @@ export namespace Prisma {
     paymentFrequency?: EnumPaymentFrequencyFieldUpdateOperationsInput | $Enums.PaymentFrequency
     securityDepositMonths?: NullableIntFieldUpdateOperationsInput | number | null
     videoTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    virtualTourUrl?: NullableStringFieldUpdateOperationsInput | string | null
     promotedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
@@ -94927,6 +98411,14 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type UnitCreateManyCurrentLeaseInput = {
+    id?: number
+    propertyId: number
+    label: string
+    status?: $Enums.UnitStatus
+    createdAt?: Date | string
+  }
+
   export type PaymentCreateManyLeaseInput = {
     id?: number
     amountDue: number
@@ -94984,6 +98476,29 @@ export namespace Prisma {
     paystackReference?: string | null
     paidAt?: Date | string | null
     createdAt?: Date | string
+  }
+
+  export type UnitUpdateWithoutCurrentLeaseInput = {
+    label?: StringFieldUpdateOperationsInput | string
+    status?: EnumUnitStatusFieldUpdateOperationsInput | $Enums.UnitStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    property?: PropertyUpdateOneRequiredWithoutUnitsNestedInput
+  }
+
+  export type UnitUncheckedUpdateWithoutCurrentLeaseInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    propertyId?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    status?: EnumUnitStatusFieldUpdateOperationsInput | $Enums.UnitStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UnitUncheckedUpdateManyWithoutCurrentLeaseInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    propertyId?: IntFieldUpdateOperationsInput | number
+    label?: StringFieldUpdateOperationsInput | string
+    status?: EnumUnitStatusFieldUpdateOperationsInput | $Enums.UnitStatus
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type PaymentUpdateWithoutLeaseInput = {
@@ -95540,6 +99055,35 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
+  export type LandlordCreateManyAssignedOpsAgentInput = {
+    id?: number
+    cognitoId: string
+    name: string
+    email: string
+    phoneNumber: string
+    profileImageUrl?: string | null
+    isVerified?: boolean
+    mfaEnrollmentDeadline?: Date | string | null
+    verificationStatus?: string | null
+    verificationNote?: string | null
+    verificationAttempts?: number
+    lastVerificationAt?: Date | string | null
+    verifiedAt?: Date | string | null
+    nin?: string | null
+    ninVerified?: boolean
+    verificationDocUrl?: string | null
+    smileJobId?: string | null
+    smileUserId?: string | null
+    smileResultCode?: string | null
+    smileResultText?: string | null
+    smileConfidence?: number | null
+    signatureUrl?: string | null
+    deletedAt?: Date | string | null
+    deletionReason?: string | null
+    deletionScheduledAt?: Date | string | null
+    createdAt?: Date | string
+  }
+
   export type AdminActionUpdateWithoutAdminInput = {
     action?: StringFieldUpdateOperationsInput | string
     targetType?: StringFieldUpdateOperationsInput | string
@@ -95681,6 +99225,98 @@ export namespace Prisma {
     closedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type LandlordUpdateWithoutAssignedOpsAgentInput = {
+    cognitoId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phoneNumber?: StringFieldUpdateOperationsInput | string
+    profileImageUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    mfaEnrollmentDeadline?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationNote?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationAttempts?: IntFieldUpdateOperationsInput | number
+    lastVerificationAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nin?: NullableStringFieldUpdateOperationsInput | string | null
+    ninVerified?: BoolFieldUpdateOperationsInput | boolean
+    verificationDocUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    smileJobId?: NullableStringFieldUpdateOperationsInput | string | null
+    smileUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    smileResultCode?: NullableStringFieldUpdateOperationsInput | string | null
+    smileResultText?: NullableStringFieldUpdateOperationsInput | string | null
+    smileConfidence?: NullableFloatFieldUpdateOperationsInput | number | null
+    signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletionScheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    properties?: PropertyUpdateManyWithoutLandlordNestedInput
+    ownershipVerifications?: OwnershipVerificationUpdateManyWithoutLandlordNestedInput
+    subscriptions?: LandlordSubscriptionUpdateManyWithoutLandlordNestedInput
+  }
+
+  export type LandlordUncheckedUpdateWithoutAssignedOpsAgentInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    cognitoId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phoneNumber?: StringFieldUpdateOperationsInput | string
+    profileImageUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    mfaEnrollmentDeadline?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationNote?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationAttempts?: IntFieldUpdateOperationsInput | number
+    lastVerificationAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nin?: NullableStringFieldUpdateOperationsInput | string | null
+    ninVerified?: BoolFieldUpdateOperationsInput | boolean
+    verificationDocUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    smileJobId?: NullableStringFieldUpdateOperationsInput | string | null
+    smileUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    smileResultCode?: NullableStringFieldUpdateOperationsInput | string | null
+    smileResultText?: NullableStringFieldUpdateOperationsInput | string | null
+    smileConfidence?: NullableFloatFieldUpdateOperationsInput | number | null
+    signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletionScheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    properties?: PropertyUncheckedUpdateManyWithoutLandlordNestedInput
+    ownershipVerifications?: OwnershipVerificationUncheckedUpdateManyWithoutLandlordNestedInput
+    subscriptions?: LandlordSubscriptionUncheckedUpdateManyWithoutLandlordNestedInput
+  }
+
+  export type LandlordUncheckedUpdateManyWithoutAssignedOpsAgentInput = {
+    id?: IntFieldUpdateOperationsInput | number
+    cognitoId?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phoneNumber?: StringFieldUpdateOperationsInput | string
+    profileImageUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    isVerified?: BoolFieldUpdateOperationsInput | boolean
+    mfaEnrollmentDeadline?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verificationStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationNote?: NullableStringFieldUpdateOperationsInput | string | null
+    verificationAttempts?: IntFieldUpdateOperationsInput | number
+    lastVerificationAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    verifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nin?: NullableStringFieldUpdateOperationsInput | string | null
+    ninVerified?: BoolFieldUpdateOperationsInput | boolean
+    verificationDocUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    smileJobId?: NullableStringFieldUpdateOperationsInput | string | null
+    smileUserId?: NullableStringFieldUpdateOperationsInput | string | null
+    smileResultCode?: NullableStringFieldUpdateOperationsInput | string | null
+    smileResultText?: NullableStringFieldUpdateOperationsInput | string | null
+    smileConfidence?: NullableFloatFieldUpdateOperationsInput | number | null
+    signatureUrl?: NullableStringFieldUpdateOperationsInput | string | null
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deletionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    deletionScheduledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type MessageCreateManyConversationInput = {

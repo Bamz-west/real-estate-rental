@@ -36,6 +36,7 @@ const Listings = () => {
     const properties = data?.properties ?? [];
     const pagination = data?.pagination;
     const nearbyCities = data?.nearbyCities;
+    const searchRadiusKm = data?.searchRadiusKm;
 
     const handleCitySuggestionClick = async (city: string) => {
         // Geocode the city via Mapbox to get coordinates
@@ -104,12 +105,19 @@ const Listings = () => {
 
     return (
         <div className="w-full" data-listings>
-            <h3 className="text-sm px-4 pt-2 font-bold">
-                {pagination?.total ?? properties.length}{" "}
-                <span className="text-muted-foreground font-normal">
-                    {(pagination?.total ?? properties.length) === 1 ? "Place" : "Places"} in {filters.location}
-                </span>
-            </h3>
+            <div className="px-4 pt-2">
+                <h3 className="text-sm font-bold">
+                    {pagination?.total ?? properties.length}{" "}
+                    <span className="text-muted-foreground font-normal">
+                        {(pagination?.total ?? properties.length) === 1 ? "Place" : "Places"} in {filters.location}
+                    </span>
+                </h3>
+                {searchRadiusKm && properties.length > 0 && (
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                        Closest first, within {searchRadiusKm}km of {filters.location.split(",")[0]}
+                    </p>
+                )}
+            </div>
 
             {properties.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
