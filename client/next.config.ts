@@ -40,7 +40,24 @@ const csp = [
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
   `connect-src ${connectSrc}`,
-  "frame-src 'self' https://*.paystack.co https://*.smileidentity.com",
+  // Listing media: video and 360° tours are embedded from third-party players.
+  // This list must stay in step with the server-side allow-list that decides
+  // which tour URLs may be stored at all (server/src/lib/tourEmbeds.ts).
+  [
+    "frame-src 'self'",
+    "https://*.paystack.co",
+    "https://*.smileidentity.com",
+    "https://www.youtube.com https://www.youtube-nocookie.com",
+    "https://player.vimeo.com",
+    "https://kuula.co https://*.kuula.co",
+    "https://*.matterport.com",
+    "https://momento360.com https://*.momento360.com",
+    "https://*.theta360.com",
+    "https://roundme.com https://*.roundme.com",
+    "https://*.eyespy360.com",
+    "https://*.cupix.com",
+    "https://*.youriguide.com",
+  ].join(" "),
 ].join("; ");
 
 // Flip CSP from Report-Only to enforced by setting CSP_ENFORCE=true once the

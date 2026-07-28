@@ -245,7 +245,7 @@ export const api = createApi({
 
     // PROPERTY RELATED ENDPOINTS
     getProperties: build.query<
-      { properties: Property[]; pagination: { page: number; limit: number; total: number; totalPages: number }; nearbyCities?: string[] },
+      { properties: (Property & { distanceMeters?: number })[]; pagination: { page: number; limit: number; total: number; totalPages: number }; nearbyCities?: string[]; searchRadiusKm?: number },
       Partial<FiltersState> & { favoriteIds?: number[]; page?: number; limit?: number }
     >({
       query: (filters) => {

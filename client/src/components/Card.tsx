@@ -1,10 +1,10 @@
 "use client";
 
-import { Bath, Bed, Heart, House, MapPin, Star, ShieldCheck, Crown } from "lucide-react";
+import { Bath, Bed, Heart, House, MapPin, Star, ShieldCheck, Crown, Video, Box } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { formatNaira } from "@/lib/utils";
+import { formatNaira, formatDistance } from "@/lib/utils";
 import { motion } from "framer-motion";
 
 const Card = ({
@@ -96,6 +96,22 @@ const Card = ({
                     </button>
                 )}
 
+                {/* Media affordances — a walkthrough is a real reason to click. */}
+                {(property.virtualTourUrl || property.videoTourUrl) && (
+                    <div className="absolute bottom-3 right-3 flex gap-1.5">
+                        {property.videoTourUrl && (
+                            <span className="bg-black/55 backdrop-blur-sm text-white text-[10px] font-semibold px-2 py-1 rounded-lg flex items-center gap-1">
+                                <Video className="w-3 h-3" /> Video
+                            </span>
+                        )}
+                        {property.virtualTourUrl && (
+                            <span className="bg-black/55 backdrop-blur-sm text-white text-[10px] font-semibold px-2 py-1 rounded-lg flex items-center gap-1">
+                                <Box className="w-3 h-3" /> 360°
+                            </span>
+                        )}
+                    </div>
+                )}
+
                 <div className="absolute bottom-3 left-3">
                     {property.listingMode === "Shortlet" && property.nightlyPrice ? (
                         <p className="text-white font-bold text-lg drop-shadow-md">
@@ -141,6 +157,11 @@ const Card = ({
                 <div className="flex items-center text-muted-foreground text-sm mb-3">
                     <MapPin className="w-3.5 h-3.5 mr-1 flex-shrink-0" />
                     <span className="truncate">{property?.location?.address}, {property?.location?.city}</span>
+                    {typeof property.distanceMeters === "number" && (
+                        <span className="ml-2 shrink-0 text-xs font-medium text-primary">
+                            {formatDistance(property.distanceMeters)}
+                        </span>
+                    )}
                 </div>
 
                 <div className="flex items-center justify-between">

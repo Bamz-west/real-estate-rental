@@ -15,6 +15,8 @@ import { clauseCatalog, defaultClauses } from "../lib/leaseClauses";
 import { VERIFICATION_FEE_NAIRA, legalFeeForProperty, effectiveAgencyPct, independentAgencyFee, AGENCY_FEE_CAP_PCT } from "../lib/fees";
 import { HAVYN_AGENT_COGNITO_ID, isHavynAgent } from "../lib/havynAgent";
 import { analyzeListingFraud } from "../lib/fraudDetection";
+import { getCityCentroid, isPlausibleNigerianCoordinate } from "../lib/cityCentroids";
+import { normalizeTourUrl } from "../lib/tourEmbeds";
 
 const s3Client = new S3Client({
     region: process.env.AWS_REGION
@@ -36,6 +38,7 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
             availableFrom,
             latitude,
             longitude,
+            radius,
             location,
             neighborhood,
             isFurnished,
@@ -206,23 +209,45 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
             );
         }
 
-        // Location-based filtering: city match first, then coordinate radius
+        // Location-based filtering. `coordinates` is geography(Point, 4326), so we
+        // compare against a geography literal and work in metres: that is both
+        // accurate (a degree of longitude is not a degree of latitude) and able to
+        // use a GiST index on the column.
         let locationSearched = false;
+        let searchPoint: Prisma.Sql = Prisma.empty;
+        // Default ~12km keeps results tied to the searched neighbourhood rather
+        // than returning an entire metro area. Clients may narrow/widen it.
+        const radiusKm = Math.min(100, Math.max(1, parseFloat(radius as string) || 12));
+
         if (latitude && longitude) {
             const lat = parseFloat(latitude as string);
             const lng = parseFloat(longitude as string);
-            // ~12km radius keeps results tied to the searched neighbourhood/city
-            // rather than returning an entire metro area for any nearby search.
-            const radiusInKilometers = 12;
-            const degrees = radiusInKilometers / 111;
 
-            whereConditions.push(Prisma.sql`ST_DWithin(
-                    l.coordinates::geometry,
-                    ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326),
-                    ${degrees}
-                )`);
-            locationSearched = true;
+            if (Number.isFinite(lat) && Number.isFinite(lng)) {
+                searchPoint = Prisma.sql`ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)::geography`;
+                whereConditions.push(
+                    Prisma.sql`ST_DWithin(l.coordinates, ${searchPoint}, ${radiusKm * 1000})`
+                );
+                locationSearched = true;
+            }
         }
+
+        // When a location is searched, proximity is the whole point: the listings
+        // closest to the searched spot must lead, otherwise a fresh listing on the
+        // far edge of the radius buries everything actually in the neighbourhood.
+        // Recency only breaks ties. Promoted placement is paid for, so it stays on top.
+        const distanceSelect = locationSearched
+            ? Prisma.sql`, ROUND(ST_Distance(l.coordinates, ${searchPoint})::numeric)::int as "distanceMeters"`
+            : Prisma.empty;
+
+        const orderByClause = locationSearched
+            ? Prisma.sql`ORDER BY
+                CASE WHEN p."promotedUntil" > NOW() THEN 0 ELSE 1 END,
+                ST_Distance(l.coordinates, ${searchPoint}) ASC,
+                p."postedDate" DESC`
+            : Prisma.sql`ORDER BY
+                CASE WHEN p."promotedUntil" > NOW() THEN 0 ELSE 1 END,
+                p."postedDate" DESC`;
 
         const whereClause =
             whereConditions.length > 0
@@ -242,23 +267,15 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
 
         // If no results found with location search, find nearby cities with listings
         let nearbyCities: string[] = [];
-        if (total === 0 && locationSearched && latitude && longitude) {
-            const lat = parseFloat(latitude as string);
-            const lng = parseFloat(longitude as string);
-            const nearbyDegrees = 150 / 111; // ~150km radius for suggestions
-
+        if (total === 0 && locationSearched) {
             const nearby = await prisma.$queryRaw<{ city: string; count: number }[]>(Prisma.sql`
                 SELECT l.city, COUNT(*)::int as count
                 FROM "Property" p
                 JOIN "Location" l ON p."locationId" = l.id
                 WHERE p.status = 'Live'::"ListingStatus"
-                AND ST_DWithin(
-                    l.coordinates::geometry,
-                    ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326),
-                    ${nearbyDegrees}
-                )
+                AND ST_DWithin(l.coordinates, ${searchPoint}, 150000)
                 GROUP BY l.city
-                ORDER BY count DESC
+                ORDER BY MIN(ST_Distance(l.coordinates, ${searchPoint})) ASC
                 LIMIT 5
             `);
             nearbyCities = nearby.map((r) => r.city);
@@ -304,12 +321,11 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
                         'latitude', ST_Y(l."coordinates"::geometry)
                     )
                 ) as location
+                ${distanceSelect}
             FROM "Property" p
             JOIN "Location" l ON p."locationId" = l.id
             ${finalWhereClause}
-            ORDER BY
-                CASE WHEN p."promotedUntil" > NOW() THEN 0 ELSE 1 END,
-                p."postedDate" DESC
+            ${orderByClause}
             LIMIT ${limitNum}
             OFFSET ${offset}
         `;
@@ -347,6 +363,7 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
                 total,
                 totalPages: Math.ceil(total / limitNum),
             },
+            ...(locationSearched && { searchRadiusKm: radiusKm }),
             ...(nearbyCities.length > 0 && { nearbyCities }),
         });
     } catch (error: any) {
@@ -587,6 +604,26 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
             }
         }
 
+        // A failed geocode used to leave the listing at (0, 0) — off the coast of
+        // Ghana — where no proximity search can ever reach it. Fall back to the
+        // city centroid so the listing is at least findable in its own city.
+        if (!isPlausibleNigerianCoordinate(longitude, latitude)) {
+            const centroid = getCityCentroid(city);
+            if (centroid) {
+                console.warn(
+                    `[createProperty] Geocoding failed for "${address}, ${city}" — falling back to ${city} centroid.`
+                );
+                longitude = centroid.longitude;
+                latitude = centroid.latitude;
+            } else {
+                res.status(400).json({
+                    message:
+                        "We couldn't locate that address. Please pick the address from the suggestions so we can place it on the map.",
+                });
+                return;
+            }
+        }
+
         // Create Location
         const [location] = await prisma.$queryRaw<Location[]>`
             INSERT INTO "Location" (address, city, state, country, "postalCode", coordinates)
@@ -643,6 +680,19 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
             return;
         }
 
+        // Tour links are iframed on the public listing page, so the host has to
+        // be allow-listed before it is ever stored (see lib/tourEmbeds.ts).
+        const videoTour = normalizeTourUrl(propertyData.videoTourUrl, "video");
+        if ("error" in videoTour) {
+            res.status(400).json({ message: videoTour.error });
+            return;
+        }
+        const virtualTour = normalizeTourUrl(propertyData.virtualTourUrl, "virtual");
+        if ("error" in virtualTour) {
+            res.status(400).json({ message: virtualTour.error });
+            return;
+        }
+
         // Platform-controlled, uniform fees — not agent-set (see lib/fees.ts).
         const applicationFee = VERIFICATION_FEE_NAIRA;
         const legalFee = legalFeeForProperty({ pricePerMonth, pricePerAnnum });
@@ -691,7 +741,8 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
                 baths,
                 squareFeet,
                 neighborhood: toStr(propertyData.neighborhood),
-                videoTourUrl: toStr(propertyData.videoTourUrl),
+                videoTourUrl: videoTour.url,
+                virtualTourUrl: virtualTour.url,
                 totalUnits: toInt(propertyData.totalUnits) ?? 1,
                 listingMode: propertyData.listingMode || "LongTerm",
                 nightlyPrice: toFloat(propertyData.nightlyPrice),
@@ -843,7 +894,20 @@ export const updateProperty = async (req: Request, res: Response): Promise<void>
                 updateData.agencyFee = independentAgencyFee(effPrice, effPct);
             }
         }
-        if (propertyData.videoTourUrl !== undefined) updateData.videoTourUrl = propertyData.videoTourUrl || null;
+        // Same allow-list gate as create — an edit is just as capable of pointing
+        // the listing's iframe somewhere hostile.
+        for (const [field, kind] of [
+            ["videoTourUrl", "video"],
+            ["virtualTourUrl", "virtual"],
+        ] as const) {
+            if (propertyData[field] === undefined) continue;
+            const result = normalizeTourUrl(propertyData[field], kind);
+            if ("error" in result) {
+                res.status(400).json({ message: result.error });
+                return;
+            }
+            updateData[field] = result.url;
+        }
         if (propertyData.listingMode !== undefined) updateData.listingMode = propertyData.listingMode;
         if (propertyData.nightlyPrice !== undefined) updateData.nightlyPrice = propertyData.nightlyPrice ? parseFloat(propertyData.nightlyPrice) : null;
         if (propertyData.minNights !== undefined) updateData.minNights = parseInt(propertyData.minNights);

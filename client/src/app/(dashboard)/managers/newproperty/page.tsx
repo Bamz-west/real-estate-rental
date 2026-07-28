@@ -15,6 +15,7 @@ import { Sparkles, Loader2, ShieldAlert, TrendingUp } from "lucide-react";
 import { formatNaira } from "@/lib/utils";
 import Link from "next/link";
 import AddressAutocomplete from "@/components/AddressAutocomplete";
+import { toast } from "sonner";
 
 
 const NewProperty = () => {
@@ -139,7 +140,15 @@ const NewProperty = () => {
             formData.append("longitude", coordinatesRef.current.lng.toString());
         }
 
-        await createProperty(formData);
+        try {
+            await createProperty(formData).unwrap();
+        } catch (err: any) {
+            // Some rules only the server can enforce — an unsupported tour host,
+            // an address that wouldn't geocode. Without this the form navigated
+            // away on failure and the listing silently never existed.
+            toast.error(err?.data?.message || "Couldn't create the listing. Please try again.");
+            return;
+        }
 
         const userRole = authUser.userRole?.toLowerCase();
         router.push(userRole === "landlord" ? "/landlords/properties" : "/managers/properties");
@@ -578,15 +587,26 @@ const NewProperty = () => {
                             />
                         </div>
 
-                        {/* Video Tour */}
+                        {/* Tours */}
                         <div className="p-6 space-y-4">
-                            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Video Tour</h2>
+                            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Tours</h2>
 
                             <CustomFormField
                                 name="videoTourUrl"
                                 label="Video Tour URL (YouTube or Vimeo, optional)"
                                 placeholder="https://www.youtube.com/watch?v=..."
                             />
+
+                            <CustomFormField
+                                name="virtualTourUrl"
+                                label="360° Tour URL (optional)"
+                                placeholder="https://kuula.co/share/..."
+                            />
+                            <p className="text-xs text-muted-foreground -mt-2">
+                                Paste the share link from Kuula, Matterport, Momento360, Theta360,
+                                Roundme, EyeSpy360, Cupix or iGuide. Listings with a walkthrough get
+                                noticeably more enquiries.
+                            </p>
                         </div>
 
                         {/* Location */}

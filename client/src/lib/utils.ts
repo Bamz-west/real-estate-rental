@@ -15,6 +15,13 @@ export function formatNaira(value: number): string {
   return `₦${value.toLocaleString("en-NG")}`;
 }
 
+/** Distance from the searched point, as returned by the search API in metres. */
+export function formatDistance(metres: number): string {
+  if (metres < 950) return `${Math.round(metres / 50) * 50}m away`;
+  const km = metres / 1000;
+  return `${km < 10 ? km.toFixed(1) : Math.round(km)}km away`;
+}
+
 export function formatDateSafe(
   value: string | Date | null | undefined,
   fallback = "Not set"

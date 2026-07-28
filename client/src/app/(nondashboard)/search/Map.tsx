@@ -13,7 +13,9 @@ const Map = () => {
     const markersRef = useRef<mapboxgl.Marker[]>([]);
     const filters = useAppSelector((state) => state.global.filters);
 
-    const { data, isLoading, isError } = useGetPropertiesQuery(filters);
+    // The map is not paginated — it should show everything in the searched area,
+    // not just the first page's worth. 50 is the server's per-request ceiling.
+    const { data, isLoading, isError } = useGetPropertiesQuery({ ...filters, limit: 50 });
     const properties = data?.properties;
 
     // Initialize map once container is available and data has loaded
