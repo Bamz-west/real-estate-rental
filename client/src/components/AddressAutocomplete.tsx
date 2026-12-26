@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { MapPin, Loader2 } from "lucide-react";
-import { fetchAuthSession } from "aws-amplify/auth";
+import { authHeaders } from "@/lib/auth";
 
 const isDevBypass = process.env.NEXT_PUBLIC_DEV_AUTH_BYPASS === "true";
 
@@ -71,9 +71,7 @@ export default function AddressAutocomplete({
           headers["x-dev-user-role"] = devUser.role;
         }
       } else {
-        const session = await fetchAuthSession();
-        const idToken = session.tokens?.idToken;
-        if (idToken) headers["Authorization"] = `Bearer ${idToken}`;
+        Object.assign(headers, await authHeaders());
       }
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/places/autocomplete?input=${encodeURIComponent(input)}`,
@@ -112,9 +110,7 @@ export default function AddressAutocomplete({
           headers["x-dev-user-role"] = devUser.role;
         }
       } else {
-        const session = await fetchAuthSession();
-        const idToken = session.tokens?.idToken;
-        if (idToken) headers["Authorization"] = `Bearer ${idToken}`;
+        Object.assign(headers, await authHeaders());
       }
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/places/details?place_id=${prediction.place_id}`,

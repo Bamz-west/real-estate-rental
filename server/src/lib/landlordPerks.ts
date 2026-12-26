@@ -4,11 +4,11 @@ import { LANDLORD_SUBSCRIPTION_TIERS } from "./landlordSubscriptionTiers";
 // Resolve a landlord's current premium perks from their active subscription.
 
 export async function getLandlordAgencyDiscount(
-  landlordCognitoId: string | null | undefined
+  landlordAuthId: string | null | undefined
 ): Promise<number> {
-  if (!landlordCognitoId) return 0;
+  if (!landlordAuthId) return 0;
   const sub = await prisma.landlordSubscription.findFirst({
-    where: { landlordCognitoId, status: "Active" },
+    where: { landlordAuthId, status: "Active" },
     select: { plan: true },
   });
   if (!sub) return 0;
@@ -21,12 +21,12 @@ export async function getLandlordAgencyDiscount(
 const BASIC_SETTLEMENT_HOLD_DAYS = LANDLORD_SUBSCRIPTION_TIERS.Basic.settlementHoldDays;
 
 export async function getLandlordSettlementHoldUntil(
-  landlordCognitoId: string | null | undefined
+  landlordAuthId: string | null | undefined
 ): Promise<Date | null> {
   let days = BASIC_SETTLEMENT_HOLD_DAYS;
-  if (landlordCognitoId) {
+  if (landlordAuthId) {
     const sub = await prisma.landlordSubscription.findFirst({
-      where: { landlordCognitoId, status: "Active" },
+      where: { landlordAuthId, status: "Active" },
       select: { plan: true },
     });
     if (sub) days = LANDLORD_SUBSCRIPTION_TIERS[sub.plan]?.settlementHoldDays ?? BASIC_SETTLEMENT_HOLD_DAYS;

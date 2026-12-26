@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Button } from "./ui/button";
 import { useGetAuthUserQuery } from "@/state/api";
 import { usePathname, useRouter } from "next/navigation";
-import { signOut, fetchAuthSession } from "aws-amplify/auth";
+import { signOut, getAccessToken } from "@/lib/auth";
 import { MessageCircle, Plus, Menu, X, LayoutDashboard, Settings, LogOut, ChevronDown, ChevronRight, Search, BarChart3, MapPin, Users, Bell } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -87,17 +87,16 @@ const Navbar = () => {
                 // login isn't blocked by 1-concurrent-session enforcement.
                 if (onAdminContext) {
                     try {
-                        const session = await fetchAuthSession();
-                        const idToken = session.tokens?.idToken?.toString();
+                        const token = await getAccessToken();
                         const apiBase = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
-                        if (idToken && apiBase) {
+                        if (token && apiBase) {
                             await fetch(`${apiBase}/admin/session/end`, {
                                 method: "POST",
-                                headers: { Authorization: `Bearer ${idToken}` },
+                                headers: { Authorization: `Bearer ${token}` },
                             });
                         }
                     } catch {
-                        // ignore — Cognito signout still has to happen
+                        // ignore — sign-out still has to happen
                     }
                 }
                 await signOut();

@@ -15,9 +15,9 @@ const AdminSubscriptionsPage = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<string>("");
 
-  const handleUpdatePlan = async (managerCognitoId: string) => {
+  const handleUpdatePlan = async (managerAuthId: string) => {
     if (!selectedPlan) return;
-    await updateSubscription({ managerCognitoId, plan: selectedPlan });
+    await updateSubscription({ managerAuthId, plan: selectedPlan });
     setEditingId(null);
     setSelectedPlan("");
   };
@@ -206,7 +206,7 @@ const AdminSubscriptionsPage = () => {
                       {new Date(sub.endDate).toLocaleDateString("en-NG", { day: "2-digit", month: "short", year: "numeric" })}
                     </td>
                     <td className="px-5 py-3">
-                      {editingId === sub.manager?.cognitoId ? (
+                      {editingId === sub.manager?.authId ? (
                         <div className="flex items-center gap-2">
                           <CustomSelect
                             value={selectedPlan}
@@ -220,7 +220,7 @@ const AdminSubscriptionsPage = () => {
                             ]}
                             triggerClassName="h-8 w-28 text-xs"
                           />
-                          <Button size="sm" className="h-8 text-xs" onClick={() => handleUpdatePlan(sub.manager.cognitoId)}>
+                          <Button size="sm" className="h-8 text-xs" onClick={() => handleUpdatePlan(sub.manager.authId)}>
                             Save
                           </Button>
                           <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setEditingId(null)}>
@@ -233,7 +233,7 @@ const AdminSubscriptionsPage = () => {
                           variant="ghost"
                           className="h-8 text-xs"
                           onClick={() => {
-                            setEditingId(sub.manager?.cognitoId);
+                            setEditingId(sub.manager?.authId);
                             setSelectedPlan(sub.plan);
                           }}
                         >

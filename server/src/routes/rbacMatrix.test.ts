@@ -13,9 +13,9 @@
 //   guard, or a guard accidentally removed in a refactor, fails CI instead of
 //   shipping.
 //
-// HOW IT WORKS (no DB, no Cognito, no network)
+// HOW IT WORKS (no DB, no auth provider, no network)
 //   * `src/lib/prisma` is mocked with a permissive stub. The ONLY meaningful
-//     behaviour is `admin.findUnique`: a cognitoId of the form "rbac-<Role>"
+//     behaviour is `admin.findUnique`: a authId of the form "rbac-<Role>"
 //     resolves to an active Admin row with that role. Everything else returns
 //     null/[]/{} so controllers that run after a PASSING guard fail softly
 //     (404/400/500) instead of touching a real database.
@@ -54,12 +54,12 @@ vi.mock("../lib/prisma", () => {
               model === "admin" &&
               (method === "findUnique" || method === "findFirst")
             ) {
-              const cid = args?.where?.cognitoId;
+              const cid = args?.where?.authId;
               if (typeof cid === "string" && cid.startsWith(RBAC_PREFIX)) {
                 const role = cid.slice(RBAC_PREFIX.length);
                 return {
                   id: 999,
-                  cognitoId: cid,
+                  authId: cid,
                   email: `${role.toLowerCase()}@rbac.test`,
                   name: `RBAC ${role}`,
                   role,
@@ -231,7 +231,7 @@ const MATRIX: MatrixRoute[] = [
 let app: express.Express;
 
 beforeAll(() => {
-  // Activate the server's own dev auth bypass so Cognito/session/MFA layers
+  // Activate the server's own dev auth bypass so auth/session/MFA layers
   // pass and requireAdminRole is the only live guard.
   process.env.NODE_ENV = "development";
   process.env.DEV_AUTH_BYPASS = "true";
@@ -252,13 +252,13 @@ beforeAll(() => {
 });
 
 function call(route: MatrixRoute, role: Role | "NoAdminRow") {
-  const cognitoId = role === "NoAdminRow" ? "no-such-admin" : `rbac-${role}`;
+  const authId = role === "NoAdminRow" ? "no-such-admin" : `rbac-${role}`;
   // No request body: a guard that rejects immediately can otherwise destroy the
   // socket while supertest is still flushing the body → flaky "socket hang up".
   // express.json() parses an empty body as {}, so controllers behave the same.
   return request(app)
     [route.method](route.path)
-    .set("x-dev-user-id", cognitoId)
+    .set("x-dev-user-id", authId)
     .set("x-dev-user-role", "admin");
 }
 

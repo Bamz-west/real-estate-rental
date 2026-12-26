@@ -9,7 +9,7 @@ import {
 
 const router = express.Router();
 
-// All four handlers scope strictly by userCognitoId, so they are role-agnostic.
+// All four handlers scope strictly by userAuthId, so they are role-agnostic.
 // Landlords and admins receive notifications (via tripleNotify) and must be
 // able to read/clear them — previously they were locked out.
 const NOTIFICATION_ROLES = ["tenant", "manager", "landlord", "admin"];

@@ -45,7 +45,7 @@ const AdminAuditPage = () => {
           className="px-3 py-2 text-sm rounded-lg border border-border/50 bg-background"
         />
         <input
-          placeholder="Actor cognitoId"
+          placeholder="Actor authId"
           value={filters.actorId ?? ""}
           onChange={(e) => setFilters((f) => ({ ...f, actorId: e.target.value || undefined }))}
           className="px-3 py-2 text-sm rounded-lg border border-border/50 bg-background"

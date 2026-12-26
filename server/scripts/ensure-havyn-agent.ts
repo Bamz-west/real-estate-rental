@@ -4,19 +4,19 @@
  *   npx ts-node scripts/ensure-havyn-agent.ts
  */
 import { prisma } from "../src/lib/prisma";
-import { HAVYN_AGENT_PROFILE, HAVYN_AGENT_COGNITO_ID } from "../src/lib/havynAgent";
+import { HAVYN_AGENT_PROFILE, HAVYN_AGENT_AUTH_ID } from "../src/lib/havynAgent";
 
 async function main() {
   const existing = await prisma.manager.findUnique({
-    where: { cognitoId: HAVYN_AGENT_COGNITO_ID },
+    where: { authId: HAVYN_AGENT_AUTH_ID },
   });
   if (existing) {
-    console.log(`Havyn agent already exists: ${HAVYN_AGENT_COGNITO_ID} ("${existing.name}")`);
+    console.log(`Havyn agent already exists: ${HAVYN_AGENT_AUTH_ID} ("${existing.name}")`);
     return;
   }
   const created = await prisma.manager.create({
     data: {
-      cognitoId: HAVYN_AGENT_PROFILE.cognitoId,
+      authId: HAVYN_AGENT_PROFILE.authId,
       name: HAVYN_AGENT_PROFILE.name,
       email: HAVYN_AGENT_PROFILE.email,
       phoneNumber: HAVYN_AGENT_PROFILE.phoneNumber,
@@ -26,7 +26,7 @@ async function main() {
       verificationStatus: "approved",
     },
   });
-  console.log(`Created Havyn agent Manager #${created.id} (${created.cognitoId})`);
+  console.log(`Created Havyn agent Manager #${created.id} (${created.authId})`);
 }
 
 main()

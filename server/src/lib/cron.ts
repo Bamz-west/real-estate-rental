@@ -112,7 +112,7 @@ async function markOverduePayments() {
       // Notify each tenant
       for (const payment of overduePayments) {
         await tripleNotify({
-          userCognitoId: payment.lease.tenantCognitoId,
+          userAuthId: payment.lease.tenantAuthId,
           userType: "tenant",
           type: "PaymentReminder",
           title: "Payment Overdue",
@@ -226,28 +226,28 @@ async function checkVerificationExpiry() {
 
     for (const tenant of expiredTenants) {
       await prisma.tenant.update({
-        where: { cognitoId: tenant.cognitoId },
+        where: { authId: tenant.authId },
         data: {
           isVerified: false,
           verificationStatus: "expired",
           verificationAttempts: 0,
         },
       });
-      emitToUser(tenant.cognitoId, "verification_update", { status: "expired", userType: "tenant" });
+      emitToUser(tenant.authId, "verification_update", { status: "expired", userType: "tenant" });
       sendVerificationExpired({ email: tenant.email, name: tenant.name, userType: "tenant" })
         .catch((err) => console.error("[CRON] Email error:", err.message));
     }
 
     for (const manager of expiredManagers) {
       await prisma.manager.update({
-        where: { cognitoId: manager.cognitoId },
+        where: { authId: manager.authId },
         data: {
           isVerified: false,
           verificationStatus: "expired",
           verificationAttempts: 0,
         },
       });
-      emitToUser(manager.cognitoId, "verification_update", { status: "expired", userType: "manager" });
+      emitToUser(manager.authId, "verification_update", { status: "expired", userType: "manager" });
       sendVerificationExpired({ email: manager.email, name: manager.name, userType: "manager" })
         .catch((err) => console.error("[CRON] Email error:", err.message));
     }
@@ -277,14 +277,14 @@ async function checkSlaBreaches() {
         status: { notIn: ["Resolved", "Closed"] },
       },
       include: {
-        assignedAdmin: { select: { cognitoId: true, email: true, name: true } },
+        assignedAdmin: { select: { authId: true, email: true, name: true } },
       },
     });
 
     for (const ticket of breached) {
       if (ticket.assignedAdmin) {
         await tripleNotify({
-          userCognitoId: ticket.assignedAdmin.cognitoId,
+          userAuthId: ticket.assignedAdmin.authId,
           userType: "admin",
           type: "SystemAlert",
           title: "SLA Breach",
@@ -366,7 +366,7 @@ async function processAutomaticPayouts() {
         status: "Pending",
         OR: [{ holdUntil: null }, { holdUntil: { lte: new Date() } }],
       },
-      select: { id: true, recipientType: true, recipientCognitoId: true },
+      select: { id: true, recipientType: true, recipientAuthId: true },
     });
 
     let triggered = 0;
@@ -436,7 +436,7 @@ async function processScheduledDeletions() {
     let processed = 0;
     for (const deletion of due) {
       const result = await executeAccountDeletion(
-        deletion.cognitoId,
+        deletion.authId,
         deletion.userType as "tenant" | "manager" | "landlord"
       );
       if (result.success) processed++;

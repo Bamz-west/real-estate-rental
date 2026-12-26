@@ -8,7 +8,7 @@ const cookieTypes = [
     required: true,
     description: "Required for the platform to function. They handle authentication, session management, and security.",
     cookies: [
-      { name: "Authentication tokens", detail: "Keep you signed in via AWS Cognito" },
+      { name: "Authentication tokens", detail: "Keep you signed in via Supabase Auth (stored in your browser's local storage)" },
       { name: "CSRF protection", detail: "Prevent cross-site request forgery" },
     ],
   },

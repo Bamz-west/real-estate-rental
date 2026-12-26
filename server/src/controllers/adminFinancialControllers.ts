@@ -138,7 +138,7 @@ export const getAdminEscrowHolds = async (
           lease: {
             include: {
               property: { select: { id: true, name: true } },
-              tenant: { select: { cognitoId: true, name: true, email: true } },
+              tenant: { select: { authId: true, name: true, email: true } },
             },
           },
         },

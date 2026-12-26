@@ -19,7 +19,7 @@ export interface ResolvedPayoutConfig {
   landlordRentSharePct: number;
   managerRentSharePct: number;
   paystackSplitCode: string | null;
-  agentFeeRecipientCognitoId: string | null;
+  agentFeeRecipientAuthId: string | null;
   agentFeeRecipientType: "manager" | "landlord" | null;
   latePenaltyHavynPct: number;
   latePenaltyLandlordPct: number;
@@ -46,7 +46,7 @@ export async function resolvePayoutConfig(propertyId: number): Promise<ResolvedP
     return {
       ...DEFAULTS,
       paystackSplitCode: null,
-      agentFeeRecipientCognitoId: null,
+      agentFeeRecipientAuthId: null,
       agentFeeRecipientType: null,
       source: "default",
     };
@@ -57,7 +57,7 @@ export async function resolvePayoutConfig(propertyId: number): Promise<ResolvedP
     landlordRentSharePct: cfg.landlordRentSharePct,
     managerRentSharePct: cfg.managerRentSharePct,
     paystackSplitCode: cfg.paystackSplitCode,
-    agentFeeRecipientCognitoId: cfg.agentFeeRecipientCognitoId,
+    agentFeeRecipientAuthId: cfg.agentFeeRecipientAuthId,
     agentFeeRecipientType:
       cfg.agentFeeRecipientType === "manager" || cfg.agentFeeRecipientType === "landlord"
         ? cfg.agentFeeRecipientType
@@ -78,7 +78,7 @@ export interface UpsertPayoutConfigInput {
   havynRentSharePct?: number;
   landlordRentSharePct?: number;
   managerRentSharePct?: number;
-  agentFeeRecipientCognitoId?: string | null;
+  agentFeeRecipientAuthId?: string | null;
   agentFeeRecipientType?: "manager" | "landlord" | null;
   latePenaltyHavynPct?: number;
   latePenaltyLandlordPct?: number;
@@ -120,7 +120,7 @@ export async function upsertPayoutConfig(input: UpsertPayoutConfigInput) {
       havynRentSharePct: havyn,
       landlordRentSharePct: landlord,
       managerRentSharePct: manager,
-      agentFeeRecipientCognitoId: input.agentFeeRecipientCognitoId ?? null,
+      agentFeeRecipientAuthId: input.agentFeeRecipientAuthId ?? null,
       agentFeeRecipientType: input.agentFeeRecipientType ?? null,
       latePenaltyHavynPct: lateHavyn,
       latePenaltyLandlordPct: lateLandlord,
@@ -130,7 +130,7 @@ export async function upsertPayoutConfig(input: UpsertPayoutConfigInput) {
       havynRentSharePct: havyn,
       landlordRentSharePct: landlord,
       managerRentSharePct: manager,
-      agentFeeRecipientCognitoId: input.agentFeeRecipientCognitoId ?? null,
+      agentFeeRecipientAuthId: input.agentFeeRecipientAuthId ?? null,
       agentFeeRecipientType: input.agentFeeRecipientType ?? null,
       latePenaltyHavynPct: lateHavyn,
       latePenaltyLandlordPct: lateLandlord,
@@ -178,15 +178,15 @@ export async function ensureMultiSplitForProperty(propertyId: number): Promise<{
     // Single-subaccount mode — no split group needed.
     return { splitCode: null, reason: "manager share is 0 — single-subaccount mode" };
   }
-  if (!property.landlordCognitoId) {
+  if (!property.landlordAuthId) {
     return { splitCode: null, reason: "no landlord on property" };
   }
 
   const landlordAccount = await prisma.payoutAccount.findFirst({
-    where: { cognitoId: property.landlordCognitoId, userType: "landlord" },
+    where: { authId: property.landlordAuthId, userType: "landlord" },
   });
   const managerAccount = await prisma.payoutAccount.findFirst({
-    where: { cognitoId: property.managerCognitoId, userType: "manager" },
+    where: { authId: property.managerAuthId, userType: "manager" },
   });
 
   if (!landlordAccount?.paystackSubaccountCode) {

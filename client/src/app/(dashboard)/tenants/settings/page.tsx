@@ -29,7 +29,7 @@ const TenantSettings = () => {
 
     const handleSubmit = async (data: typeof initialData) => {
         await updateTenant({
-            cognitoId: authUser?.cognitoInfo.userId,
+            authId: authUser?.authInfo.userId,
             ...data
         });
     }
@@ -93,7 +93,7 @@ const TenantSettings = () => {
                 initialData={initialData}
                 onSubmit={handleSubmit}
                 userType="tenant"
-                cognitoId={authUser?.cognitoInfo.userId}
+                authId={authUser?.authInfo.userId}
                 profileImageUrl={authUser?.userInfo.profileImageUrl}
                 verificationTier={(authUser?.userInfo as any)?.verificationTier}
             />

@@ -6,19 +6,19 @@ import { sendNewMessageNotification } from "../lib/email";
 
 export const getConversations = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const conversations = await prisma.conversation.findMany({
       where: {
-        OR: [{ participant1: cognitoId }, { participant2: cognitoId }],
+        OR: [{ participant1: authId }, { participant2: authId }],
       },
       include: {
         property: { select: { id: true, name: true, photoUrls: true } },
         messages: {
           orderBy: { createdAt: "desc" },
           take: 1,
-          select: { content: true, createdAt: true, senderCognitoId: true, isRead: true },
+          select: { content: true, createdAt: true, senderAuthId: true, isRead: true },
         },
       },
       orderBy: { updatedAt: "desc" },
@@ -27,13 +27,13 @@ export const getConversations = async (req: Request, res: Response): Promise<voi
     // Resolve participant names
     const enriched = await Promise.all(
       conversations.map(async (conv) => {
-        const otherParticipant = conv.participant1 === cognitoId ? conv.participant2 : conv.participant1;
-        const tenant = await prisma.tenant.findUnique({ where: { cognitoId: otherParticipant }, select: { name: true } });
-        const manager = tenant ? null : await prisma.manager.findUnique({ where: { cognitoId: otherParticipant }, select: { name: true } });
-        const landlord = tenant || manager ? null : await prisma.landlord.findUnique({ where: { cognitoId: otherParticipant }, select: { name: true } });
+        const otherParticipant = conv.participant1 === authId ? conv.participant2 : conv.participant1;
+        const tenant = await prisma.tenant.findUnique({ where: { authId: otherParticipant }, select: { name: true } });
+        const manager = tenant ? null : await prisma.manager.findUnique({ where: { authId: otherParticipant }, select: { name: true } });
+        const landlord = tenant || manager ? null : await prisma.landlord.findUnique({ where: { authId: otherParticipant }, select: { name: true } });
 
         const unreadCount = await prisma.message.count({
-          where: { conversationId: conv.id, senderCognitoId: { not: cognitoId }, isRead: false },
+          where: { conversationId: conv.id, senderAuthId: { not: authId }, isRead: false },
         });
 
         return {
@@ -53,22 +53,22 @@ export const getConversations = async (req: Request, res: Response): Promise<voi
 
 export const getMessages = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const { conversationId } = req.params;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const conversation = await prisma.conversation.findUnique({
       where: { id: Number(conversationId) },
     });
 
-    if (!conversation || (conversation.participant1 !== cognitoId && conversation.participant2 !== cognitoId)) {
+    if (!conversation || (conversation.participant1 !== authId && conversation.participant2 !== authId)) {
       res.status(403).json({ message: "Access denied" });
       return;
     }
 
     // Mark unread messages as read
     await prisma.message.updateMany({
-      where: { conversationId: Number(conversationId), senderCognitoId: { not: cognitoId }, isRead: false },
+      where: { conversationId: Number(conversationId), senderAuthId: { not: authId }, isRead: false },
       data: { isRead: true },
     });
 
@@ -83,7 +83,7 @@ export const getMessages = async (req: Request, res: Response): Promise<void> =>
   }
 };
 
-// Authorize that two cognitoIds may legitimately exchange messages.
+// Authorize that two authIds may legitimately exchange messages.
 // Allowed cases:
 //  1. They already share a conversation (some legitimate seed exists).
 //  2. Tenant <-> manager/landlord of a property the tenant inquired about
@@ -109,10 +109,10 @@ const canMessage = async (
   if (propertyId) {
     const property = await prisma.property.findUnique({
       where: { id: propertyId },
-      select: { managerCognitoId: true, landlordCognitoId: true },
+      select: { managerAuthId: true, landlordAuthId: true },
     });
     if (!property) return false;
-    const ownerIds = [property.managerCognitoId, property.landlordCognitoId].filter(Boolean);
+    const ownerIds = [property.managerAuthId, property.landlordAuthId].filter(Boolean);
     if (ownerIds.includes(receiverId) || ownerIds.includes(senderId)) return true;
   }
 
@@ -122,20 +122,20 @@ const canMessage = async (
       where: {
         OR: [
           {
-            tenantCognitoId: senderId,
+            tenantAuthId: senderId,
             property: {
               OR: [
-                { managerCognitoId: receiverId },
-                { landlordCognitoId: receiverId },
+                { managerAuthId: receiverId },
+                { landlordAuthId: receiverId },
               ],
             },
           },
           {
-            tenantCognitoId: receiverId,
+            tenantAuthId: receiverId,
             property: {
               OR: [
-                { managerCognitoId: senderId },
-                { landlordCognitoId: senderId },
+                { managerAuthId: senderId },
+                { landlordAuthId: senderId },
               ],
             },
           },
@@ -146,20 +146,20 @@ const canMessage = async (
       where: {
         OR: [
           {
-            tenantCognitoId: senderId,
+            tenantAuthId: senderId,
             property: {
               OR: [
-                { managerCognitoId: receiverId },
-                { landlordCognitoId: receiverId },
+                { managerAuthId: receiverId },
+                { landlordAuthId: receiverId },
               ],
             },
           },
           {
-            tenantCognitoId: receiverId,
+            tenantAuthId: receiverId,
             property: {
               OR: [
-                { managerCognitoId: senderId },
-                { landlordCognitoId: senderId },
+                { managerAuthId: senderId },
+                { landlordAuthId: senderId },
               ],
             },
           },
@@ -173,22 +173,22 @@ const canMessage = async (
 
 export const sendMessage = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    const { receiverCognitoId, propertyId, content } = req.body;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
-    if (!receiverCognitoId) { res.status(400).json({ message: "Receiver is required" }); return; }
+    const authId = req.user?.id;
+    const { receiverAuthId, propertyId, content } = req.body;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    if (!receiverAuthId) { res.status(400).json({ message: "Receiver is required" }); return; }
     if (!content?.trim()) { res.status(400).json({ message: "Message content is required" }); return; }
 
     const propId = propertyId ? Number(propertyId) : null;
 
-    const allowed = await canMessage(cognitoId, receiverCognitoId, propId);
+    const allowed = await canMessage(authId, receiverAuthId, propId);
     if (!allowed) {
       res.status(403).json({ message: "You are not allowed to message this user." });
       return;
     }
 
     // Sort participants for consistent unique constraint
-    const [p1, p2] = [cognitoId, receiverCognitoId].sort();
+    const [p1, p2] = [authId, receiverAuthId].sort();
 
     // Find or create conversation
     let conversation = await prisma.conversation.findFirst({
@@ -204,7 +204,7 @@ export const sendMessage = async (req: Request, res: Response): Promise<void> =>
     const message = await prisma.message.create({
       data: {
         conversationId: conversation.id,
-        senderCognitoId: cognitoId,
+        senderAuthId: authId,
         content: content.trim(),
       },
     });
@@ -218,7 +218,7 @@ export const sendMessage = async (req: Request, res: Response): Promise<void> =>
     // Push to the recipient in real time so their conversation list and any
     // open thread refresh instantly (EVENT_TAGS maps new_message ->
     // Conversations/Messages). The 5s poll remains a fallback.
-    emitToUser(receiverCognitoId, "new_message", {
+    emitToUser(receiverAuthId, "new_message", {
       conversationId: conversation.id,
       propertyId: propId,
     });
@@ -227,11 +227,11 @@ export const sendMessage = async (req: Request, res: Response): Promise<void> =>
     // user already sees the message in real time, so emailing every message
     // would be spam. Offline recipients get a single "you have a new message"
     // nudge. Fire-and-forget so it never blocks the send.
-    if (!isUserOnline(receiverCognitoId)) {
+    if (!isUserOnline(receiverAuthId)) {
       (async () => {
         const [recipient, sender] = await Promise.all([
-          resolveUserContact(receiverCognitoId),
-          resolveUserContact(cognitoId),
+          resolveUserContact(receiverAuthId),
+          resolveUserContact(authId),
         ]);
         if (recipient?.email) {
           const preview = content.trim().length > 140 ? `${content.trim().slice(0, 140)}…` : content.trim();
@@ -251,32 +251,32 @@ export const sendMessage = async (req: Request, res: Response): Promise<void> =>
   }
 };
 
-// Start a conversation about a property without exposing the manager's cognitoId
+// Start a conversation about a property without exposing the manager's authId
 // in the URL. Tenant calls with propertyId, server derives the property owner.
 export const startPropertyConversation = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const { propertyId } = req.body;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
     if (!propertyId) { res.status(400).json({ message: "propertyId is required" }); return; }
 
     const property = await prisma.property.findUnique({
       where: { id: Number(propertyId) },
-      select: { id: true, managerCognitoId: true, landlordCognitoId: true },
+      select: { id: true, managerAuthId: true, landlordAuthId: true },
     });
     if (!property) { res.status(404).json({ message: "Property not found" }); return; }
 
-    const ownerCognitoId = property.managerCognitoId || property.landlordCognitoId;
-    if (!ownerCognitoId) {
+    const ownerAuthId = property.managerAuthId || property.landlordAuthId;
+    if (!ownerAuthId) {
       res.status(400).json({ message: "This property has no manager to message" });
       return;
     }
-    if (ownerCognitoId === cognitoId) {
+    if (ownerAuthId === authId) {
       res.status(400).json({ message: "You cannot message yourself" });
       return;
     }
 
-    const [p1, p2] = [cognitoId, ownerCognitoId].sort();
+    const [p1, p2] = [authId, ownerAuthId].sort();
     let conversation = await prisma.conversation.findFirst({
       where: { participant1: p1, participant2: p2, propertyId: property.id },
     });
@@ -294,18 +294,18 @@ export const startPropertyConversation = async (req: Request, res: Response): Pr
 
 export const getUnreadCount = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const conversations = await prisma.conversation.findMany({
-      where: { OR: [{ participant1: cognitoId }, { participant2: cognitoId }] },
+      where: { OR: [{ participant1: authId }, { participant2: authId }] },
       select: { id: true },
     });
 
     const count = await prisma.message.count({
       where: {
         conversationId: { in: conversations.map((c) => c.id) },
-        senderCognitoId: { not: cognitoId },
+        senderAuthId: { not: authId },
         isRead: false,
       },
     });

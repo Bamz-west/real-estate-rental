@@ -15,8 +15,8 @@ const Properties = () => {
     isLoading,
     error
   } = useGetManagerPropertiesQuery(
-    authUser?.cognitoInfo?.userId || "",
-    { skip: !authUser?.cognitoInfo?.userId }
+    authUser?.authInfo?.userId || "",
+    { skip: !authUser?.authInfo?.userId }
   );
   const { data: subscription } = useGetMySubscriptionQuery();
 

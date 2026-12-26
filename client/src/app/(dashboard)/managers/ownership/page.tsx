@@ -24,10 +24,10 @@ const docTypeLabels: Record<string, string> = {
 
 const ManagerOwnershipPage = () => {
   const { data: authUser } = useGetAuthUserQuery();
-  const cognitoId = authUser?.cognitoInfo?.userId;
+  const authId = authUser?.authInfo?.userId;
   const { data: documents, isLoading } = useGetMyManagerOwnershipDocumentsQuery();
-  const { data: properties } = useGetManagerPropertiesQuery(cognitoId!, {
-    skip: !cognitoId,
+  const { data: properties } = useGetManagerPropertiesQuery(authId!, {
+    skip: !authId,
   });
   const [submitDocument, { isLoading: submitting }] =
     useSubmitManagerOwnershipDocumentMutation();

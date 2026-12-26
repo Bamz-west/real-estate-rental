@@ -7,7 +7,7 @@ import { safeRecordAudit } from "./audit";
 //   * 8h absolute timeout — even an in-use console rotates daily.
 //   * 1 concurrent session — a new login on another device kills the prior one.
 //
-// The `AdminSession` row stores SHA-256 of the Cognito ID token, so the token
+// The `AdminSession` row stores SHA-256 of the Supabase access token, so the token
 // itself never sits at rest. On `requireActiveAdminSession` we look up the row
 // by hash, confirm its `status === "Active"`, and check both timeouts.
 const IDLE_MS = 15 * 60 * 1000;
@@ -31,25 +31,25 @@ export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-// Called from POST /admin/session/start once Cognito + TOTP both succeed.
+// Called from POST /admin/session/start once password sign-in + TOTP both succeed.
 // Marks any prior Active session for this admin as Superseded so concurrent
 // logins on other devices are killed.
 export async function startAdminSession(args: {
-  adminCognitoId: string;
+  adminAuthId: string;
   token: string;
 }): Promise<{ sessionId: number }> {
   const tokenHash = hashToken(args.token);
 
   await prisma.$transaction(async (tx) => {
     await tx.adminSession.updateMany({
-      where: { adminCognitoId: args.adminCognitoId, status: "Active" },
+      where: { adminAuthId: args.adminAuthId, status: "Active" },
       data: { status: "Superseded", endedAt: new Date(), endReason: "newer_session" },
     });
 
     await tx.adminSession.upsert({
       where: { tokenHash },
       create: {
-        adminCognitoId: args.adminCognitoId,
+        adminAuthId: args.adminAuthId,
         tokenHash,
         status: "Active",
       },
@@ -72,8 +72,8 @@ export async function startAdminSession(args: {
     action: "admin.session.start",
     entityType: "AdminSession",
     entityId: String(session?.id ?? ""),
-    metadata: { adminCognitoId: args.adminCognitoId },
-    actor: { actorType: "User", actorId: args.adminCognitoId },
+    metadata: { adminAuthId: args.adminAuthId },
+    actor: { actorType: "User", actorId: args.adminAuthId },
   });
 
   return { sessionId: session!.id };
@@ -133,7 +133,7 @@ export async function endAdminSession(token: string): Promise<void> {
   const tokenHash = hashToken(token);
   const session = await prisma.adminSession.findUnique({
     where: { tokenHash },
-    select: { id: true, adminCognitoId: true, status: true },
+    select: { id: true, adminAuthId: true, status: true },
   });
   if (!session || session.status !== "Active") return;
 
@@ -146,7 +146,7 @@ export async function endAdminSession(token: string): Promise<void> {
     action: "admin.session.end",
     entityType: "AdminSession",
     entityId: String(session.id),
-    metadata: { adminCognitoId: session.adminCognitoId, reason: "logout" },
-    actor: { actorType: "User", actorId: session.adminCognitoId },
+    metadata: { adminAuthId: session.adminAuthId, reason: "logout" },
+    actor: { actorType: "User", actorId: session.adminAuthId },
   });
 }

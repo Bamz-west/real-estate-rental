@@ -18,7 +18,7 @@ const ContactWidget = ({ onOpenModal}: ContactWidgetProps) => {
     // "Submit Application" once the tenant has already applied / been approved
     // / is leasing — the server rejects those, but the UI should reflect it too.
     const { data: applications = [] } = useGetApplicationsQuery(
-        { userId: authUser?.cognitoInfo?.userId, userType: "tenant" },
+        { userId: authUser?.authInfo?.userId, userType: "tenant" },
         { skip: !authUser || !isTenant }
     );
     const myApp = [...applications]

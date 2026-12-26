@@ -8,14 +8,14 @@ export const requireTenantProfileComplete = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) {
+    const authId = req.user?.id;
+    if (!authId) {
       res.status(401).json({ message: "Unauthorized" });
       return;
     }
 
     const tenant = await prisma.tenant.findUnique({
-      where: { cognitoId },
+      where: { authId },
     });
 
     if (!tenant) {
@@ -45,14 +45,14 @@ export const requireManagerProfileComplete = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) {
+    const authId = req.user?.id;
+    if (!authId) {
       res.status(401).json({ message: "Unauthorized" });
       return;
     }
 
     const manager = await prisma.manager.findUnique({
-      where: { cognitoId },
+      where: { authId },
     });
 
     if (!manager) {
@@ -82,22 +82,22 @@ export const requireProfileComplete = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const role = req.user?.role;
 
-    if (!cognitoId) {
+    if (!authId) {
       res.status(401).json({ message: "Unauthorized" });
       return;
     }
 
     if (role === "manager") {
-      const manager = await prisma.manager.findUnique({ where: { cognitoId } });
+      const manager = await prisma.manager.findUnique({ where: { authId } });
       if (!manager) { res.status(404).json({ message: "Manager profile not found" }); return; }
       const { complete, missing } = isManagerProfileComplete(manager);
       if (!complete) { res.status(403).json({ message: "Please complete your profile", missingFields: missing }); return; }
       (req as any).managerProfile = manager;
     } else if (role === "landlord") {
-      const landlord = await prisma.landlord.findUnique({ where: { cognitoId } });
+      const landlord = await prisma.landlord.findUnique({ where: { authId } });
       if (!landlord) { res.status(404).json({ message: "Landlord profile not found" }); return; }
       const { complete, missing } = isLandlordProfileComplete(landlord);
       if (!complete) { res.status(403).json({ message: "Please complete your profile", missingFields: missing }); return; }

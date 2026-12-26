@@ -31,9 +31,9 @@ const priorityConfig: Record<string, { color: string }> = {
 
 const MaintenancePage = () => {
   const { data: authUser } = useGetAuthUserQuery();
-  const cognitoId = authUser?.cognitoInfo?.userId;
+  const authId = authUser?.authInfo?.userId;
   const { data: requests = [], isLoading } = useGetMyMaintenanceRequestsQuery();
-  const { data: residences = [] } = useGetCurrentResidencesQuery(cognitoId!, { skip: !cognitoId });
+  const { data: residences = [] } = useGetCurrentResidencesQuery(authId!, { skip: !authId });
   const [createRequest] = useCreateMaintenanceRequestMutation();
 
   const [showForm, setShowForm] = useState(false);

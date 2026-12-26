@@ -83,7 +83,7 @@ export interface EnrollmentResult {
 }
 
 export async function enrollTotp(args: {
-  userCognitoId: string;
+  userAuthId: string;
   userType: "tenant" | "manager" | "landlord" | "admin";
   email: string;
   issuer?: string;
@@ -101,9 +101,9 @@ export async function enrollTotp(args: {
 
   // Upsert UserMfa — replacing any prior enrollment for this user
   await prisma.userMfa.upsert({
-    where: { userCognitoId: args.userCognitoId },
+    where: { userAuthId: args.userAuthId },
     create: {
-      userCognitoId: args.userCognitoId,
+      userAuthId: args.userAuthId,
       userType: args.userType,
       totpSecretEncrypted: enc.ciphertext,
       totpSecretIv: enc.iv,
@@ -125,13 +125,13 @@ export async function enrollTotp(args: {
 // ─── VERIFICATION ───────────────────────────────────────────
 
 export async function verifyTotpCode(args: {
-  userCognitoId: string;
+  userAuthId: string;
   code: string;
   context?: string;            // e.g. "refund.process"
   ipAddress?: string;
 }): Promise<boolean> {
   const mfa = await prisma.userMfa.findUnique({
-    where: { userCognitoId: args.userCognitoId },
+    where: { userAuthId: args.userAuthId },
   });
   if (!mfa || !mfa.enabled) return false;
 
@@ -141,12 +141,12 @@ export async function verifyTotpCode(args: {
 
   // Track verification for step-up MFA freshness checks
   await prisma.userMfa.update({
-    where: { userCognitoId: args.userCognitoId },
+    where: { userAuthId: args.userAuthId },
     data: { lastVerifiedAt: new Date() },
   });
   await prisma.mfaVerification.create({
     data: {
-      userCognitoId: args.userCognitoId,
+      userAuthId: args.userAuthId,
       verificationFor: args.context,
       ipAddress: args.ipAddress,
     },
@@ -157,12 +157,12 @@ export async function verifyTotpCode(args: {
 // Backup-code verification — single use. Re-uses the backup-code hash array,
 // removing the matching entry on success.
 export async function verifyBackupCode(args: {
-  userCognitoId: string;
+  userAuthId: string;
   code: string;
   ipAddress?: string;
 }): Promise<boolean> {
   const mfa = await prisma.userMfa.findUnique({
-    where: { userCognitoId: args.userCognitoId },
+    where: { userAuthId: args.userAuthId },
   });
   if (!mfa || !mfa.enabled) return false;
 
@@ -171,12 +171,12 @@ export async function verifyBackupCode(args: {
     if (match) {
       const remaining = mfa.backupCodesHashed.filter((_, idx) => idx !== i);
       await prisma.userMfa.update({
-        where: { userCognitoId: args.userCognitoId },
+        where: { userAuthId: args.userAuthId },
         data: { backupCodesHashed: remaining, lastVerifiedAt: new Date() },
       });
       await prisma.mfaVerification.create({
         data: {
-          userCognitoId: args.userCognitoId,
+          userAuthId: args.userAuthId,
           verificationFor: "backup_code",
           ipAddress: args.ipAddress,
         },
@@ -191,36 +191,36 @@ export async function verifyBackupCode(args: {
 // "Has this user verified MFA recently enough for the requested action?"
 
 export async function isMfaFresh(args: {
-  userCognitoId: string;
+  userAuthId: string;
   withinMinutes?: number;
 }): Promise<boolean> {
   const cutoff = new Date(Date.now() - (args.withinMinutes ?? 5) * 60 * 1000);
   const recent = await prisma.mfaVerification.findFirst({
-    where: { userCognitoId: args.userCognitoId, verifiedAt: { gte: cutoff } },
+    where: { userAuthId: args.userAuthId, verifiedAt: { gte: cutoff } },
     orderBy: { verifiedAt: "desc" },
   });
   return !!recent;
 }
 
-export async function isMfaEnrolled(userCognitoId: string): Promise<boolean> {
-  const mfa = await prisma.userMfa.findUnique({ where: { userCognitoId } });
+export async function isMfaEnrolled(userAuthId: string): Promise<boolean> {
+  const mfa = await prisma.userMfa.findUnique({ where: { userAuthId } });
   return !!(mfa && mfa.enabled);
 }
 
 // ─── DISABLE / REGENERATE ───────────────────────────────────
 
-export async function disableTotp(userCognitoId: string): Promise<void> {
+export async function disableTotp(userAuthId: string): Promise<void> {
   await prisma.userMfa.update({
-    where: { userCognitoId },
+    where: { userAuthId },
     data: { enabled: false },
   });
 }
 
-export async function regenerateBackupCodes(userCognitoId: string): Promise<string[]> {
+export async function regenerateBackupCodes(userAuthId: string): Promise<string[]> {
   const codes = generateBackupCodes();
   const hashed = await hashBackupCodes(codes);
   await prisma.userMfa.update({
-    where: { userCognitoId },
+    where: { userAuthId },
     data: { backupCodesHashed: hashed },
   });
   return codes;

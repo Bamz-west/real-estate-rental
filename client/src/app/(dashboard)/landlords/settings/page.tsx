@@ -27,7 +27,7 @@ const LandlordSettings = () => {
 
     const handleSubmit = async (data: typeof initialData) => {
         await updateLandlord({
-            cognitoId: authUser?.cognitoInfo.userId as string,
+            authId: authUser?.authInfo.userId as string,
             ...data,
         });
     };
@@ -38,7 +38,7 @@ const LandlordSettings = () => {
                 initialData={initialData}
                 onSubmit={handleSubmit}
                 userType="landlord"
-                cognitoId={authUser?.cognitoInfo.userId}
+                authId={authUser?.authInfo.userId}
                 profileImageUrl={authUser?.userInfo.profileImageUrl}
                 verificationTier={(authUser?.userInfo as any)?.verificationTier}
             />

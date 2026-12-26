@@ -30,7 +30,7 @@ const ManagerSettings = () => {
 
     const handleSubmit = async (data: typeof initialData) => {
         await updateManager({
-            cognitoId: authUser?.cognitoInfo.userId,
+            authId: authUser?.authInfo.userId,
             ...data
         });
     }
@@ -41,11 +41,11 @@ const ManagerSettings = () => {
                 initialData={initialData}
                 onSubmit={handleSubmit}
                 userType="manager"
-                cognitoId={authUser?.cognitoInfo.userId}
+                authId={authUser?.authInfo.userId}
                 profileImageUrl={authUser?.userInfo.profileImageUrl}
                 verificationTier={(authUser?.userInfo as any)?.verificationTier}
             />
-            <AgencyBrandingCard manager={authUser?.userInfo} cognitoId={authUser?.cognitoInfo.userId} />
+            <AgencyBrandingCard manager={authUser?.userInfo} authId={authUser?.authInfo.userId} />
             <DangerZoneDeleteAccount />
         </div>
     );

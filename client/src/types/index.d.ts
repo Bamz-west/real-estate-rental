@@ -1,5 +1,5 @@
 import { LucideIcon } from "lucide-react";
-import { AuthUser } from "aws-amplify/auth";
+import type { AuthUser } from "@/lib/auth";
 import { Manager, Tenant, Property, Application } from "./prismaTypes";
 import { MotionProps as OriginalMotionProps } from "framer-motion";
 
@@ -150,13 +150,13 @@ declare global {
     initialData: SettingsFormData;
     onSubmit: (data: SettingsFormData) => Promise<void>;
     userType: "manager" | "tenant" | "landlord";
-    cognitoId?: string;
+    authId?: string;
     profileImageUrl?: string;
     verificationTier?: "unverified" | "profile_complete" | "id_verified" | "verified_agent" | "expired";
   }
 
   interface User {
-    cognitoInfo: AuthUser;
+    authInfo: AuthUser;
     userInfo: Tenant | Manager;
     userRole: JsonObject | JsonPrimitive | JsonArray;
   }

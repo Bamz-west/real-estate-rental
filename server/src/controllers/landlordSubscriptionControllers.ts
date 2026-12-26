@@ -34,10 +34,10 @@ export const getLandlordPlans = async (_req: Request, res: Response): Promise<vo
  */
 export const getMyLandlordSubscription = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
 
     const subscription = await prisma.landlordSubscription.findFirst({
-      where: { landlordCognitoId: cognitoId, status: { in: ["Active", "CancelPending"] } },
+      where: { landlordAuthId: authId, status: { in: ["Active", "CancelPending"] } },
       orderBy: { startDate: "desc" },
     });
 
@@ -68,7 +68,7 @@ export const getMyLandlordSubscription = async (req: Request, res: Response): Pr
  */
 export const landlordSubscribe = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const { plan } = req.body as { plan: LandlordPlan };
 
     if (!plan || !LANDLORD_SUBSCRIPTION_TIERS[plan]) {
@@ -84,7 +84,7 @@ export const landlordSubscribe = async (req: Request, res: Response): Promise<vo
     const tierConfig = LANDLORD_SUBSCRIPTION_TIERS[plan];
 
     const existing = await prisma.landlordSubscription.findFirst({
-      where: { landlordCognitoId: cognitoId, status: "Active", plan },
+      where: { landlordAuthId: authId, status: "Active", plan },
     });
 
     if (existing) {
@@ -93,7 +93,7 @@ export const landlordSubscribe = async (req: Request, res: Response): Promise<vo
     }
 
     const landlord = await prisma.landlord.findUnique({
-      where: { cognitoId },
+      where: { authId },
     });
 
     if (!landlord) {
@@ -126,7 +126,7 @@ export const landlordSubscribe = async (req: Request, res: Response): Promise<vo
       metadata: {
         type: "landlord_subscription",
         plan,
-        landlordCognitoId: cognitoId,
+        landlordAuthId: authId,
         customerCode,
         ...(tierConfig.paystackPlanCode && { plan_code: tierConfig.paystackPlanCode }),
       },
@@ -139,7 +139,7 @@ export const landlordSubscribe = async (req: Request, res: Response): Promise<vo
     // Cancel any existing active paid subscription
     await prisma.landlordSubscription.updateMany({
       where: {
-        landlordCognitoId: cognitoId,
+        landlordAuthId: authId,
         status: "Active",
         plan: { not: "Basic" },
       },
@@ -148,7 +148,7 @@ export const landlordSubscribe = async (req: Request, res: Response): Promise<vo
 
     await prisma.landlordSubscription.create({
       data: {
-        landlordCognitoId: cognitoId!,
+        landlordAuthId: authId!,
         plan,
         status: "Pending",
         paystackCustomerCode: customerCode,
@@ -178,8 +178,8 @@ export const verifyLandlordSubscription = async (req: Request, res: Response): P
       return;
     }
 
-    const cognitoId = req.user?.id;
-    if (!cognitoId) {
+    const authId = req.user?.id;
+    if (!authId) {
       res.status(401).json({ message: "Unauthorized" });
       return;
     }
@@ -191,7 +191,7 @@ export const verifyLandlordSubscription = async (req: Request, res: Response): P
     }
 
     const pendingSub = await prisma.landlordSubscription.findFirst({
-      where: { landlordCognitoId: cognitoId, status: "Pending" },
+      where: { landlordAuthId: authId, status: "Pending" },
       orderBy: { createdAt: "desc" },
     });
 
@@ -212,7 +212,7 @@ export const verifyLandlordSubscription = async (req: Request, res: Response): P
     await recordSubscriptionRevenue({
       amountNaira: LANDLORD_SUBSCRIPTION_TIERS[pendingSub.plan]?.priceNaira ?? 0,
       counterpartyType: "landlord",
-      counterpartyId: cognitoId,
+      counterpartyId: authId,
       plan: pendingSub.plan,
       paystackReference: reference,
     });
@@ -228,11 +228,11 @@ export const verifyLandlordSubscription = async (req: Request, res: Response): P
  */
 export const cancelLandlordSubscription = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
 
     const subscription = await prisma.landlordSubscription.findFirst({
       where: {
-        landlordCognitoId: cognitoId,
+        landlordAuthId: authId,
         status: "Active",
         plan: { not: "Basic" },
       },
@@ -269,11 +269,11 @@ export const cancelLandlordSubscription = async (req: Request, res: Response): P
 };
 
 /**
- * PUT /landlord-subscriptions/admin/:landlordCognitoId — Auth (admin)
+ * PUT /landlord-subscriptions/admin/:landlordAuthId — Auth (admin)
  */
 export const adminUpdateLandlordSubscription = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { landlordCognitoId } = req.params;
+    const { landlordAuthId } = req.params;
     const { plan, status } = req.body as { plan: LandlordPlan; status: string };
 
     if (!plan || !LANDLORD_SUBSCRIPTION_TIERS[plan]) {
@@ -282,7 +282,7 @@ export const adminUpdateLandlordSubscription = async (req: Request, res: Respons
     }
 
     await prisma.landlordSubscription.updateMany({
-      where: { landlordCognitoId, status: "Active" },
+      where: { landlordAuthId, status: "Active" },
       data: { status: "Cancelled" },
     });
 
@@ -292,7 +292,7 @@ export const adminUpdateLandlordSubscription = async (req: Request, res: Respons
 
     const subscription = await prisma.landlordSubscription.create({
       data: {
-        landlordCognitoId,
+        landlordAuthId,
         plan,
         status: (status as any) || "Active",
         startDate: now,
@@ -325,7 +325,7 @@ export const getLandlordSubscriptionAnalytics = async (_req: Request, res: Respo
       orderBy: { createdAt: "desc" },
       take: 20,
       include: {
-        landlord: { select: { name: true, email: true, cognitoId: true } },
+        landlord: { select: { name: true, email: true, authId: true } },
       },
     });
 

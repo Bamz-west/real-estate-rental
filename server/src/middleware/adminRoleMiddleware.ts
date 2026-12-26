@@ -19,7 +19,7 @@ export function requireAdminRole(allowed: AdminRole[]) {
     }
 
     const admin = await prisma.admin.findUnique({
-      where: { cognitoId: req.user.id },
+      where: { authId: req.user.id },
     });
     if (!admin || !admin.isActive) {
       res.status(403).json({ message: "Active admin account required" });

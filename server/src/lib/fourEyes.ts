@@ -59,7 +59,7 @@ export interface ProposeArgs {
   action: string;
   payload: object;        // serialized parameters (executor reconstructs the call)
   amountKobo?: bigint;
-  proposedBy: string;     // cognitoId
+  proposedBy: string;     // authId
   proposalReason?: string;
   expiryHours?: number;
 }
@@ -97,7 +97,7 @@ export async function proposeFourEyes(args: ProposeArgs) {
 
 export async function approveFourEyes(args: {
   approvalId: number;
-  approverCognitoId: string;
+  approverAuthId: string;
 }) {
   return prisma.$transaction(async (tx) => {
     const approval = await tx.fourEyesApproval.findUnique({
@@ -114,7 +114,7 @@ export async function approveFourEyes(args: {
       });
       throw new Error("Approval has expired");
     }
-    if (approval.proposedBy === args.approverCognitoId) {
+    if (approval.proposedBy === args.approverAuthId) {
       throw new Error("Approver cannot be the proposer (4-eyes principle)");
     }
 
@@ -122,7 +122,7 @@ export async function approveFourEyes(args: {
       where: { id: args.approvalId },
       data: {
         status: "Approved",
-        approvedBy: args.approverCognitoId,
+        approvedBy: args.approverAuthId,
         approvedAt: new Date(),
       },
     });
@@ -133,7 +133,7 @@ export async function approveFourEyes(args: {
 
 export async function rejectFourEyes(args: {
   approvalId: number;
-  rejecterCognitoId: string;
+  rejecterAuthId: string;
   reason: string;
 }) {
   return prisma.$transaction(async (tx) => {
@@ -144,7 +144,7 @@ export async function rejectFourEyes(args: {
     if (approval.status !== "Pending") {
       throw new Error(`Approval is ${approval.status}, cannot reject`);
     }
-    if (approval.proposedBy === args.rejecterCognitoId) {
+    if (approval.proposedBy === args.rejecterAuthId) {
       throw new Error("Rejecter cannot be the proposer");
     }
 
@@ -152,7 +152,7 @@ export async function rejectFourEyes(args: {
       where: { id: args.approvalId },
       data: {
         status: "Rejected",
-        rejectedBy: args.rejecterCognitoId,
+        rejectedBy: args.rejecterAuthId,
         rejectedAt: new Date(),
         rejectReason: args.reason,
       },

@@ -39,15 +39,15 @@ const upload = multer({
 
 router.post("/", validateBody(createManagerSchema), createManager);
 
-// Static route must precede "/:cognitoId" so it isn't captured as a param.
-// Scoped to the authenticated manager (req.user.id), no cognitoId needed.
+// Static route must precede "/:authId" so it isn't captured as a param.
+// Scoped to the authenticated manager (req.user.id), no authId needed.
 router.get("/analytics", getManagerAnalytics);
 
-router.get("/:cognitoId", requireSelf(), getManager);
-router.put("/:cognitoId", requireSelf(), validateBody(updateManagerSchema), updateManager);
-router.get("/:cognitoId/properties", requireSelf(), getManagerProperties);
-router.post("/:cognitoId/profile-image", requireSelf(), upload.single("profileImage"), uploadProfileImage);
-router.post("/:cognitoId/agency-logo", requireSelf(), upload.single("agencyLogo"), uploadAgencyLogo);
+router.get("/:authId", requireSelf(), getManager);
+router.put("/:authId", requireSelf(), validateBody(updateManagerSchema), updateManager);
+router.get("/:authId/properties", requireSelf(), getManagerProperties);
+router.post("/:authId/profile-image", requireSelf(), upload.single("profileImage"), uploadProfileImage);
+router.post("/:authId/agency-logo", requireSelf(), upload.single("agencyLogo"), uploadAgencyLogo);
 
 const docUpload = multer({
   storage,
@@ -62,14 +62,14 @@ const docUpload = multer({
   },
 });
 
-router.post("/:cognitoId/verification-doc", requireSelf(), docUpload.single("verificationDoc"), submitVerificationDoc);
+router.post("/:authId/verification-doc", requireSelf(), docUpload.single("verificationDoc"), submitVerificationDoc);
 
-// Ownership / authority-to-let documents (scoped to req.user, no cognitoId).
-// Paths are multi-segment so they never collide with "/:cognitoId".
+// Ownership / authority-to-let documents (scoped to req.user, no authId).
+// Paths are multi-segment so they never collide with "/:authId".
 router.post("/ownership-document", docUpload.single("document"), submitOwnershipDocument);
 router.get("/ownership-documents/my", getMyOwnershipDocuments);
 
-router.post("/:cognitoId/signature", requireSelf(), upload.single("signature"), uploadSignature);
-router.get("/:cognitoId/signature", requireSelf(), getSignature);
+router.post("/:authId/signature", requireSelf(), upload.single("signature"), uploadSignature);
+router.get("/:authId/signature", requireSelf(), getSignature);
 
 export default router;

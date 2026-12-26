@@ -140,12 +140,12 @@ router.use(authMiddleware(["admin"]));
 // /session/start, /session/end. No-op under DEV_AUTH_BYPASS.
 router.use(requireActiveAdminSession);
 
-// Session lifecycle (called by the admin login page after Cognito + TOTP).
+// Session lifecycle (called by the admin login page after Supabase sign-in + TOTP).
 router.post("/session/start", startSessionController);
 router.post("/session/end", endSessionController);
 
 // Admin profile
-router.get("/me/:cognitoId", getAdmin);
+router.get("/me/:authId", getAdmin);
 
 // Listing moderation — content-moderation tier (SuperAdmin / Admin /
 // ContentModerator). Mirrors the client RequireAdminTier on /admin/listings.
@@ -162,8 +162,8 @@ router.put("/listings/:id/verify", requireOpsAdmin(), setListingVerified);
 router.get("/users", requireOpsAdmin(), getAllUsers);
 router.get("/users/pending-verifications", requireOpsAdmin(), getPendingVerifications);
 router.put("/users/batch-verify", requireOpsAdmin(), batchVerifyUsers);
-router.get("/users/:cognitoId", requireOpsAdmin(), getUserDetail);
-router.put("/users/:cognitoId/verify", requireOpsAdmin(), verifyUser);
+router.get("/users/:authId", requireOpsAdmin(), getUserDetail);
+router.put("/users/:authId/verify", requireOpsAdmin(), verifyUser);
 
 // Reports — support tier.
 router.get("/reports", requireSupportAdmin(), getReports);
@@ -230,7 +230,7 @@ router.delete("/email-suppressions/:email", requireAdmin(), removeSuppressionAdm
 // Account Deletion — destructive. Platform-admin tier; the controller also
 // refuses to delete admin accounts and self.
 router.get("/deletions", requireAdmin(), getAdminDeletions);
-router.post("/users/:cognitoId/delete", requireAdmin(), adminDeleteUser);
+router.post("/users/:authId/delete", requireAdmin(), adminDeleteUser);
 
 // Ops team oversight — per-agent book, revenue attribution, audit trail.
 // Governance data (staff performance + platform revenue), so Super/Admin only.
@@ -311,19 +311,19 @@ router.post(
 // (the second SuperAdmin must be different from the inviter).
 router.get("/admins", requireSuperAdmin(), listAdmins);
 router.put(
-  "/admins/:cognitoId/deactivate",
+  "/admins/:authId/deactivate",
   requireSuperAdmin(),
   requireFreshMfa({ withinMinutes: 5 }),
   deactivateAdmin
 );
 router.put(
-  "/admins/:cognitoId/reactivate",
+  "/admins/:authId/reactivate",
   requireSuperAdmin(),
   requireFreshMfa({ withinMinutes: 5 }),
   reactivateAdmin
 );
 router.put(
-  "/admins/:cognitoId/role",
+  "/admins/:authId/role",
   requireSuperAdmin(),
   requireFreshMfa({ withinMinutes: 5 }),
   changeAdminRole

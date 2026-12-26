@@ -70,10 +70,10 @@ type FilterTab = "all" | "pending" | "active" | "expired";
 const ManagerLeasesPage = () => {
   const { data: leases = [], isLoading } = useGetLeasesQuery(0);
   const { data: authUser } = useGetAuthUserQuery();
-  const cognitoId = authUser?.cognitoInfo?.userId;
+  const authId = authUser?.authInfo?.userId;
   const { data: signatureData } = useGetSignatureQuery(
-    { cognitoId: cognitoId!, userType: "manager" },
-    { skip: !cognitoId }
+    { authId: authId!, userType: "manager" },
+    { skip: !authId }
   );
   const [uploadSignature] = useUploadSignatureMutation();
   const [counterSign] = useCounterSignLeaseMutation();
@@ -130,11 +130,11 @@ const ManagerLeasesPage = () => {
   // (which reads the manager's saved signatureUrl from the DB) never runs before
   // the upload finishes. Replaces a fragile 500ms timer that could race it.
   const handleSignatureSave = async (blob: Blob): Promise<boolean> => {
-    if (!cognitoId) return false;
+    if (!authId) return false;
     const formData = new FormData();
     formData.append("signature", blob, "signature.png");
     try {
-      await uploadSignature({ cognitoId, userType: "manager", file: formData }).unwrap();
+      await uploadSignature({ authId, userType: "manager", file: formData }).unwrap();
       return true;
     } catch {
       return false;

@@ -14,9 +14,9 @@ import { setFilters } from "@/state";
 const Listings = () => {
     const { data: authUser } = useGetAuthUserQuery();
     const { data: tenant } = useGetTenantQuery(
-        authUser?.cognitoInfo.userId || "",
+        authUser?.authInfo.userId || "",
         {
-            skip: !authUser?.cognitoInfo?.userId || authUser?.userRole !== "tenant"
+            skip: !authUser?.authInfo?.userId || authUser?.userRole !== "tenant"
         }
     );
     const [addFavorite] = useAddFavoritePropertyMutation();
@@ -67,12 +67,12 @@ const Listings = () => {
 
         if (isFavorite) {
             await removeFavorite({
-                cognitoId: authUser.cognitoInfo.userId,
+                authId: authUser.authInfo.userId,
                 propertyId
             });
         } else {
             await addFavorite({
-                cognitoId: authUser.cognitoInfo.userId,
+                authId: authUser.authInfo.userId,
                 propertyId
             });
         }

@@ -66,7 +66,7 @@ async function main() {
       leaseId: true,
       rentAmount: true,
       totalAmount: true,
-      tenantCognitoId: true,
+      tenantAuthId: true,
       lease: {
         select: {
           id: true,
@@ -181,14 +181,14 @@ async function main() {
   line();
   const ngozi = await prisma.tenant.findFirst({
     where: { email: "ngozi.obi@example.com" },
-    select: { cognitoId: true, name: true, email: true },
+    select: { authId: true, name: true, email: true },
   });
   if (!ngozi) {
     console.log("  No tenant with that email found.");
   } else {
-    console.log(`  Tenant: ${ngozi.name} (${ngozi.cognitoId})`);
+    console.log(`  Tenant: ${ngozi.name} (${ngozi.authId})`);
     const invoices = await prisma.moveInInvoice.findMany({
-      where: { tenantCognitoId: ngozi.cognitoId },
+      where: { tenantAuthId: ngozi.authId },
       select: {
         id: true, rentAmount: true, agencyFee: true, legalFee: true,
         serviceFee: true, securityDeposit: true, totalAmount: true,
@@ -204,7 +204,7 @@ async function main() {
       )
     );
     const leases = await prisma.lease.findMany({
-      where: { tenantCognitoId: ngozi.cognitoId },
+      where: { tenantAuthId: ngozi.authId },
       select: { id: true, rent: true, deposit: true, leaseStatus: true },
     });
     for (const l of leases) {

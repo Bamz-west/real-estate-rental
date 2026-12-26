@@ -14,9 +14,9 @@ import { safeRecordAudit } from "../lib/audit";
 
 export const getLeases = async (req: Request, res: Response): Promise<void> => {
     try {
-        const cognitoId = req.user?.id;
+        const authId = req.user?.id;
         const role = req.user?.role;
-        if (!cognitoId || !role) {
+        if (!authId || !role) {
             res.status(401).json({ message: "Unauthorized" });
             return;
         }
@@ -27,11 +27,11 @@ export const getLeases = async (req: Request, res: Response): Promise<void> => {
         if (role === "admin") {
             where = undefined;
         } else if (role === "manager") {
-            where = { property: { managerCognitoId: cognitoId } };
+            where = { property: { managerAuthId: authId } };
         } else if (role === "landlord") {
-            where = { property: { landlordCognitoId: cognitoId } };
+            where = { property: { landlordAuthId: authId } };
         } else if (role === "tenant") {
-            where = { tenantCognitoId: cognitoId };
+            where = { tenantAuthId: authId };
         } else {
             res.status(403).json({ message: "Access Denied" });
             return;
@@ -40,7 +40,7 @@ export const getLeases = async (req: Request, res: Response): Promise<void> => {
         const leases = await prisma.lease.findMany({
             where,
             include: {
-                tenant: { select: { cognitoId: true, name: true, email: true, phoneNumber: true } },
+                tenant: { select: { authId: true, name: true, email: true, phoneNumber: true } },
                 property: { include: { location: true } },
                 occupiedUnits: { select: { id: true, label: true }, orderBy: { label: "asc" } },
             },
@@ -55,11 +55,11 @@ export const getLeases = async (req: Request, res: Response): Promise<void> => {
 
 export const getMyLeases = async (req: Request, res: Response): Promise<void> => {
     try {
-        const cognitoId = req.user?.id;
-        if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+        const authId = req.user?.id;
+        if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
         const leases = await prisma.lease.findMany({
-            where: { tenantCognitoId: cognitoId },
+            where: { tenantAuthId: authId },
             include: {
                 property: {
                     select: { id: true, name: true, photoUrls: true, pricePerMonth: true, location: true }
@@ -87,15 +87,15 @@ export const getPropertyLeases = async (req: Request, res: Response): Promise<vo
 
         const property = await prisma.property.findUnique({
             where: { id: Number(propertyId) },
-            select: { managerCognitoId: true, landlordCognitoId: true },
+            select: { managerAuthId: true, landlordAuthId: true },
         });
         if (!property) {
             res.status(404).json({ message: "Property not found" });
             return;
         }
 
-        const isMgr = property.managerCognitoId === callerId;
-        const isOwner = property.landlordCognitoId === callerId;
+        const isMgr = property.managerAuthId === callerId;
+        const isOwner = property.landlordAuthId === callerId;
         if (callerRole !== "admin" && !isMgr && !isOwner) {
             res.status(403).json({ message: "Access Denied" });
             return;
@@ -129,15 +129,15 @@ export const getPropertyPayments = async (req: Request, res: Response): Promise<
 
         const property = await prisma.property.findUnique({
             where: { id: Number(propertyId) },
-            select: { managerCognitoId: true, landlordCognitoId: true },
+            select: { managerAuthId: true, landlordAuthId: true },
         });
         if (!property) {
             res.status(404).json({ message: "Property not found" });
             return;
         }
 
-        const isMgr = property.managerCognitoId === callerId;
-        const isOwner = property.landlordCognitoId === callerId;
+        const isMgr = property.managerAuthId === callerId;
+        const isOwner = property.landlordAuthId === callerId;
         if (callerRole !== "admin" && !isMgr && !isOwner) {
             res.status(403).json({ message: "Access Denied" });
             return;
@@ -157,15 +157,15 @@ export const getPropertyPayments = async (req: Request, res: Response): Promise<
 export const acceptLease = async (req: Request, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
-        const cognitoId = req.user?.id;
-        if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+        const authId = req.user?.id;
+        if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
         const lease = await prisma.lease.findUnique({
             where: { id: Number(id) },
             include: { property: { include: { manager: true } }, tenant: true },
         });
         if (!lease) { res.status(404).json({ message: "Lease not found" }); return; }
-        if (lease.tenantCognitoId !== cognitoId) {
+        if (lease.tenantAuthId !== authId) {
             res.status(403).json({ message: "Only the tenant on this lease can accept it" }); return;
         }
         if (lease.acceptedAt) {
@@ -175,7 +175,7 @@ export const acceptLease = async (req: Request, res: Response): Promise<void> =>
         const clientIp = req.headers["x-forwarded-for"] as string || req.socket.remoteAddress || "unknown";
 
         // Require signature on file before signing
-        const tenant = await prisma.tenant.findUnique({ where: { cognitoId }, select: { signatureUrl: true } });
+        const tenant = await prisma.tenant.findUnique({ where: { authId }, select: { signatureUrl: true } });
         if (!tenant?.signatureUrl) {
             res.status(400).json({ message: "Please upload your signature before signing the lease" });
             return;
@@ -194,7 +194,7 @@ export const acceptLease = async (req: Request, res: Response): Promise<void> =>
 
         // Triple-notify tenant: you signed, awaiting manager co-sign
         await tripleNotify({
-            userCognitoId: lease.tenantCognitoId,
+            userAuthId: lease.tenantAuthId,
             userType: "tenant",
             type: "LeaseTenantSigned",
             title: "Lease Signed",
@@ -206,7 +206,7 @@ export const acceptLease = async (req: Request, res: Response): Promise<void> =>
 
         // Havyn-managed: auto-countersign immediately on Havyn's behalf — the
         // lease activates the moment the tenant signs (no human bottleneck).
-        if (isHavynAgent(lease.property.managerCognitoId)) {
+        if (isHavynAgent(lease.property.managerAuthId)) {
             await autoCountersignHavynLease(lease.id).catch((err) =>
                 console.error("[LEASE] Havyn auto-countersign error:", err.message)
             );
@@ -215,30 +215,30 @@ export const acceptLease = async (req: Request, res: Response): Promise<void> =>
         }
 
         // Triple-notify the property signer (manager record, or self-managing landlord)
-        let recipientCognitoId: string | null = null;
+        let recipientAuthId: string | null = null;
         let recipientType: "manager" | "landlord" | null = null;
         let recipientName: string | null = null;
         let recipientEmail: string | null = null;
         if (lease.property.manager) {
-            recipientCognitoId = lease.property.managerCognitoId;
+            recipientAuthId = lease.property.managerAuthId;
             recipientType = "manager";
             recipientName = lease.property.manager.name;
             recipientEmail = lease.property.manager.email;
-        } else if (lease.property.landlordCognitoId) {
+        } else if (lease.property.landlordAuthId) {
             const landlord = await prisma.landlord.findUnique({
-                where: { cognitoId: lease.property.landlordCognitoId },
-                select: { cognitoId: true, name: true, email: true },
+                where: { authId: lease.property.landlordAuthId },
+                select: { authId: true, name: true, email: true },
             });
             if (landlord) {
-                recipientCognitoId = landlord.cognitoId;
+                recipientAuthId = landlord.authId;
                 recipientType = "landlord";
                 recipientName = landlord.name;
                 recipientEmail = landlord.email;
             }
         }
-        if (recipientCognitoId && recipientType) {
+        if (recipientAuthId && recipientType) {
             await tripleNotify({
-                userCognitoId: recipientCognitoId,
+                userAuthId: recipientAuthId,
                 userType: recipientType,
                 type: "LeaseTenantSigned",
                 title: "Tenant Signed Lease",
@@ -267,8 +267,8 @@ export const acceptLease = async (req: Request, res: Response): Promise<void> =>
 export const counterSignLease = async (req: Request, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
-        const cognitoId = req.user?.id;
-        if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+        const authId = req.user?.id;
+        if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
         const lease = await prisma.lease.findUnique({
             where: { id: Number(id) },
@@ -278,10 +278,10 @@ export const counterSignLease = async (req: Request, res: Response): Promise<voi
         if (!lease) { res.status(404).json({ message: "Lease not found" }); return; }
 
         // Allow either the manager OR the self-managing landlord to countersign
-        const isManager = lease.property.managerCognitoId === cognitoId;
+        const isManager = lease.property.managerAuthId === authId;
         const isSelfManagingLandlord =
-            lease.property.landlordCognitoId === cognitoId &&
-            lease.property.landlordCognitoId === lease.property.managerCognitoId;
+            lease.property.landlordAuthId === authId &&
+            lease.property.landlordAuthId === lease.property.managerAuthId;
         if (!isManager && !isSelfManagingLandlord) {
             res.status(403).json({ message: "Only the property manager or self-managing landlord can co-sign this lease" }); return;
         }
@@ -296,13 +296,13 @@ export const counterSignLease = async (req: Request, res: Response): Promise<voi
         let signerSignatureUrl: string | null = null;
         let signerType: "manager" | "landlord" = "manager";
         if (isManager) {
-            const manager = await prisma.manager.findUnique({ where: { cognitoId } });
+            const manager = await prisma.manager.findUnique({ where: { authId } });
             signerName = manager?.name || null;
             signerEmail = manager?.email || null;
             signerSignatureUrl = manager?.signatureUrl || null;
             signerType = "manager";
         } else {
-            const landlord = await prisma.landlord.findUnique({ where: { cognitoId } });
+            const landlord = await prisma.landlord.findUnique({ where: { authId } });
             signerName = landlord?.name || null;
             signerEmail = landlord?.email || null;
             signerSignatureUrl = landlord?.signatureUrl || null;
@@ -327,7 +327,7 @@ export const counterSignLease = async (req: Request, res: Response): Promise<voi
 
         // Triple-notify tenant: lease is now active
         await tripleNotify({
-            userCognitoId: lease.tenantCognitoId,
+            userAuthId: lease.tenantAuthId,
             userType: "tenant",
             type: "LeaseActivated",
             title: "Lease Activated",
@@ -345,7 +345,7 @@ export const counterSignLease = async (req: Request, res: Response): Promise<voi
 
         // Triple-notify the signer (manager or self-managing landlord): lease activated confirmation
         await tripleNotify({
-            userCognitoId: cognitoId,
+            userAuthId: authId,
             userType: signerType,
             type: "LeaseActivated",
             title: "Lease Activated",
@@ -383,8 +383,8 @@ export const getLeasePayments = async (req: Request, res: Response): Promise<voi
         const lease = await prisma.lease.findUnique({
             where: { id: Number(id) },
             select: {
-                tenantCognitoId: true,
-                property: { select: { managerCognitoId: true, landlordCognitoId: true } },
+                tenantAuthId: true,
+                property: { select: { managerAuthId: true, landlordAuthId: true } },
             },
         });
         if (!lease) {
@@ -392,15 +392,15 @@ export const getLeasePayments = async (req: Request, res: Response): Promise<voi
             return;
         }
 
-        const isTenant = lease.tenantCognitoId === callerId;
-        const isMgr = lease.property.managerCognitoId === callerId;
-        const isOwner = lease.property.landlordCognitoId === callerId;
+        const isTenant = lease.tenantAuthId === callerId;
+        const isMgr = lease.property.managerAuthId === callerId;
+        const isOwner = lease.property.landlordAuthId === callerId;
         if (callerRole !== "admin" && !isTenant && !isMgr && !isOwner) {
             res.status(403).json({ message: "Access Denied" });
             return;
         }
         // Havyn ops (admin) may view payments only for Havyn-managed leases.
-        if (callerRole === "admin" && !isHavynAgent(lease.property.managerCognitoId)) {
+        if (callerRole === "admin" && !isHavynAgent(lease.property.managerAuthId)) {
             res.status(403).json({ message: "This lease is not managed by Havyn" });
             return;
         }
@@ -430,12 +430,12 @@ export const requestLeaseTermination = async (req: Request, res: Response): Prom
         const lease = await prisma.lease.findUnique({
             where: { id: leaseId },
             include: {
-                property: { select: { name: true, managerCognitoId: true, landlordCognitoId: true, manager: { select: { email: true, name: true } } } },
+                property: { select: { name: true, managerAuthId: true, landlordAuthId: true, manager: { select: { email: true, name: true } } } },
                 tenant: { select: { name: true } },
             },
         });
         if (!lease) { res.status(404).json({ message: "Lease not found" }); return; }
-        if (lease.tenantCognitoId !== tenantId) { res.status(403).json({ message: "Access Denied" }); return; }
+        if (lease.tenantAuthId !== tenantId) { res.status(403).json({ message: "Access Denied" }); return; }
         if (!TERMINABLE_STATUSES.includes(lease.leaseStatus)) {
             res.status(400).json({ message: "Only an active lease can be terminated" }); return;
         }
@@ -456,9 +456,9 @@ export const requestLeaseTermination = async (req: Request, res: Response): Prom
 
         // Notify the property owner (manager / self-managing landlord), and the
         // ops console for Havyn-managed properties.
-        const ownerCognitoId = lease.property.managerCognitoId;
+        const ownerAuthId = lease.property.managerAuthId;
         await tripleNotify({
-            userCognitoId: ownerCognitoId,
+            userAuthId: ownerAuthId,
             userType: "manager",
             type: "SystemAlert",
             title: "Lease termination requested",
@@ -467,7 +467,7 @@ export const requestLeaseTermination = async (req: Request, res: Response): Prom
             socketEvent: "lease_termination_requested",
             socketData: { leaseId, propertyName: lease.property.name },
         });
-        if (isHavynAgent(lease.property.managerCognitoId)) {
+        if (isHavynAgent(lease.property.managerAuthId)) {
             emitToOps("lease_termination_requested", { leaseId, propertyName: lease.property.name });
         }
 
@@ -489,18 +489,18 @@ export const reviewLeaseTermination = async (req: Request, res: Response): Promi
 
         const lease = await prisma.lease.findUnique({
             where: { id: leaseId },
-            include: { property: { select: { name: true, managerCognitoId: true, landlordCognitoId: true } } },
+            include: { property: { select: { name: true, managerAuthId: true, landlordAuthId: true } } },
         });
         if (!lease) { res.status(404).json({ message: "Lease not found" }); return; }
 
-        const isMgr = lease.property.managerCognitoId === callerId;
-        const isOwner = lease.property.landlordCognitoId === callerId;
+        const isMgr = lease.property.managerAuthId === callerId;
+        const isOwner = lease.property.landlordAuthId === callerId;
         if (callerRole !== "admin" && !isMgr && !isOwner) {
             res.status(403).json({ message: "Access Denied" }); return;
         }
         // Admin (Havyn ops) acts as the managing agent — only on Havyn-managed
         // leases, never on independent managers'/landlords' leases.
-        if (callerRole === "admin" && !isHavynAgent(lease.property.managerCognitoId)) {
+        if (callerRole === "admin" && !isHavynAgent(lease.property.managerAuthId)) {
             res.status(403).json({ message: "This lease is not managed by Havyn" }); return;
         }
         if (lease.terminationStatus !== "Requested") {
@@ -513,7 +513,7 @@ export const reviewLeaseTermination = async (req: Request, res: Response): Promi
                 data: { terminationStatus: "Rejected", terminationNote: note || null },
             });
             await tripleNotify({
-                userCognitoId: lease.tenantCognitoId,
+                userAuthId: lease.tenantAuthId,
                 userType: "tenant",
                 type: "SystemAlert",
                 title: "Termination request declined",
@@ -527,7 +527,7 @@ export const reviewLeaseTermination = async (req: Request, res: Response): Promi
                 entityType: "Lease",
                 entityId: leaseId,
                 after: { terminationStatus: "Rejected", note: note || null },
-                metadata: { propertyId: lease.propertyId, tenantCognitoId: lease.tenantCognitoId },
+                metadata: { propertyId: lease.propertyId, tenantAuthId: lease.tenantAuthId },
             });
             res.json({ message: "Termination rejected" });
             return;
@@ -559,7 +559,7 @@ export const reviewLeaseTermination = async (req: Request, res: Response): Promi
         });
 
         await tripleNotify({
-            userCognitoId: lease.tenantCognitoId,
+            userAuthId: lease.tenantAuthId,
             userType: "tenant",
             type: "SystemAlert",
             title: "Lease terminated",
@@ -568,7 +568,7 @@ export const reviewLeaseTermination = async (req: Request, res: Response): Promi
             socketEvent: "lease_termination_reviewed",
             socketData: { leaseId, status: "Approved" },
         });
-        if (isHavynAgent(lease.property.managerCognitoId)) {
+        if (isHavynAgent(lease.property.managerAuthId)) {
             emitToOps("lease_termination_reviewed", { leaseId, status: "Approved" });
         }
 
@@ -578,7 +578,7 @@ export const reviewLeaseTermination = async (req: Request, res: Response): Promi
             entityId: leaseId,
             before: { leaseStatus: lease.leaseStatus, terminationStatus: "Requested" },
             after: { leaseStatus: "Terminated", terminationStatus: "Approved", note: note || null },
-            metadata: { propertyId: lease.propertyId, tenantCognitoId: lease.tenantCognitoId },
+            metadata: { propertyId: lease.propertyId, tenantAuthId: lease.tenantAuthId },
         });
 
         res.json({ message: "Lease terminated" });
@@ -604,13 +604,13 @@ export const releaseLeaseUnit = async (req: Request, res: Response): Promise<voi
         });
         if (!lease) { res.status(404).json({ message: "Lease not found" }); return; }
 
-        const isMgr = lease.property.managerCognitoId === callerId;
-        const isOwner = lease.property.landlordCognitoId === callerId;
+        const isMgr = lease.property.managerAuthId === callerId;
+        const isOwner = lease.property.landlordAuthId === callerId;
         if (callerRole !== "admin" && !isMgr && !isOwner) {
             res.status(403).json({ message: "Access Denied" }); return;
         }
         // Admin (Havyn ops) acts as the managing agent — only on Havyn-managed leases.
-        if (callerRole === "admin" && !isHavynAgent(lease.property.managerCognitoId)) {
+        if (callerRole === "admin" && !isHavynAgent(lease.property.managerAuthId)) {
             res.status(403).json({ message: "This lease is not managed by Havyn" }); return;
         }
         if (lease.unitsLeased <= 1) {
@@ -650,7 +650,7 @@ export const releaseLeaseUnit = async (req: Request, res: Response): Promise<voi
                 await tx.escrowHold.create({
                     data: {
                         leaseId,
-                        tenantCognitoId: lease.tenantCognitoId,
+                        tenantAuthId: lease.tenantAuthId,
                         amount: releasedDeposit,
                         type: "SecurityDeposit",
                         status: "PendingRelease",
@@ -685,7 +685,7 @@ export const releaseLeaseUnit = async (req: Request, res: Response): Promise<voi
                 ? ` ₦${releasedDeposit.toLocaleString()} of your deposit enters the release window.`
                 : "";
         await tripleNotify({
-            userCognitoId: lease.tenantCognitoId,
+            userAuthId: lease.tenantAuthId,
             userType: "tenant",
             type: "SystemAlert",
             title: "Unit released",
@@ -701,7 +701,7 @@ export const releaseLeaseUnit = async (req: Request, res: Response): Promise<voi
             entityId: leaseId,
             before: { unitsLeased: oldUnits, rent: lease.rent, deposit: lease.deposit },
             after: { unitsLeased: newUnits, rent: newRent, releasedUnitId: unit.id, releasedDeposit },
-            metadata: { propertyId: lease.propertyId, tenantCognitoId: lease.tenantCognitoId },
+            metadata: { propertyId: lease.propertyId, tenantAuthId: lease.tenantAuthId },
         });
 
         res.json({ message: "Unit released", unitsLeased: newUnits, rent: newRent, releasedDeposit });

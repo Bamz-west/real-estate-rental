@@ -59,19 +59,19 @@ const docUpload = multer({
 
 router.post("/", validateBody(createLandlordSchema), createLandlord);
 
-// Static routes MUST precede "/:cognitoId" so they aren't captured as a param.
-// Scoped to the authenticated landlord (req.user.id) — no cognitoId needed.
+// Static routes MUST precede "/:authId" so they aren't captured as a param.
+// Scoped to the authenticated landlord (req.user.id) — no authId needed.
 router.get("/analytics", getLandlordAnalytics);
 
-router.get("/:cognitoId", requireSelf(), getLandlord);
-router.put("/:cognitoId", requireSelf(), validateBody(updateLandlordSchema), updateLandlord);
-router.post("/:cognitoId/profile-image", requireSelf(), imageUpload.single("profileImage"), uploadProfileImage);
-router.post("/:cognitoId/verification-doc", requireSelf(), docUpload.single("verificationDoc"), submitVerificationDoc);
-router.get("/:cognitoId/properties", requireSelf(), getLandlordProperties);
-router.get("/:cognitoId/properties/:id", requireSelf(), getLandlordPropertyOverview);
+router.get("/:authId", requireSelf(), getLandlord);
+router.put("/:authId", requireSelf(), validateBody(updateLandlordSchema), updateLandlord);
+router.post("/:authId/profile-image", requireSelf(), imageUpload.single("profileImage"), uploadProfileImage);
+router.post("/:authId/verification-doc", requireSelf(), docUpload.single("verificationDoc"), submitVerificationDoc);
+router.get("/:authId/properties", requireSelf(), getLandlordProperties);
+router.get("/:authId/properties/:id", requireSelf(), getLandlordPropertyOverview);
 
-router.post("/:cognitoId/signature", requireSelf(), imageUpload.single("signature"), uploadSignature);
-router.get("/:cognitoId/signature", requireSelf(), getSignature);
+router.post("/:authId/signature", requireSelf(), imageUpload.single("signature"), uploadSignature);
+router.get("/:authId/signature", requireSelf(), getSignature);
 
 router.post("/assign-agent", assignAgent);
 router.post("/remove-agent", removeAgent);

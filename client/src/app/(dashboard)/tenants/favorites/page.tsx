@@ -17,9 +17,9 @@ import { Heart } from "lucide-react";
 const Favorites = () => {
   const { data: authUser } = useGetAuthUserQuery();
   const { data: tenant } = useGetTenantQuery(
-    authUser?.cognitoInfo.userId || "",
+    authUser?.authInfo.userId || "",
     {
-      skip: !authUser?.cognitoInfo?.userId
+      skip: !authUser?.authInfo?.userId
     }
   );
   const {
@@ -44,12 +44,12 @@ const Favorites = () => {
 
     if (isFavorite) {
       await removeFavorite({
-        cognitoId: authUser.cognitoInfo.userId,
+        authId: authUser.authInfo.userId,
         propertyId,
       });
     } else {
       await addFavorite({
-        cognitoId: authUser.cognitoInfo.userId,
+        authId: authUser.authInfo.userId,
         propertyId,
       });
     }

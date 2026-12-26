@@ -1,15 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   signUp,
   confirmSignUp,
   resendSignUpCode,
-  signIn,
-  signOut,
-} from "aws-amplify/auth";
+} from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import {
   Eye,
@@ -34,7 +32,7 @@ function stripPhoneFormatting(input: string): string {
   return input.replace(/[\s-]/g, "");
 }
 
-// Cognito's phone_number attribute requires E.164 — convert 080... → +23480...
+// Store phone numbers in E.164 — convert 080... → +23480...
 function toE164Nigeria(input: string): string {
   const cleaned = stripPhoneFormatting(input);
   if (cleaned.startsWith("+234")) return cleaned;
@@ -74,19 +72,6 @@ export default function SignUpPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Our Cognito pool is configured with email as an *alias*, not as the
-  // username itself. That means the username cannot be an email-format string
-  // ("Username cannot be of email format, since user pool is configured for
-  // email alias"). We generate an opaque username instead and set the email as
-  // an attribute — the email alias still lets the user sign in by email later.
-  // Keep it stable across the confirm/resend steps (those address the user by
-  // the actual username, since the email alias isn't active until verified).
-  const usernameRef = useRef<string>(
-    typeof crypto !== "undefined" && crypto.randomUUID
-      ? crypto.randomUUID()
-      : `u-${Date.now()}-${Math.random().toString(36).slice(2)}`
-  );
-
   const [code, setCode] = useState("");
   const [deliveryHint, setDeliveryHint] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
@@ -94,14 +79,6 @@ export default function SignUpPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  async function safeSignOut() {
-    try {
-      await signOut();
-    } catch {
-      // nobody was signed in
-    }
-  }
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,33 +109,21 @@ export default function SignUpPage() {
     try {
       const normalizedEmail = email.trim().toLowerCase();
       const e164Phone = toE164Nigeria(cleanedPhone);
-      const result = await signUp({
-        username: usernameRef.current,
+      const { needsConfirmation } = await signUp({
+        email: normalizedEmail,
         password,
-        options: {
-          userAttributes: {
-            email: normalizedEmail,
-            name: trimmedName,
-            phone_number: e164Phone,
-            "custom:role": role,
-          },
-        },
+        name: trimmedName,
+        phoneNumber: e164Phone,
+        role,
       });
 
-      if (result.isSignUpComplete) {
-        // No verification step required — sign in directly.
-        await safeSignOut();
-        await signIn({ username: usernameRef.current, password });
+      if (!needsConfirmation) {
+        // Email confirmation is off for this project — already signed in.
         router.replace("/");
         return;
       }
 
-      const nextStep = result.nextStep;
-      const dest =
-        nextStep && nextStep.signUpStep === "CONFIRM_SIGN_UP"
-          ? nextStep.codeDeliveryDetails?.destination
-          : null;
-      setDeliveryHint(dest || null);
+      setDeliveryHint(normalizedEmail);
       setStep("confirm");
     } catch (err) {
       const message =
@@ -174,13 +139,8 @@ export default function SignUpPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await confirmSignUp({
-        username: usernameRef.current,
-        confirmationCode: code.trim(),
-      });
-      // Auto sign-in so the user doesn't have to re-enter credentials.
-      await safeSignOut();
-      await signIn({ username: usernameRef.current, password });
+      // Verifying the code also signs the user in.
+      await confirmSignUp(email, code);
       router.replace("/");
     } catch (err) {
       const message =
@@ -198,13 +158,8 @@ export default function SignUpPage() {
     setError(null);
     setResending(true);
     try {
-      const out = await resendSignUpCode({
-        username: usernameRef.current,
-      });
-      const dest = out.destination;
-      setResentNotice(
-        dest ? `A new code was sent to ${dest}.` : "A new code was sent."
-      );
+      await resendSignUpCode(email);
+      setResentNotice(`A new code was sent to ${email.trim().toLowerCase()}.`);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Could not resend code.";

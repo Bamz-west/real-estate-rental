@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { signIn, signOut, fetchAuthSession } from "aws-amplify/auth";
+import { signIn, signOut, getAccessToken } from "@/lib/auth";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { ShieldCheck, Loader2, ArrowLeft } from "lucide-react";
@@ -32,8 +32,7 @@ const AdminLoginPage = () => {
   const apiBase = API_URL.replace(/\/$/, "");
 
   async function getIdToken(): Promise<string> {
-    const session = await fetchAuthSession();
-    const t = session.tokens?.idToken?.toString();
+    const t = await getAccessToken();
     if (!t) throw new Error("Session expired. Sign in again.");
     return t;
   }
@@ -54,29 +53,10 @@ const AdminLoginPage = () => {
       // signIn refuses if a previous session is still active. Clear first.
       await safeSignOut();
 
-      const result = await signIn({
-        username: email.trim().toLowerCase(),
-        password,
-      });
-
-      const stepName = result.nextStep?.signInStep;
-      if (!result.isSignedIn && stepName !== "DONE") {
-        setError(
-          `This account requires an additional Cognito challenge (${stepName}) that the admin portal does not yet handle. Contact a SuperAdmin.`
-        );
-        await safeSignOut();
-        return;
-      }
-
       // Confirm the caller is an active admin tier before exposing the TOTP step.
-      const session = await fetchAuthSession();
-      const sub = session.tokens?.idToken?.payload?.sub as string | undefined;
-      const idToken = session.tokens?.idToken?.toString();
-      if (!sub || !idToken) {
-        await safeSignOut();
-        setError("Authentication succeeded but no token was returned.");
-        return;
-      }
+      const session = await signIn(email, password);
+      const sub = session.user.userId;
+      const idToken = session.accessToken;
 
       const meRes = await fetch(`${apiBase}/admin/me/${sub}`, {
         headers: { Authorization: `Bearer ${idToken}` },

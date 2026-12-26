@@ -12,11 +12,11 @@ import { useState } from "react";
 
 const OwnershipPage = () => {
   const { data: authUser } = useGetAuthUserQuery();
-  const cognitoId = authUser?.cognitoInfo?.userId;
+  const authId = authUser?.authInfo?.userId;
   const { data: verifications, isLoading } =
     useGetMyOwnershipVerificationsQuery();
-  const { data: properties } = useGetLandlordPropertiesQuery(cognitoId!, {
-    skip: !cognitoId,
+  const { data: properties } = useGetLandlordPropertiesQuery(authId!, {
+    skip: !authId,
   });
   const [submitVerification] = useSubmitOwnershipVerificationMutation();
 

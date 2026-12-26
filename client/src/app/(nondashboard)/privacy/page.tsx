@@ -143,7 +143,7 @@ const PrivacyPage = () => {
             <Lock className="w-5 h-5 text-primary mb-2" />
             <h3 className="font-semibold text-foreground mb-2">Security</h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              We implement industry-standard security including encryption in transit (TLS), secure authentication via AWS Cognito, and strict access controls.
+              We implement industry-standard security including encryption in transit (TLS), secure authentication via Supabase Auth, and strict access controls.
             </p>
           </div>
         </div>

@@ -8,14 +8,14 @@
 // through the in-app invitation flow, which itself requires a SuperAdmin and
 // fresh MFA.
 //
-// USAGE (on EC2):
+// USAGE (on the API host, or locally against the hosted DB):
 //   1. Pre-set env vars:
 //        DATABASE_URL=...
-//        AWS_REGION=us-east-1
-//        COGNITO_USER_POOL_ID=us-east-1_xxxxxx
+//        SUPABASE_URL=https://<project-ref>.supabase.co
+//        SUPABASE_SECRET_KEY=<secret key>
 //        MFA_ENCRYPTION_KEY=<64-char hex>
-//        BOOTSTRAP_SECRET=<long random string set on the EC2 instance>
-//        SES_FROM_EMAIL=noreply@havyn.ng    (optional — invite email)
+//        BOOTSTRAP_SECRET=<long random string set on the API host>
+//        SES_FROM_EMAIL=noreply@havyn.homes    (optional — invite email)
 //
 //   2. From server/ run:
 //        BOOTSTRAP_SECRET=$BOOTSTRAP_SECRET \
@@ -46,12 +46,12 @@ import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
 import { prisma } from "../src/lib/prisma";
-import { createAdminUser, setUserPassword } from "../src/lib/cognitoAdmin";
+import { createAdminUser, setUserPassword } from "../src/lib/authAdmin";
 import { enrollTotp } from "../src/lib/totp";
 import { recordAudit } from "../src/lib/audit";
 
 // Per-environment lock so the same source tree can be bootstrapped for both
-// `havyn-api-dev` (dev RDS/Cognito) and `havyn-api-prod` independently.
+// `havyn-api-dev` (dev database/auth project) and `havyn-api-prod` independently.
 const ENV = process.env.NODE_ENV || "production";
 const LOCK_FILE = path.resolve(__dirname, "..", "..", `.bootstrap_complete.${ENV}`);
 // Legacy single-file lock from the original (prod-only) flow. Treated as a
@@ -108,8 +108,11 @@ async function preflight(): Promise<void> {
     );
   }
 
-  if (!process.env.COGNITO_USER_POOL_ID) {
-    exitWith("COGNITO_USER_POOL_ID is not set");
+  if (!process.env.SUPABASE_URL) {
+    exitWith("SUPABASE_URL is not set");
+  }
+  if (!process.env.SUPABASE_SECRET_KEY && !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    exitWith("SUPABASE_SECRET_KEY is not set");
   }
   if (!process.env.MFA_ENCRYPTION_KEY) {
     exitWith("MFA_ENCRYPTION_KEY is not set");
@@ -152,24 +155,24 @@ async function bootstrapOne(index: number): Promise<void> {
   }
 
   // Already-exists guard — if rerunning after partial failure, abort with
-  // guidance rather than creating duplicates in Cognito.
+  // guidance rather than creating duplicate auth users.
   const existingAdmin = await prisma.admin.findUnique({ where: { email } });
   if (existingAdmin) {
     exitWith(
       `An Admin record already exists for ${email}. ` +
         `If a previous bootstrap partially completed, manually clean up ` +
-        `the Cognito user + the Admin row + the UserMfa row before retrying.`
+        `the Supabase auth user + the Admin row + the UserMfa row before retrying.`
     );
   }
 
-  console.log("\n→ Creating Cognito user...");
-  const { cognitoSub } = await createAdminUser({
+  console.log("\n→ Creating Supabase auth user...");
+  const { authUserId } = await createAdminUser({
     email,
     name,
     role: "SuperAdmin",
     temporaryPassword: tempPassword,
   });
-  console.log(`  ✓ Cognito user created (sub: ${cognitoSub})`);
+  console.log(`  ✓ Auth user created (id: ${authUserId})`);
 
   // Mark the temporary password as Permanent so the operator can log straight
   // in. They should rotate it after first login.
@@ -179,7 +182,7 @@ async function bootstrapOne(index: number): Promise<void> {
   console.log("→ Creating Admin row in DB...");
   await prisma.admin.create({
     data: {
-      cognitoId: cognitoSub,
+      authId: authUserId,
       email,
       name,
       role: "SuperAdmin",
@@ -190,7 +193,7 @@ async function bootstrapOne(index: number): Promise<void> {
 
   console.log("→ Enrolling TOTP for the new SuperAdmin...");
   const enrollment = await enrollTotp({
-    userCognitoId: cognitoSub,
+    userAuthId: authUserId,
     userType: "admin",
     email,
   });
@@ -215,7 +218,7 @@ async function bootstrapOne(index: number): Promise<void> {
   await recordAudit({
     action: "system.bootstrap.first_super_admin",
     entityType: "Admin",
-    entityId: cognitoSub,
+    entityId: authUserId,
     after: { email, name, role: "SuperAdmin" },
     metadata: { bootstrapRunIndex: index + 1, runner: "bootstrap-super-admin.ts" },
     actor: { actorType: "System", actorId: "bootstrap-script" },

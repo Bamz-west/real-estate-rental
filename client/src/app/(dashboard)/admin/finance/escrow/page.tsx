@@ -140,7 +140,7 @@ const AdminEscrowPage = () => {
                       <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <User className="w-3.5 h-3.5" />
-                          {hold.lease?.tenant?.name || hold.tenantCognitoId}
+                          {hold.lease?.tenant?.name || hold.tenantAuthId}
                         </span>
                         <span className="capitalize">{hold.type}</span>
                         <span>

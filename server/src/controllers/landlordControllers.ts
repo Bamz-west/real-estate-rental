@@ -1,6 +1,5 @@
 import { Request, Response } from "express";
-import { S3Client } from "@aws-sdk/client-s3";
-import { Upload } from "@aws-sdk/lib-storage";
+import { Upload, s3Client } from "../lib/storage";
 import { prisma } from "../lib/prisma";
 import { getLandlordVerificationTier } from "../lib/profileCompleteness";
 import { compressProfileImage } from "../lib/imageCompression";
@@ -10,9 +9,6 @@ import { tripleNotify, resolveUserContact } from "../lib/notifications";
 import { emitToOps } from "../lib/socket";
 import { sendOwnershipReviewNotification, sendWelcomeEmail } from "../lib/email";
 
-const s3Client = new S3Client({
-  region: process.env.AWS_REGION,
-});
 
 // ─── Get Landlord ────────────────────────────────────────────
 export const getLandlord = async (
@@ -20,10 +16,10 @@ export const getLandlord = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { cognitoId } = req.params;
+    const { authId } = req.params;
 
     const landlord = await prisma.landlord.findUnique({
-      where: { cognitoId },
+      where: { authId },
       include: {
         properties: {
           select: { id: true, name: true, status: true },
@@ -51,15 +47,15 @@ export const createLandlord = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { cognitoId, name, email, phoneNumber } = req.body;
+    const { authId, name, email, phoneNumber } = req.body;
 
-    if (!req.user || req.user.id !== cognitoId) {
+    if (!req.user || req.user.id !== authId) {
       res.status(403).json({ message: "Access Denied" });
       return;
     }
 
     const existing = await prisma.landlord.findUnique({
-      where: { cognitoId },
+      where: { authId },
     });
 
     if (existing) {
@@ -69,14 +65,14 @@ export const createLandlord = async (
 
     // Cross-role exclusivity — block if this sub already holds a
     // tenant/manager profile (defense against role self-assignment).
-    const conflict = await findConflictingProfileRole(cognitoId, "landlord");
+    const conflict = await findConflictingProfileRole(authId, "landlord");
     if (conflict) {
       res.status(409).json({ message: `This account is already registered as a ${conflict}.` });
       return;
     }
 
     const landlord = await prisma.landlord.create({
-      data: { cognitoId, name, email, phoneNumber },
+      data: { authId, name, email, phoneNumber },
     });
 
     // Welcome email — fire-and-forget so signup never blocks on SES.
@@ -99,11 +95,11 @@ export const updateLandlord = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { cognitoId } = req.params;
+    const { authId } = req.params;
     const { name, email, phoneNumber, profileImageUrl } = req.body;
 
     const updated = await prisma.landlord.update({
-      where: { cognitoId },
+      where: { authId },
       data: { name, email, phoneNumber, profileImageUrl },
     });
 
@@ -121,7 +117,7 @@ export const uploadProfileImage = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { cognitoId } = req.params;
+    const { authId } = req.params;
     const file = req.file;
 
     if (!file) {
@@ -134,14 +130,14 @@ export const uploadProfileImage = async (
       client: s3Client,
       params: {
         Bucket: process.env.S3_BUCKET_NAME!,
-        Key: `profiles/landlords/${cognitoId}-${Date.now()}.${compressed.ext}`,
+        Key: `profiles/landlords/${authId}-${Date.now()}.${compressed.ext}`,
         Body: compressed.data,
         ContentType: compressed.contentType,
       },
     }).done();
 
     const updated = await prisma.landlord.update({
-      where: { cognitoId },
+      where: { authId },
       data: { profileImageUrl: uploadResult.Location },
     });
 
@@ -159,7 +155,7 @@ export const uploadSignature = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { cognitoId } = req.params;
+    const { authId } = req.params;
     const file = req.file;
     if (!file) {
       res.status(400).json({ message: "No signature file provided" });
@@ -169,13 +165,13 @@ export const uploadSignature = async (
       client: s3Client,
       params: {
         Bucket: process.env.S3_BUCKET_NAME!,
-        Key: `signatures/landlords/${cognitoId}-${Date.now()}.png`,
+        Key: `signatures/landlords/${authId}-${Date.now()}.png`,
         Body: file.buffer,
         ContentType: "image/png",
       },
     }).done();
     const updated = await prisma.landlord.update({
-      where: { cognitoId },
+      where: { authId },
       data: { signatureUrl: uploadResult.Location },
     });
     res.json({ signatureUrl: updated.signatureUrl });
@@ -189,9 +185,9 @@ export const getSignature = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { cognitoId } = req.params;
+    const { authId } = req.params;
     const landlord = await prisma.landlord.findUnique({
-      where: { cognitoId },
+      where: { authId },
       select: { signatureUrl: true },
     });
     if (!landlord) {
@@ -210,7 +206,7 @@ export const submitVerificationDoc = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { cognitoId } = req.params;
+    const { authId } = req.params;
     const file = req.file;
 
     if (!file) {
@@ -218,7 +214,7 @@ export const submitVerificationDoc = async (
       return;
     }
 
-    const landlord = await prisma.landlord.findUnique({ where: { cognitoId } });
+    const landlord = await prisma.landlord.findUnique({ where: { authId } });
     if (!landlord) {
       res.status(404).json({ message: "Landlord not found" });
       return;
@@ -233,14 +229,14 @@ export const submitVerificationDoc = async (
       client: s3Client,
       params: {
         Bucket: process.env.S3_BUCKET_NAME!,
-        Key: `verification/landlords/${cognitoId}-${Date.now()}-${file.originalname}`,
+        Key: `verification/landlords/${authId}-${Date.now()}-${file.originalname}`,
         Body: file.buffer,
         ContentType: file.mimetype,
       },
     }).done();
 
     const updated = await prisma.landlord.update({
-      where: { cognitoId },
+      where: { authId },
       data: {
         verificationDocUrl: uploadResult.Location,
         verificationStatus: "pending",
@@ -261,10 +257,10 @@ export const getLandlordProperties = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { cognitoId } = req.params;
+    const { authId } = req.params;
 
     const properties = await prisma.property.findMany({
-      where: { landlordCognitoId: cognitoId },
+      where: { landlordAuthId: authId },
       include: { location: true, manager: { select: { name: true, email: true } } },
     });
 
@@ -285,7 +281,7 @@ export const getLandlordPropertyOverview = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { cognitoId, id } = req.params;
+    const { authId, id } = req.params;
     const propertyId = Number(id);
 
     const property = await prisma.property.findUnique({
@@ -296,7 +292,7 @@ export const getLandlordPropertyOverview = async (
       },
     });
 
-    if (!property || property.landlordCognitoId !== cognitoId) {
+    if (!property || property.landlordAuthId !== authId) {
       res.status(404).json({ message: "Property not found" });
       return;
     }
@@ -379,7 +375,7 @@ export const submitOwnershipVerification = async (
   res: Response
 ): Promise<void> => {
   try {
-    const landlordCognitoId = req.user!.id;
+    const landlordAuthId = req.user!.id;
     const { propertyId, documentType } = req.body;
     const file = req.file;
 
@@ -390,7 +386,7 @@ export const submitOwnershipVerification = async (
 
     // Verify property belongs to this landlord
     const property = await prisma.property.findFirst({
-      where: { id: Number(propertyId), landlordCognitoId },
+      where: { id: Number(propertyId), landlordAuthId },
     });
 
     if (!property) {
@@ -404,7 +400,7 @@ export const submitOwnershipVerification = async (
     const existing = await prisma.ownershipVerification.findFirst({
       where: {
         propertyId: Number(propertyId),
-        landlordCognitoId,
+        landlordAuthId,
         status: "Pending",
       },
     });
@@ -420,7 +416,7 @@ export const submitOwnershipVerification = async (
       client: s3Client,
       params: {
         Bucket: process.env.S3_BUCKET_NAME!,
-        Key: `ownership/${landlordCognitoId}/${propertyId}-${Date.now()}-${file.originalname}`,
+        Key: `ownership/${landlordAuthId}/${propertyId}-${Date.now()}-${file.originalname}`,
         Body: file.buffer,
         ContentType: file.mimetype,
       },
@@ -429,8 +425,8 @@ export const submitOwnershipVerification = async (
     const verification = await prisma.ownershipVerification.create({
       data: {
         propertyId: Number(propertyId),
-        landlordCognitoId,
-        submittedByCognitoId: landlordCognitoId,
+        landlordAuthId,
+        submittedByAuthId: landlordAuthId,
         submitterRole: "landlord",
         documentType: documentType as any,
         documentUrl: uploadResult.Location!,
@@ -457,10 +453,10 @@ export const getMyOwnershipVerifications = async (
   res: Response
 ): Promise<void> => {
   try {
-    const landlordCognitoId = req.user!.id;
+    const landlordAuthId = req.user!.id;
 
     const verifications = await prisma.ownershipVerification.findMany({
-      where: { landlordCognitoId },
+      where: { landlordAuthId },
       include: { property: { select: { id: true, name: true } } },
       orderBy: { createdAt: "desc" },
     });
@@ -481,7 +477,7 @@ export const reviewOwnershipVerification = async (
   try {
     const { id } = req.params;
     const { action, reviewNotes } = req.body;
-    const adminCognitoId = req.user!.id;
+    const adminAuthId = req.user!.id;
 
     const verification = await prisma.ownershipVerification.findUnique({
       where: { id: Number(id) },
@@ -505,7 +501,7 @@ export const reviewOwnershipVerification = async (
       where: { id: Number(id) },
       data: {
         status: newStatus,
-        reviewedBy: adminCognitoId,
+        reviewedBy: adminAuthId,
         reviewNotes: reviewNotes || null,
         reviewedAt: new Date(),
       },
@@ -529,14 +525,14 @@ export const reviewOwnershipVerification = async (
     });
 
     // Notify whoever submitted the document (landlord or managing agent).
-    const recipientId = verification.submittedByCognitoId || verification.landlordCognitoId;
+    const recipientId = verification.submittedByAuthId || verification.landlordAuthId;
     if (recipientId) {
       const userType = (verification.submitterRole === "manager" ? "manager" : "landlord") as
         | "manager"
         | "landlord";
       const contact = await resolveUserContact(recipientId);
       await tripleNotify({
-        userCognitoId: recipientId,
+        userAuthId: recipientId,
         userType,
         type: "SystemAlert",
         title: newStatus === "Verified" ? "Ownership verified" : "Ownership document rejected",
@@ -582,7 +578,7 @@ export const getAllOwnershipVerifications = async (
       where: status ? { status: status as any } : undefined,
       include: {
         property: { select: { id: true, name: true } },
-        landlord: { select: { name: true, email: true, cognitoId: true } },
+        landlord: { select: { name: true, email: true, authId: true } },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -601,7 +597,7 @@ export const uploadManagementAgreement = async (
   res: Response
 ): Promise<void> => {
   try {
-    const landlordCognitoId = req.user!.id;
+    const landlordAuthId = req.user!.id;
     const { propertyId } = req.body;
     const file = req.file;
 
@@ -611,7 +607,7 @@ export const uploadManagementAgreement = async (
     }
 
     const property = await prisma.property.findFirst({
-      where: { id: Number(propertyId), landlordCognitoId },
+      where: { id: Number(propertyId), landlordAuthId },
     });
 
     if (!property) {
@@ -625,7 +621,7 @@ export const uploadManagementAgreement = async (
       client: s3Client,
       params: {
         Bucket: process.env.S3_BUCKET_NAME!,
-        Key: `agreements/${landlordCognitoId}/${propertyId}-${Date.now()}-${file.originalname}`,
+        Key: `agreements/${landlordAuthId}/${propertyId}-${Date.now()}-${file.originalname}`,
         Body: file.buffer,
         ContentType: file.mimetype,
       },
@@ -650,7 +646,7 @@ export const getLandlordAnalytics = async (
   res: Response
 ): Promise<void> => {
   try {
-    const landlordCognitoId = req.user!.id;
+    const landlordAuthId = req.user!.id;
 
     // Earnings vs. analytics: a landlord's own money (earnings KPIs, payout
     // trend, recent payouts) is ALWAYS available — it is not a premium feature.
@@ -659,7 +655,7 @@ export const getLandlordAnalytics = async (
     // compute the free earnings payload for everyone and attach the premium
     // sections only when the plan allows, flagging `hasAnalytics` for the client.
     const landlordSub = await prisma.landlordSubscription.findFirst({
-      where: { landlordCognitoId, status: "Active" },
+      where: { landlordAuthId, status: "Active" },
       select: { plan: true },
     });
     const plan = landlordSub?.plan || "Basic";
@@ -668,7 +664,7 @@ export const getLandlordAnalytics = async (
 
     // Get all landlord's properties
     const properties = await prisma.property.findMany({
-      where: { landlordCognitoId, status: { notIn: ["Removed"] } },
+      where: { landlordAuthId, status: { notIn: ["Removed"] } },
       select: { id: true, name: true, totalUnits: true, pricePerMonth: true, status: true, propertyType: true },
     });
 
@@ -708,7 +704,7 @@ export const getLandlordAnalytics = async (
 
     const payouts = await prisma.payout.findMany({
       where: {
-        recipientCognitoId: landlordCognitoId,
+        recipientAuthId: landlordAuthId,
         createdAt: { gte: sixMonthsAgo },
       },
       select: { amount: true, status: true, createdAt: true, feeType: true },

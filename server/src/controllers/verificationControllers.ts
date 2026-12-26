@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { generateSmileWebToken, processSmileCallback } from "../lib/smileIdentity";
+import { generateSmileWebToken, processSmileCallback, isSmileProduction } from "../lib/smileIdentity";
 import { prisma } from "../lib/prisma";
 
 const MAX_VERIFICATION_ATTEMPTS = 3;
@@ -12,16 +12,16 @@ const RATE_LIMIT_WINDOW_HOURS = 24;
  */
 export const getVerificationToken = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const { userType } = req.body;
 
-    if (!cognitoId || !["tenant", "manager", "landlord"].includes(userType)) {
+    if (!authId || !["tenant", "manager", "landlord"].includes(userType)) {
       res.status(400).json({ message: "Invalid request" });
       return;
     }
 
     const model = userType === "tenant" ? prisma.tenant : userType === "landlord" ? prisma.landlord : prisma.manager;
-    const user = await (model as any).findUnique({ where: { cognitoId } });
+    const user = await (model as any).findUnique({ where: { authId } });
 
     if (!user) {
       res.status(404).json({ message: "User not found" });
@@ -59,7 +59,7 @@ export const getVerificationToken = async (req: Request, res: Response): Promise
       attempts = 0;
     }
 
-    const smileUserId = userType === "manager" ? `mgr-${cognitoId}` : userType === "landlord" ? `lnd-${cognitoId}` : `tnt-${cognitoId}`;
+    const smileUserId = userType === "manager" ? `mgr-${authId}` : userType === "landlord" ? `lnd-${authId}` : `tnt-${authId}`;
     const product = "biometric_kyc";
 
     const { token, jobId } = await generateSmileWebToken({
@@ -70,7 +70,7 @@ export const getVerificationToken = async (req: Request, res: Response): Promise
 
     // Mark status as pending, increment attempts
     await (model as any).update({
-      where: { cognitoId },
+      where: { authId },
       data: {
         verificationStatus: "pending",
         smileJobId: jobId,
@@ -83,7 +83,7 @@ export const getVerificationToken = async (req: Request, res: Response): Promise
     res.json({
       token,
       partnerId: process.env.SMILE_PARTNER_ID,
-      environment: process.env.NODE_ENV === "production" ? "production" : "sandbox",
+      environment: isSmileProduction() ? "production" : "sandbox",
       attemptsRemaining: MAX_VERIFICATION_ATTEMPTS - (attempts + 1),
     });
   } catch (error: any) {

@@ -1,7 +1,6 @@
 import { Request, Response } from "express";
 import { wktToGeoJSON } from "@terraformer/wkt";
-import { S3Client } from "@aws-sdk/client-s3";
-import { Upload } from "@aws-sdk/lib-storage";
+import { Upload, s3Client } from "../lib/storage";
 import { prisma } from "../lib/prisma";
 import { getManagerVerificationTier } from "../lib/profileCompleteness";
 import { compressProfileImage } from "../lib/imageCompression";
@@ -10,17 +9,14 @@ import { findConflictingProfileRole } from "../lib/roleGuard";
 import { sendWelcomeEmail } from "../lib/email";
 import { emitToOps } from "../lib/socket";
 
-const s3Client = new S3Client({
-  region: process.env.AWS_REGION,
-});
 
 export const getManager = async (req: Request, res: Response): Promise<void> => {
 
     try {
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
 
         const manager = await prisma.manager.findUnique({
-            where: { cognitoId }
+            where: { authId }
         });
 
         if (manager) {
@@ -39,16 +35,16 @@ export const getManager = async (req: Request, res: Response): Promise<void> => 
 
 export const createManager = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId, name, email, phoneNumber } = req.body;
+        const { authId, name, email, phoneNumber } = req.body;
 
-        if (!req.user || req.user.id !== cognitoId) {
+        if (!req.user || req.user.id !== authId) {
             res.status(403).json({ message: "Access Denied" });
             return;
         }
 
         // Check if Manager already exists
         const existingManager = await prisma.manager.findUnique({
-            where: { cognitoId }
+            where: { authId }
         });
 
         if (existingManager) {
@@ -58,7 +54,7 @@ export const createManager = async (req: Request, res: Response): Promise<void> 
 
         // Cross-role exclusivity — block if this sub already holds a
         // tenant/landlord profile (defense against role self-assignment).
-        const conflict = await findConflictingProfileRole(cognitoId, "manager");
+        const conflict = await findConflictingProfileRole(authId, "manager");
         if (conflict) {
             res.status(409).json({ message: `This account is already registered as a ${conflict}.` });
             return;
@@ -67,7 +63,7 @@ export const createManager = async (req: Request, res: Response): Promise<void> 
         // Create new manager
         const newManager = await prisma.manager.create({
             data: {
-                cognitoId,
+                authId,
                 name,
                 email,
                 phoneNumber
@@ -87,9 +83,9 @@ export const createManager = async (req: Request, res: Response): Promise<void> 
 };
 
 // Agency branding (logo + accent colour) is an Agency+ tier perk.
-async function managerHasAgencyBranding(cognitoId: string): Promise<boolean> {
+async function managerHasAgencyBranding(authId: string): Promise<boolean> {
     const sub = await prisma.subscription.findFirst({
-        where: { managerCognitoId: cognitoId, status: "Active" },
+        where: { managerAuthId: authId, status: "Active" },
         select: { plan: true },
     });
     return !!(sub && SUBSCRIPTION_TIERS[sub.plan]?.hasAgencyBranding);
@@ -98,18 +94,18 @@ async function managerHasAgencyBranding(cognitoId: string): Promise<boolean> {
 export const updateManager = async (req: Request, res: Response): Promise<void> => {
     try {
         const { name, email, phoneNumber, agencyName, agencyLicense, profileImageUrl, agencyBrandColor } = req.body;
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
 
         // The brand colour is part of the Agency+ branding perk — only persist it
         // for managers whose tier includes branding.
         const brandingData: { agencyBrandColor?: string } = {};
-        if (agencyBrandColor !== undefined && (await managerHasAgencyBranding(cognitoId))) {
+        if (agencyBrandColor !== undefined && (await managerHasAgencyBranding(authId))) {
             brandingData.agencyBrandColor = agencyBrandColor;
         }
 
         // Update Manager
         const updatedManager = await prisma.manager.update({
-            where: { cognitoId },
+            where: { authId },
             data: {
                 name,
                 email,
@@ -129,7 +125,7 @@ export const updateManager = async (req: Request, res: Response): Promise<void> 
 
 export const uploadAgencyLogo = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
         const file = req.file;
 
         if (!file) {
@@ -138,7 +134,7 @@ export const uploadAgencyLogo = async (req: Request, res: Response): Promise<voi
         }
 
         // Tier-gate: agency branding requires Agency or higher.
-        if (!(await managerHasAgencyBranding(cognitoId))) {
+        if (!(await managerHasAgencyBranding(authId))) {
             res.status(403).json({
                 message: "Agency branding requires an Agency or Enterprise subscription",
                 code: "BRANDING_UPGRADE_REQUIRED",
@@ -149,7 +145,7 @@ export const uploadAgencyLogo = async (req: Request, res: Response): Promise<voi
         const compressed = await compressProfileImage(file.buffer);
         const uploadParams = {
             Bucket: process.env.S3_BUCKET_NAME!,
-            Key: `branding/managers/${cognitoId}-${Date.now()}.${compressed.ext}`,
+            Key: `branding/managers/${authId}-${Date.now()}.${compressed.ext}`,
             Body: compressed.data,
             ContentType: compressed.contentType,
         };
@@ -158,7 +154,7 @@ export const uploadAgencyLogo = async (req: Request, res: Response): Promise<voi
         const agencyLogoUrl = uploadResult.Location;
 
         const updatedManager = await prisma.manager.update({
-            where: { cognitoId },
+            where: { authId },
             data: { agencyLogoUrl },
         });
 
@@ -170,7 +166,7 @@ export const uploadAgencyLogo = async (req: Request, res: Response): Promise<voi
 
 export const uploadProfileImage = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
         const file = req.file;
 
         if (!file) {
@@ -181,7 +177,7 @@ export const uploadProfileImage = async (req: Request, res: Response): Promise<v
         const compressed = await compressProfileImage(file.buffer);
         const uploadParams = {
             Bucket: process.env.S3_BUCKET_NAME!,
-            Key: `profiles/managers/${cognitoId}-${Date.now()}.${compressed.ext}`,
+            Key: `profiles/managers/${authId}-${Date.now()}.${compressed.ext}`,
             Body: compressed.data,
             ContentType: compressed.contentType,
         };
@@ -194,7 +190,7 @@ export const uploadProfileImage = async (req: Request, res: Response): Promise<v
         const profileImageUrl = uploadResult.Location;
 
         const updatedManager = await prisma.manager.update({
-            where: { cognitoId },
+            where: { authId },
             data: { profileImageUrl },
         });
 
@@ -206,7 +202,7 @@ export const uploadProfileImage = async (req: Request, res: Response): Promise<v
 
 export const submitVerificationDoc = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
         const file = req.file;
 
         if (!file) {
@@ -214,7 +210,7 @@ export const submitVerificationDoc = async (req: Request, res: Response): Promis
             return;
         }
 
-        const manager = await prisma.manager.findUnique({ where: { cognitoId } });
+        const manager = await prisma.manager.findUnique({ where: { authId } });
         if (!manager) {
             res.status(404).json({ message: "Manager not found" });
             return;
@@ -227,7 +223,7 @@ export const submitVerificationDoc = async (req: Request, res: Response): Promis
 
         const uploadParams = {
             Bucket: process.env.S3_BUCKET_NAME!,
-            Key: `verification/managers/${cognitoId}-${Date.now()}-${file.originalname}`,
+            Key: `verification/managers/${authId}-${Date.now()}-${file.originalname}`,
             Body: file.buffer,
             ContentType: file.mimetype,
         };
@@ -238,7 +234,7 @@ export const submitVerificationDoc = async (req: Request, res: Response): Promis
         }).done();
 
         const updated = await prisma.manager.update({
-            where: { cognitoId },
+            where: { authId },
             data: {
                 verificationDocUrl: uploadResult.Location,
                 verificationStatus: "pending",
@@ -253,7 +249,7 @@ export const submitVerificationDoc = async (req: Request, res: Response): Promis
 
 export const uploadSignature = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
         const file = req.file;
 
         if (!file) {
@@ -263,7 +259,7 @@ export const uploadSignature = async (req: Request, res: Response): Promise<void
 
         const uploadParams = {
             Bucket: process.env.S3_BUCKET_NAME!,
-            Key: `signatures/managers/${cognitoId}-${Date.now()}.png`,
+            Key: `signatures/managers/${authId}-${Date.now()}.png`,
             Body: file.buffer,
             ContentType: "image/png",
         };
@@ -274,7 +270,7 @@ export const uploadSignature = async (req: Request, res: Response): Promise<void
         }).done();
 
         const updated = await prisma.manager.update({
-            where: { cognitoId },
+            where: { authId },
             data: { signatureUrl: uploadResult.Location },
         });
 
@@ -290,7 +286,7 @@ export const uploadSignature = async (req: Request, res: Response): Promise<void
 // ownership-verification flow but is scoped to the property the manager runs.
 export const submitOwnershipDocument = async (req: Request, res: Response): Promise<void> => {
     try {
-        const managerCognitoId = req.user!.id;
+        const managerAuthId = req.user!.id;
         const { propertyId, documentType } = req.body;
         const file = req.file;
 
@@ -300,8 +296,8 @@ export const submitOwnershipDocument = async (req: Request, res: Response): Prom
         }
 
         const property = await prisma.property.findFirst({
-            where: { id: Number(propertyId), managerCognitoId },
-            select: { id: true, landlordCognitoId: true },
+            where: { id: Number(propertyId), managerAuthId },
+            select: { id: true, landlordAuthId: true },
         });
         if (!property) {
             res.status(404).json({ message: "Property not found or not managed by you" });
@@ -320,7 +316,7 @@ export const submitOwnershipDocument = async (req: Request, res: Response): Prom
             client: s3Client,
             params: {
                 Bucket: process.env.S3_BUCKET_NAME!,
-                Key: `ownership/managers/${managerCognitoId}/${propertyId}-${Date.now()}-${file.originalname}`,
+                Key: `ownership/managers/${managerAuthId}/${propertyId}-${Date.now()}-${file.originalname}`,
                 Body: file.buffer,
                 ContentType: file.mimetype,
             },
@@ -329,9 +325,9 @@ export const submitOwnershipDocument = async (req: Request, res: Response): Prom
         const verification = await prisma.ownershipVerification.create({
             data: {
                 propertyId: Number(propertyId),
-                submittedByCognitoId: managerCognitoId,
+                submittedByAuthId: managerAuthId,
                 submitterRole: "manager",
-                landlordCognitoId: property.landlordCognitoId ?? null,
+                landlordAuthId: property.landlordAuthId ?? null,
                 documentType: documentType as any,
                 documentUrl: uploadResult.Location!,
             },
@@ -352,9 +348,9 @@ export const submitOwnershipDocument = async (req: Request, res: Response): Prom
 // ─── Get My Ownership Submissions (Manager) ─────────────────
 export const getMyOwnershipDocuments = async (req: Request, res: Response): Promise<void> => {
     try {
-        const managerCognitoId = req.user!.id;
+        const managerAuthId = req.user!.id;
         const verifications = await prisma.ownershipVerification.findMany({
-            where: { submittedByCognitoId: managerCognitoId },
+            where: { submittedByAuthId: managerAuthId },
             include: { property: { select: { id: true, name: true } } },
             orderBy: { createdAt: "desc" },
         });
@@ -366,9 +362,9 @@ export const getMyOwnershipDocuments = async (req: Request, res: Response): Prom
 
 export const getSignature = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
         const manager = await prisma.manager.findUnique({
-            where: { cognitoId },
+            where: { authId },
             select: { signatureUrl: true },
         });
 
@@ -382,11 +378,11 @@ export const getSignature = async (req: Request, res: Response): Promise<void> =
 
 export const getManagerProperties = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
 
         const properties = await prisma.property.findMany({
             where: {
-                managerCognitoId: cognitoId
+                managerAuthId: authId
             },
             include: {
                 location: true
@@ -438,7 +434,7 @@ export const searchManagers = async (req: Request, res: Response): Promise<void>
                 ],
             },
             select: {
-                cognitoId: true,
+                authId: true,
                 name: true,
                 email: true,
                 phoneNumber: true,
@@ -461,7 +457,7 @@ export const searchManagers = async (req: Request, res: Response): Promise<void>
 // and we surface the managed rent-roll (GMV) rather than rent-as-income.
 export const getManagerAnalytics = async (req: Request, res: Response): Promise<void> => {
     try {
-        const managerCognitoId = req.user!.id;
+        const managerAuthId = req.user!.id;
 
         // Tier-gate: analytics requires Pro or higher. Resolve the effective
         // subscription exactly like getMySubscription so the client gate and
@@ -470,7 +466,7 @@ export const getManagerAnalytics = async (req: Request, res: Response): Promise<
         // most recent paid one (an unordered findFirst could otherwise pick a
         // stale Free row and wrongly show the upgrade screen to a Pro agent).
         const entitledSubs = await prisma.subscription.findMany({
-            where: { managerCognitoId, status: { in: ["Active", "CancelPending"] } },
+            where: { managerAuthId, status: { in: ["Active", "CancelPending"] } },
             select: { plan: true },
             orderBy: { startDate: "desc" },
         });
@@ -486,7 +482,7 @@ export const getManagerAnalytics = async (req: Request, res: Response): Promise<
 
         // Managed properties
         const properties = await prisma.property.findMany({
-            where: { managerCognitoId, status: { notIn: ["Removed"] } },
+            where: { managerAuthId, status: { notIn: ["Removed"] } },
             select: { id: true, name: true, totalUnits: true, pricePerMonth: true, status: true },
         });
         const propertyIds = properties.map((p) => p.id);
@@ -524,7 +520,7 @@ export const getManagerAnalytics = async (req: Request, res: Response): Promise<
         sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
 
         const payouts = await prisma.payout.findMany({
-            where: { recipientCognitoId: managerCognitoId, createdAt: { gte: sixMonthsAgo } },
+            where: { recipientAuthId: managerAuthId, createdAt: { gte: sixMonthsAgo } },
             select: { amount: true, status: true, createdAt: true, feeType: true },
         });
 

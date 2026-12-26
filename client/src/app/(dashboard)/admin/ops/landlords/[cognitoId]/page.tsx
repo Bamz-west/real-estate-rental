@@ -12,12 +12,12 @@ import { OpsPagination, OpsLoading, OpsEmpty, Badge, statusTone, fmtNaira } from
 
 export default function OpsLandlordDetail() {
   const params = useParams();
-  const cognitoId = String(params.cognitoId);
+  const authId = String(params.authId);
   const [page, setPage] = useState(1);
   const pageSize = 12;
 
-  const { data, isLoading } = useGetOpsLandlordQuery(cognitoId);
-  const { data: props, isFetching } = useGetOpsPropertiesQuery({ landlordCognitoId: cognitoId, page, pageSize });
+  const { data, isLoading } = useGetOpsLandlordQuery(authId);
+  const { data: props, isFetching } = useGetOpsPropertiesQuery({ landlordAuthId: authId, page, pageSize });
 
   if (isLoading) return <OpsLoading />;
   if (!data?.landlord) return <OpsEmpty icon={User} label="Landlord not found." />;

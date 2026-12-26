@@ -23,19 +23,19 @@ const normaliseUserType = (role: string | undefined): UserType | null => {
 // the caller's personal data as a download. The export itself is audited.
 export const exportMyData = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const userType = normaliseUserType(req.user?.role);
-    if (!cognitoId || !userType) {
+    if (!authId || !userType) {
       res.status(401).json({ error: "Unauthorized" });
       return;
     }
 
-    const bundle = await buildUserDataExport(cognitoId, userType);
+    const bundle = await buildUserDataExport(authId, userType);
 
     await safeRecordAudit({
       action: "account.data_exported",
       entityType: userType.charAt(0).toUpperCase() + userType.slice(1),
-      entityId: cognitoId,
+      entityId: authId,
       metadata: { userType },
     });
 
@@ -54,16 +54,16 @@ export const requestAccountDeletion = async (
   res: Response
 ): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const userType = normaliseUserType(req.user?.role);
     const { reason } = req.body || {};
 
-    if (!cognitoId || !userType) {
+    if (!authId || !userType) {
       res.status(401).json({ error: "Unauthorized" });
       return;
     }
 
-    const result = await scheduleAccountDeletion(cognitoId, userType, cognitoId, reason);
+    const result = await scheduleAccountDeletion(authId, userType, authId, reason);
     if (!result.success) {
       res.status(400).json({ error: result.error });
       return;
@@ -80,15 +80,15 @@ export const cancelDeletion = async (
   res: Response
 ): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const userType = normaliseUserType(req.user?.role);
 
-    if (!cognitoId || !userType) {
+    if (!authId || !userType) {
       res.status(401).json({ error: "Unauthorized" });
       return;
     }
 
-    const result = await cancelAccountDeletion(cognitoId, userType);
+    const result = await cancelAccountDeletion(authId, userType);
     if (!result.success) {
       res.status(400).json({ error: result.error });
       return;
@@ -105,13 +105,13 @@ export const getDeletionStatusEndpoint = async (
   res: Response
 ): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) {
+    const authId = req.user?.id;
+    if (!authId) {
       res.status(401).json({ error: "Unauthorized" });
       return;
     }
 
-    const status = await getDeletionStatus(cognitoId);
+    const status = await getDeletionStatus(authId);
     res.json(status || { status: "none" });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -123,11 +123,11 @@ export const adminDeleteUser = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { cognitoId } = req.params;
+    const { authId } = req.params;
     const { userType, reason, skipGracePeriod } = req.body || {};
-    const adminCognitoId = req.user?.id;
+    const adminAuthId = req.user?.id;
 
-    if (!adminCognitoId || req.user?.role !== "admin") {
+    if (!adminAuthId || req.user?.role !== "admin") {
       res.status(403).json({ error: "Access Denied" });
       return;
     }
@@ -139,25 +139,25 @@ export const adminDeleteUser = async (
 
     // Prevent an admin from silently acting on themselves without an explicit
     // confirmation flag (separate from this endpoint).
-    if (cognitoId === adminCognitoId) {
+    if (authId === adminAuthId) {
       res.status(400).json({ error: "Admins cannot delete their own account via this endpoint" });
       return;
     }
 
     if (skipGracePeriod) {
-      const result = await scheduleAccountDeletion(cognitoId, userType, adminCognitoId, reason);
+      const result = await scheduleAccountDeletion(authId, userType, adminAuthId, reason);
       if (!result.success) {
         res.status(400).json({ error: result.error });
         return;
       }
-      const execResult = await executeAccountDeletion(cognitoId, userType);
+      const execResult = await executeAccountDeletion(authId, userType);
       if (!execResult.success) {
         res.status(400).json({ error: execResult.error });
         return;
       }
       res.json({ message: "Account anonymized immediately" });
     } else {
-      const result = await scheduleAccountDeletion(cognitoId, userType, adminCognitoId, reason);
+      const result = await scheduleAccountDeletion(authId, userType, adminAuthId, reason);
       if (!result.success) {
         res.status(400).json({ error: result.error });
         return;

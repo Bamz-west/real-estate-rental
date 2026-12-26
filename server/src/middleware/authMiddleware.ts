@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from "express";
-import { CognitoJwtVerifier } from "aws-jwt-verify";
+import { verifyAccessToken } from "../lib/supabaseAuth";
 import { updateAuditContext } from "../lib/audit";
 
 declare global {
@@ -11,34 +11,6 @@ declare global {
       };
     }
   }
-}
-
-// Phase 3: admin frontend uses a SEPARATE Cognito App Client so the admin
-// portal can have its own callback URLs, token lifetimes, and (eventually)
-// stricter security settings without affecting the user-facing apps. We
-// accept tokens from either App Client and let role-tier middleware handle
-// scope. If ADMIN_COGNITO_CLIENT_ID isn't set we fall back to the single
-// COGNITO_CLIENT_ID for backwards compatibility.
-let verifier: ReturnType<typeof CognitoJwtVerifier.create> | null = null;
-
-function getVerifier() {
-  if (!verifier) {
-    const userClientId = process.env.COGNITO_CLIENT_ID;
-    const adminClientId = process.env.ADMIN_COGNITO_CLIENT_ID;
-    if (!userClientId) {
-      throw new Error("COGNITO_CLIENT_ID is not set");
-    }
-    const clientIds: string | string[] = adminClientId && adminClientId !== userClientId
-      ? [userClientId, adminClientId]
-      : userClientId;
-
-    verifier = CognitoJwtVerifier.create({
-      userPoolId: process.env.COGNITO_USER_POOL_ID!,
-      tokenUse: "id",
-      clientId: clientIds,
-    });
-  }
-  return verifier;
 }
 
 // Dev bypass is only usable when:
@@ -89,15 +61,14 @@ export const authMiddleware = (allowedRoles: string[]) => {
     }
 
     try {
-      const payload = await getVerifier().verify(token);
-
-      const userRole = (payload["custom:role"] as string) || "";
+      const verified = await verifyAccessToken(token);
+      const userRole = verified.role;
 
       req.user = {
-        id: payload.sub!,
+        id: verified.id,
         role: userRole,
       };
-      updateAuditContext({ actorType: "User", actorId: payload.sub! });
+      updateAuditContext({ actorType: "User", actorId: verified.id });
 
       const hasAccess = allowedRoles.includes(userRole.toLowerCase());
 
@@ -115,9 +86,9 @@ export const authMiddleware = (allowedRoles: string[]) => {
   };
 };
 
-// Enforces that the :cognitoId URL parameter matches the authenticated user.
+// Enforces that the :authId URL parameter matches the authenticated user.
 // Admins bypass this check. Use on self-service user routes.
-export const requireSelf = (paramName: string = "cognitoId") => {
+export const requireSelf = (paramName: string = "authId") => {
   return (req: Request, res: Response, next: NextFunction): void => {
     if (!req.user) {
       res.status(401).json({ message: "Unauthorized" });

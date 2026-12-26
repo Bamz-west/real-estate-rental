@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Download, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { fetchAuthSession } from "aws-amplify/auth";
+import { authHeaders as supabaseAuthHeaders } from "@/lib/auth";
 import { toast } from "sonner";
 
 // Self-service data portability (NDPR/GDPR). Streams the authenticated user's
@@ -23,9 +23,7 @@ async function authHeaders(): Promise<Record<string, string>> {
       }
     }
   }
-  const session = await fetchAuthSession();
-  const idToken = session.tokens?.idToken?.toString();
-  return idToken ? { Authorization: `Bearer ${idToken}` } : {};
+  return supabaseAuthHeaders();
 }
 
 const DataPrivacyCard = () => {

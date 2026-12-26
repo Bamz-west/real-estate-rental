@@ -68,8 +68,8 @@ const SubscriptionPage = () => {
   const { data: authUser } = useGetAuthUserQuery();
   const { data: subscription, isLoading } = useGetMySubscriptionQuery();
   const { data: properties } = useGetManagerPropertiesQuery(
-    authUser?.cognitoInfo?.userId || "",
-    { skip: !authUser?.cognitoInfo?.userId }
+    authUser?.authInfo?.userId || "",
+    { skip: !authUser?.authInfo?.userId }
   );
   const [subscribeMutation, { isLoading: isSubscribing }] = useSubscribeMutation();
   const [cancelMutation, { isLoading: isCancelling }] = useCancelSubscriptionMutation();

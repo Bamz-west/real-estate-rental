@@ -1,9 +1,37 @@
 import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
+import nodemailer, { Transporter } from "nodemailer";
 import { prisma } from "./prisma";
 
-const sesClient = new SESClient({
-  region: process.env.AWS_REGION,
-});
+// ─── TRANSPORT ──────────────────────────────────────────────
+// SMTP when SMTP_HOST is set (the demo deployment: Brevo, Resend, Mailgun…,
+// usually the same account Supabase Auth sends its codes through). Otherwise
+// AWS SES, as before. The from-address must be a verified sender/domain on
+// whichever provider is used.
+const SMTP_HOST = process.env.SMTP_HOST?.trim() || undefined;
+
+let sesClient: SESClient | null = null;
+let smtpTransport: Transporter | null = null;
+
+function getSmtpTransport(): Transporter {
+  if (!smtpTransport) {
+    const port = Number(process.env.SMTP_PORT) || 587;
+    smtpTransport = nodemailer.createTransport({
+      host: SMTP_HOST,
+      port,
+      secure: port === 465, // 587 upgrades with STARTTLS
+      requireTLS: port !== 465,
+      auth: process.env.SMTP_USER
+        ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+        : undefined,
+    });
+  }
+  return smtpTransport;
+}
+
+function getSesClient(): SESClient {
+  if (!sesClient) sesClient = new SESClient({ region: process.env.AWS_REGION });
+  return sesClient;
+}
 
 // Cache suppressed addresses for 60s — bounce list rarely changes and we send
 // dozens of emails per request burst. The DB lookup adds latency we don't need.
@@ -82,6 +110,16 @@ async function sendEmail({ to, subject, html }: EmailParams): Promise<void> {
     return;
   }
 
+  if (SMTP_HOST) {
+    await getSmtpTransport().sendMail({
+      from: `${APP_NAME} <${FROM_EMAIL}>`,
+      to,
+      subject,
+      html: wrapInLayout(html),
+    });
+    return;
+  }
+
   const command = new SendEmailCommand({
     Source: `${APP_NAME} <${FROM_EMAIL}>`,
     Destination: { ToAddresses: [to] },
@@ -94,7 +132,7 @@ async function sendEmail({ to, subject, html }: EmailParams): Promise<void> {
     },
   });
 
-  await sesClient.send(command);
+  await getSesClient().send(command);
 }
 
 function wrapInLayout(content: string): string {

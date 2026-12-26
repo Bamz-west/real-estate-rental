@@ -82,7 +82,7 @@ export const createBooking = async (
   res: Response
 ): Promise<void> => {
   try {
-    const tenantCognitoId = req.user!.id;
+    const tenantAuthId = req.user!.id;
     const {
       propertyId,
       checkIn,
@@ -177,7 +177,7 @@ export const createBooking = async (
     const booking = await prisma.booking.create({
       data: {
         propertyId: Number(propertyId),
-        tenantCognitoId,
+        tenantAuthId,
         checkIn: checkInDate,
         checkOut: checkOutDate,
         nights,
@@ -209,7 +209,7 @@ export const initiateBookingPayment = async (
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    const tenantCognitoId = req.user!.id;
+    const tenantAuthId = req.user!.id;
 
     const booking = await prisma.booking.findUnique({
       where: { id: Number(id) },
@@ -220,7 +220,7 @@ export const initiateBookingPayment = async (
       res.status(404).json({ message: "Booking not found" });
       return;
     }
-    if (booking.tenantCognitoId !== tenantCognitoId) {
+    if (booking.tenantAuthId !== tenantAuthId) {
       res.status(403).json({ message: "You can only pay for your own bookings" });
       return;
     }
@@ -272,7 +272,7 @@ export const verifyBookingPayment = async (
 
     const booking = await prisma.booking.findUnique({
       where: { paymentReference: reference },
-      include: { property: { select: { managerCognitoId: true, landlordCognitoId: true } } },
+      include: { property: { select: { managerAuthId: true, landlordAuthId: true } } },
     });
     if (!booking) {
       res.status(404).json({ message: "Booking not found for this reference" });
@@ -281,9 +281,9 @@ export const verifyBookingPayment = async (
 
     const callerId = req.user?.id;
     const callerRole = req.user?.role;
-    const isTenant = booking.tenantCognitoId === callerId;
-    const isMgr = booking.property.managerCognitoId === callerId;
-    const isOwner = booking.property.landlordCognitoId === callerId;
+    const isTenant = booking.tenantAuthId === callerId;
+    const isMgr = booking.property.managerAuthId === callerId;
+    const isOwner = booking.property.landlordAuthId === callerId;
     if (callerRole !== "admin" && !isTenant && !isMgr && !isOwner) {
       res.status(403).json({ message: "Access Denied" });
       return;
@@ -312,7 +312,7 @@ export const confirmBooking = async (
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    const managerCognitoId = req.user!.id;
+    const managerAuthId = req.user!.id;
 
     const booking = await prisma.booking.findUnique({
       where: { id: Number(id) },
@@ -324,8 +324,8 @@ export const confirmBooking = async (
       return;
     }
 
-    const isMgr = booking.property.managerCognitoId === managerCognitoId;
-    const isOwner = booking.property.landlordCognitoId === managerCognitoId;
+    const isMgr = booking.property.managerAuthId === managerAuthId;
+    const isOwner = booking.property.landlordAuthId === managerAuthId;
     const callerRole = req.user?.role;
     if (callerRole !== "admin" && !isMgr && !isOwner) {
       res
@@ -360,7 +360,7 @@ export const confirmBooking = async (
 
     // Triple-notify tenant: booking confirmed
     await tripleNotify({
-      userCognitoId: booking.tenantCognitoId,
+      userAuthId: booking.tenantAuthId,
       userType: "tenant",
       type: "BookingConfirmed",
       title: "Booking Confirmed",
@@ -399,9 +399,9 @@ export const cancelBooking = async (
     }
 
     // Allow tenant, property manager, owning landlord, or admin to cancel.
-    const isTenant = booking.tenantCognitoId === userId;
-    const isManager = booking.property.managerCognitoId === userId;
-    const isLandlord = booking.property.landlordCognitoId === userId;
+    const isTenant = booking.tenantAuthId === userId;
+    const isManager = booking.property.managerAuthId === userId;
+    const isLandlord = booking.property.landlordAuthId === userId;
     const callerRole = req.user?.role;
 
     if (!isTenant && !isManager && !isLandlord && callerRole !== "admin") {
@@ -451,7 +451,7 @@ export const cancelBooking = async (
 
     // Triple-notify tenant: booking cancelled
     await tripleNotify({
-      userCognitoId: booking.tenantCognitoId,
+      userAuthId: booking.tenantAuthId,
       userType: "tenant",
       type: "BookingCancelled",
       title: "Booking Cancelled",
@@ -462,9 +462,9 @@ export const cancelBooking = async (
     });
 
     // Triple-notify manager if tenant cancelled
-    if (isTenant && booking.property.managerCognitoId) {
+    if (isTenant && booking.property.managerAuthId) {
       await tripleNotify({
-        userCognitoId: booking.property.managerCognitoId,
+        userAuthId: booking.property.managerAuthId,
         userType: "manager",
         type: "BookingCancelled",
         title: "Booking Cancelled by Tenant",
@@ -489,10 +489,10 @@ export const getMyBookings = async (
   res: Response
 ): Promise<void> => {
   try {
-    const tenantCognitoId = req.user!.id;
+    const tenantAuthId = req.user!.id;
     const { status } = req.query;
 
-    const where: any = { tenantCognitoId };
+    const where: any = { tenantAuthId };
     if (status) {
       where.status = status as string;
     }
@@ -520,7 +520,7 @@ export const getPropertyBookings = async (
 ): Promise<void> => {
   try {
     const { propertyId } = req.params;
-    const managerCognitoId = req.user!.id;
+    const managerAuthId = req.user!.id;
 
     const property = await prisma.property.findUnique({
       where: { id: Number(propertyId) },
@@ -532,8 +532,8 @@ export const getPropertyBookings = async (
     }
 
     const propCallerRole = req.user?.role;
-    const propIsMgr = property.managerCognitoId === managerCognitoId;
-    const propIsOwner = property.landlordCognitoId === managerCognitoId;
+    const propIsMgr = property.managerAuthId === managerAuthId;
+    const propIsOwner = property.landlordAuthId === managerAuthId;
     if (propCallerRole !== "admin" && !propIsMgr && !propIsOwner) {
       res.status(403).json({ message: "Not authorized" });
       return;
@@ -544,7 +544,7 @@ export const getPropertyBookings = async (
       include: {
         tenant: {
           select: {
-            cognitoId: true,
+            authId: true,
             name: true,
             email: true,
             phoneNumber: true,
@@ -569,11 +569,11 @@ export const getManagerBookings = async (
   res: Response
 ): Promise<void> => {
   try {
-    const managerCognitoId = req.user!.id;
+    const managerAuthId = req.user!.id;
     const { status } = req.query;
 
     const where: any = {
-      property: { managerCognitoId },
+      property: { managerAuthId },
     };
     if (status) {
       where.status = status as string;
@@ -585,7 +585,7 @@ export const getManagerBookings = async (
         property: { include: { location: true } },
         tenant: {
           select: {
-            cognitoId: true,
+            authId: true,
             name: true,
             email: true,
             phoneNumber: true,

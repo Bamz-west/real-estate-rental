@@ -5,7 +5,7 @@ import { z } from "zod";
 // the user has filled in their profile. The profile-completion flow (see
 // server/src/lib/profileCompleteness.ts) gates features until it's set.
 export const createTenantSchema = z.object({
-  cognitoId: z.string().min(1),
+  authId: z.string().min(1),
   name: z.string().min(1).max(100),
   email: z.string().email(),
   phoneNumber: z.string().max(20).optional().default(""),
@@ -21,7 +21,7 @@ export const updateTenantSchema = z.object({
 
 // ─── Manager Schemas ───
 export const createManagerSchema = z.object({
-  cognitoId: z.string().min(1),
+  authId: z.string().min(1),
   name: z.string().min(1).max(100),
   email: z.string().email(),
   phoneNumber: z.string().max(20).optional().default(""),
@@ -38,7 +38,7 @@ export const updateManagerSchema = z.object({
 
 // ─── Landlord Schemas ───
 export const createLandlordSchema = z.object({
-  cognitoId: z.string().min(1),
+  authId: z.string().min(1),
   name: z.string().min(1).max(100),
   email: z.string().email(),
   phoneNumber: z.string().max(20).optional().default(""),
@@ -52,8 +52,8 @@ export const updateLandlordSchema = z.object({
 });
 
 // ─── Application Schemas ───
-// status and tenantCognitoId are never accepted from the client — they are
-// determined by the server (status = "Pending", tenantCognitoId = req.user.id).
+// status and tenantAuthId are never accepted from the client — they are
+// determined by the server (status = "Pending", tenantAuthId = req.user.id).
 export const createApplicationSchema = z.object({
   applicationDate: z.string().or(z.date()),
   propertyId: z.number().int().positive(),

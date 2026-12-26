@@ -1,6 +1,5 @@
 import { Request, Response } from "express";
-import { S3Client } from "@aws-sdk/client-s3";
-import { Upload } from "@aws-sdk/lib-storage";
+import { Upload, s3Client } from "../lib/storage";
 import { prisma } from "../lib/prisma";
 import { isTenantProfileComplete, isManagerProfileComplete } from "../lib/profileCompleteness";
 import { emitToUser } from "../lib/socket";
@@ -8,17 +7,14 @@ import { sendVerificationApproved, sendVerificationRejected } from "../lib/email
 import { recordAudit } from "../lib/audit";
 import { koboToNaira } from "../lib/revenueLedger";
 
-const s3Client = new S3Client({
-  region: process.env.AWS_REGION,
-});
 
 // ─── Admin Profile ───
 
 export const getAdmin = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { cognitoId } = req.params;
+    const { authId } = req.params;
     const admin = await prisma.admin.findUnique({
-      where: { cognitoId },
+      where: { authId },
     });
 
     if (!admin) {
@@ -102,7 +98,7 @@ export const approveListing = async (req: Request, res: Response): Promise<void>
     const { id } = req.params;
     const adminId = req.user?.id;
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId: adminId } });
+    const admin = await prisma.admin.findUnique({ where: { authId: adminId } });
 
     // Gate: a listing may only go Live once an ownership/authority document has
     // been verified for it. Approving the listing without that check would
@@ -162,7 +158,7 @@ export const rejectListing = async (req: Request, res: Response): Promise<void> 
     const { reason } = req.body;
     const adminId = req.user?.id;
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId: adminId } });
+    const admin = await prisma.admin.findUnique({ where: { authId: adminId } });
 
     const property = await prisma.property.update({
       where: { id: Number(id) },
@@ -196,7 +192,7 @@ export const setListingVerified = async (req: Request, res: Response): Promise<v
     const { verified } = req.body as { verified: boolean };
     const adminId = req.user?.id;
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId: adminId } });
+    const admin = await prisma.admin.findUnique({ where: { authId: adminId } });
 
     const property = await prisma.property.update({
       where: { id: Number(id) },
@@ -229,7 +225,7 @@ export const suspendListing = async (req: Request, res: Response): Promise<void>
     const { reason } = req.body;
     const adminId = req.user?.id;
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId: adminId } });
+    const admin = await prisma.admin.findUnique({ where: { authId: adminId } });
 
     const property = await prisma.property.update({
       where: { id: Number(id) },
@@ -335,11 +331,11 @@ export const getAllUsers = async (req: Request, res: Response): Promise<void> =>
 
 export const getUserDetail = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { cognitoId } = req.params;
+    const { authId } = req.params;
 
     // Try tenant first
     const tenant = await prisma.tenant.findUnique({
-      where: { cognitoId },
+      where: { authId },
       include: {
         properties: { include: { location: true } },
         applications: { include: { property: true } },
@@ -354,7 +350,7 @@ export const getUserDetail = async (req: Request, res: Response): Promise<void> 
 
     // Try manager
     const manager = await prisma.manager.findUnique({
-      where: { cognitoId },
+      where: { authId },
       include: {
         managedProperties: { include: { location: true } },
       },
@@ -415,7 +411,7 @@ export const resolveReport = async (req: Request, res: Response): Promise<void> 
     const { resolution } = req.body;
     const adminId = req.user?.id;
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId: adminId } });
+    const admin = await prisma.admin.findUnique({ where: { authId: adminId } });
 
     const report = await prisma.report.update({
       where: { id: Number(id) },
@@ -451,7 +447,7 @@ export const dismissReport = async (req: Request, res: Response): Promise<void> 
     const { reason } = req.body;
     const adminId = req.user?.id;
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId: adminId } });
+    const admin = await prisma.admin.findUnique({ where: { authId: adminId } });
 
     const report = await prisma.report.update({
       where: { id: Number(id) },
@@ -529,7 +525,7 @@ export const createReport = async (req: Request, res: Response): Promise<void> =
 
 export const verifyUser = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { cognitoId } = req.params;
+    const { authId } = req.params;
     const { userType, action, note } = req.body;
     const adminId = req.user?.id;
 
@@ -538,12 +534,12 @@ export const verifyUser = async (req: Request, res: Response): Promise<void> => 
       return;
     }
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId: adminId } });
+    const admin = await prisma.admin.findUnique({ where: { authId: adminId } });
     const isVerify = action === "verify";
 
     if (userType === "tenant") {
       const tenant = await prisma.tenant.update({
-        where: { cognitoId },
+        where: { authId },
         data: {
           isVerified: isVerify,
           ninVerified: isVerify,
@@ -558,11 +554,11 @@ export const verifyUser = async (req: Request, res: Response): Promise<void> => 
             adminId: admin.id,
             action: isVerify ? "verified_user" : "unverified_user",
             targetType: "tenant",
-            targetId: cognitoId,
+            targetId: authId,
           },
         });
       }
-      emitToUser(cognitoId, "verification_update", {
+      emitToUser(authId, "verification_update", {
         status: isVerify ? "approved" : "rejected",
         userType: "tenant",
       });
@@ -577,7 +573,7 @@ export const verifyUser = async (req: Request, res: Response): Promise<void> => 
       res.json({ ...tenant, userType: "tenant" });
     } else {
       const manager = await prisma.manager.update({
-        where: { cognitoId },
+        where: { authId },
         data: {
           isVerified: isVerify,
           verificationStatus: isVerify ? "approved" : "rejected",
@@ -591,11 +587,11 @@ export const verifyUser = async (req: Request, res: Response): Promise<void> => 
             adminId: admin.id,
             action: isVerify ? "verified_user" : "unverified_user",
             targetType: "manager",
-            targetId: cognitoId,
+            targetId: authId,
           },
         });
       }
-      emitToUser(cognitoId, "verification_update", {
+      emitToUser(authId, "verification_update", {
         status: isVerify ? "approved" : "rejected",
         userType: "manager",
       });
@@ -668,11 +664,11 @@ export const batchVerifyUsers = async (req: Request, res: Response): Promise<voi
       return;
     }
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId: adminId } });
+    const admin = await prisma.admin.findUnique({ where: { authId: adminId } });
     const isVerify = action === "verify";
 
     const results = await Promise.allSettled(
-      users.map(async ({ cognitoId, userType }: { cognitoId: string; userType: string }) => {
+      users.map(async ({ authId, userType }: { authId: string; userType: string }) => {
         const model = userType === "tenant" ? prisma.tenant : prisma.manager;
         const updateData: any = {
           isVerified: isVerify,
@@ -683,7 +679,7 @@ export const batchVerifyUsers = async (req: Request, res: Response): Promise<voi
         if (userType === "tenant") updateData.ninVerified = isVerify;
 
         const user = await (model as any).update({
-          where: { cognitoId },
+          where: { authId },
           data: updateData,
         });
 
@@ -693,12 +689,12 @@ export const batchVerifyUsers = async (req: Request, res: Response): Promise<voi
               adminId: admin.id,
               action: isVerify ? "verified_user" : "unverified_user",
               targetType: userType,
-              targetId: cognitoId,
+              targetId: authId,
             },
           });
         }
 
-        emitToUser(cognitoId, "verification_update", {
+        emitToUser(authId, "verification_update", {
           status: isVerify ? "approved" : "rejected",
           userType,
         });
@@ -711,13 +707,13 @@ export const batchVerifyUsers = async (req: Request, res: Response): Promise<voi
             .catch((err) => console.error("Email error:", err.message));
         }
 
-        return { cognitoId, success: true };
+        return { authId, success: true };
       })
     );
 
     const formatted = results.map((r, i) => {
       if (r.status === "fulfilled") return r.value;
-      return { cognitoId: users[i].cognitoId, success: false, error: (r.reason as Error).message };
+      return { authId: users[i].authId, success: false, error: (r.reason as Error).message };
     });
 
     const successCount = formatted.filter((r) => r.success).length;
@@ -743,7 +739,7 @@ export const getPendingAppeals = async (req: Request, res: Response): Promise<vo
       appeals.map(async (appeal) => {
         const model = appeal.userType === "tenant" ? prisma.tenant : prisma.manager;
         const user = await (model as any).findUnique({
-          where: { cognitoId: appeal.cognitoId },
+          where: { authId: appeal.authId },
           select: { name: true, email: true, profileImageUrl: true, verificationDocUrl: true, verificationNote: true },
         });
         return { ...appeal, user };
@@ -781,7 +777,7 @@ export const reviewAppeal = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId: adminId } });
+    const admin = await prisma.admin.findUnique({ where: { authId: adminId } });
     const isApprove = action === "approve";
 
     // Update appeal
@@ -806,7 +802,7 @@ export const reviewAppeal = async (req: Request, res: Response): Promise<void> =
     if (appeal.userType === "tenant") updateData.ninVerified = isApprove;
 
     const user = await (model as any).update({
-      where: { cognitoId: appeal.cognitoId },
+      where: { authId: appeal.authId },
       data: updateData,
     });
 
@@ -817,14 +813,14 @@ export const reviewAppeal = async (req: Request, res: Response): Promise<void> =
           adminId: admin.id,
           action: isApprove ? "appeal_approved" : "appeal_rejected",
           targetType: appeal.userType,
-          targetId: appeal.cognitoId,
+          targetId: appeal.authId,
           reason: note,
         },
       });
     }
 
     // Notifications
-    emitToUser(appeal.cognitoId, "verification_update", {
+    emitToUser(appeal.authId, "verification_update", {
       status: isApprove ? "approved" : "rejected",
       userType: appeal.userType,
     });
@@ -950,7 +946,7 @@ export const getFlaggedListings = async (req: Request, res: Response): Promise<v
       },
       include: {
         location: true,
-        manager: { select: { name: true, email: true, cognitoId: true, isVerified: true } },
+        manager: { select: { name: true, email: true, authId: true, isVerified: true } },
       },
       orderBy: { fraudScore: "desc" },
       take: 50,
@@ -1004,7 +1000,7 @@ export const uploadLawyerStamp = async (req: Request, res: Response): Promise<vo
     });
 
     const adminId = req.user?.id;
-    const admin = await prisma.admin.findUnique({ where: { cognitoId: adminId } });
+    const admin = await prisma.admin.findUnique({ where: { authId: adminId } });
     if (admin) {
       await prisma.adminAction.create({
         data: {

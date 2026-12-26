@@ -53,7 +53,7 @@ export function requireFreshMfa(opts?: { withinMinutes?: number; required?: bool
       return next();
     }
 
-    const fresh = await isMfaFresh({ userCognitoId: req.user.id, withinMinutes });
+    const fresh = await isMfaFresh({ userAuthId: req.user.id, withinMinutes });
     if (!fresh) {
       res.status(403).json({
         code: "mfa_required",

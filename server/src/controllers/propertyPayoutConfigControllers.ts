@@ -22,8 +22,8 @@ export async function getPayoutConfig(req: Request, res: Response): Promise<void
       select: {
         id: true,
         name: true,
-        managerCognitoId: true,
-        landlordCognitoId: true,
+        managerAuthId: true,
+        landlordAuthId: true,
       },
     });
     if (!property) {
@@ -39,7 +39,7 @@ export async function getPayoutConfig(req: Request, res: Response): Promise<void
 }
 
 // PUT /admin/properties/:propertyId/payout-config
-// Body: { landlordRentSharePct, managerRentSharePct, agentFeeRecipientCognitoId?,
+// Body: { landlordRentSharePct, managerRentSharePct, agentFeeRecipientAuthId?,
 //         agentFeeRecipientType?, latePenaltyHavynPct?, latePenaltyLandlordPct? }
 export async function updatePayoutConfig(req: Request, res: Response): Promise<void> {
   try {
@@ -55,7 +55,7 @@ export async function updatePayoutConfig(req: Request, res: Response): Promise<v
       return;
     }
 
-    const adminRow = await prisma.admin.findUnique({ where: { cognitoId: req.user!.id } });
+    const adminRow = await prisma.admin.findUnique({ where: { authId: req.user!.id } });
 
     const before = await prisma.propertyPayoutConfig.findUnique({ where: { propertyId } });
 
@@ -63,7 +63,7 @@ export async function updatePayoutConfig(req: Request, res: Response): Promise<v
       propertyId,
       landlordRentSharePct: req.body.landlordRentSharePct,
       managerRentSharePct: req.body.managerRentSharePct,
-      agentFeeRecipientCognitoId: req.body.agentFeeRecipientCognitoId,
+      agentFeeRecipientAuthId: req.body.agentFeeRecipientAuthId,
       agentFeeRecipientType: req.body.agentFeeRecipientType,
       latePenaltyHavynPct: req.body.latePenaltyHavynPct,
       latePenaltyLandlordPct: req.body.latePenaltyLandlordPct,

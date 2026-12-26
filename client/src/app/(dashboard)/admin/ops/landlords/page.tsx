@@ -77,8 +77,8 @@ export default function OpsLandlordsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {data.data.map((l: any) => (
               <Link
-                key={l.cognitoId}
-                href={`/admin/ops/landlords/${l.cognitoId}`}
+                key={l.authId}
+                href={`/admin/ops/landlords/${l.authId}`}
                 className="group bg-card rounded-2xl border border-border/50 shadow-sm p-5 hover:shadow-md hover:border-primary-200 transition-all flex flex-col"
               >
                 <div className="flex items-center gap-3">
@@ -128,7 +128,7 @@ export default function OpsLandlordsPage() {
                       onChange={(e) => {
                         const v = e.target.value;
                         const opsAgentId = v === "" ? null : v === "auto" ? "auto" : Number(v);
-                        assign({ cognitoId: l.cognitoId, opsAgentId });
+                        assign({ authId: l.authId, opsAgentId });
                       }}
                       className="w-full px-2 py-1.5 rounded-lg border border-border bg-card text-xs text-foreground"
                     >

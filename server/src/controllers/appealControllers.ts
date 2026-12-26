@@ -7,11 +7,11 @@ import { prisma } from "../lib/prisma";
  */
 export const submitAppeal = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const userType = req.user?.role;
     const { reason, documentUrls } = req.body;
 
-    if (!cognitoId || !userType) {
+    if (!authId || !userType) {
       res.status(400).json({ message: "Invalid request" });
       return;
     }
@@ -23,7 +23,7 @@ export const submitAppeal = async (req: Request, res: Response): Promise<void> =
 
     // Check user's verification status — only rejected users can appeal
     const model = userType === "tenant" ? prisma.tenant : prisma.manager;
-    const user = await (model as any).findUnique({ where: { cognitoId } });
+    const user = await (model as any).findUnique({ where: { authId } });
 
     if (!user) {
       res.status(404).json({ message: "User not found" });
@@ -37,7 +37,7 @@ export const submitAppeal = async (req: Request, res: Response): Promise<void> =
 
     // Check for existing pending appeal
     const existingAppeal = await prisma.verificationAppeal.findFirst({
-      where: { cognitoId, status: "Pending" },
+      where: { authId, status: "Pending" },
     });
 
     if (existingAppeal) {
@@ -48,7 +48,7 @@ export const submitAppeal = async (req: Request, res: Response): Promise<void> =
     // Create the appeal
     const appeal = await prisma.verificationAppeal.create({
       data: {
-        cognitoId,
+        authId,
         userType,
         reason: reason.trim(),
         documentUrls: documentUrls || [],
@@ -57,7 +57,7 @@ export const submitAppeal = async (req: Request, res: Response): Promise<void> =
 
     // Update user status to appeal_pending
     await (model as any).update({
-      where: { cognitoId },
+      where: { authId },
       data: { verificationStatus: "appeal_pending" },
     });
 
@@ -73,15 +73,15 @@ export const submitAppeal = async (req: Request, res: Response): Promise<void> =
  */
 export const getMyAppeal = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
 
-    if (!cognitoId) {
+    if (!authId) {
       res.status(400).json({ message: "Invalid request" });
       return;
     }
 
     const appeal = await prisma.verificationAppeal.findFirst({
-      where: { cognitoId },
+      where: { authId },
       orderBy: { createdAt: "desc" },
     });
 

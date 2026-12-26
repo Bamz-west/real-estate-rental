@@ -6,9 +6,9 @@ import { ShieldCheck, Building, CheckCircle2, Headset, FileText, Wrench } from "
 
 const LandlordManagementPage = () => {
   const { data: authUser } = useGetAuthUserQuery();
-  const cognitoId = authUser?.cognitoInfo?.userId;
-  const { data: properties, isLoading } = useGetLandlordPropertiesQuery(cognitoId!, {
-    skip: !cognitoId,
+  const authId = authUser?.authInfo?.userId;
+  const { data: properties, isLoading } = useGetLandlordPropertiesQuery(authId!, {
+    skip: !authId,
   });
 
   return (

@@ -28,11 +28,11 @@ function iso(d: Date | null | undefined): string {
 }
 
 export async function getTenantFinancialActivity(
-  cognitoId: string
+  authId: string
 ): Promise<FinancialActivityEntry[]> {
   const [apps, invoices, payments, refunds] = await Promise.all([
     prisma.application.findMany({
-      where: { tenantCognitoId: cognitoId, applicationFeePaid: true },
+      where: { tenantAuthId: authId, applicationFeePaid: true },
       select: {
         id: true,
         applicationFeeRef: true,
@@ -42,7 +42,7 @@ export async function getTenantFinancialActivity(
       },
     }),
     prisma.moveInInvoice.findMany({
-      where: { tenantCognitoId: cognitoId },
+      where: { tenantAuthId: authId },
       select: {
         id: true,
         leaseId: true,
@@ -56,7 +56,7 @@ export async function getTenantFinancialActivity(
       },
     }),
     prisma.payment.findMany({
-      where: { lease: { tenantCognitoId: cognitoId } },
+      where: { lease: { tenantAuthId: authId } },
       select: {
         id: true,
         leaseId: true,
@@ -71,13 +71,13 @@ export async function getTenantFinancialActivity(
       orderBy: { dueDate: "asc" },
     }),
     prisma.refund.findMany({
-      where: { tenantCognitoId: cognitoId },
+      where: { tenantAuthId: authId },
       select: { id: true, amount: true, status: true, createdAt: true, reason: true },
     }),
   ]);
 
   const bookings = await prisma.booking.findMany({
-    where: { tenantCognitoId: cognitoId, paidAt: { not: null } },
+    where: { tenantAuthId: authId, paidAt: { not: null } },
     select: {
       id: true,
       totalAmount: true,
@@ -179,15 +179,15 @@ export async function getTenantFinancialActivity(
 }
 
 export async function getOwnerFinancialActivity(
-  cognitoId: string,
+  authId: string,
   role: "manager" | "landlord" | "admin"
 ): Promise<FinancialActivityEntry[]> {
   const propertyFilter =
     role === "admin"
       ? {}
       : role === "landlord"
-      ? { landlordCognitoId: cognitoId }
-      : { managerCognitoId: cognitoId };
+      ? { landlordAuthId: authId }
+      : { managerAuthId: authId };
 
   const [invoices, payments, payouts] = await Promise.all([
     prisma.moveInInvoice.findMany({
@@ -204,7 +204,7 @@ export async function getOwnerFinancialActivity(
         paidAt: true,
         createdAt: true,
         paystackReference: true,
-        tenantCognitoId: true,
+        tenantAuthId: true,
         application: { select: { property: { select: { name: true } }, name: true } },
         lease: { select: { property: { select: { name: true } }, tenant: { select: { name: true } } } },
       },
@@ -224,7 +224,7 @@ export async function getOwnerFinancialActivity(
       orderBy: { dueDate: "desc" },
     }),
     prisma.payout.findMany({
-      where: { recipientCognitoId: cognitoId },
+      where: { recipientAuthId: authId },
       select: {
         id: true,
         amount: true,

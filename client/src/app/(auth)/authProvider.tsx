@@ -1,22 +1,9 @@
 import React, { useEffect } from 'react';
-import { Amplify } from 'aws-amplify';
-
-import { useAuthenticator } from '@aws-amplify/ui-react';
-import '@aws-amplify/ui-react/styles.css';
 import { usePathname, useRouter } from 'next/navigation';
+import { useAuthStatus } from '@/lib/auth';
 
-
-Amplify.configure({
-    Auth: {
-        Cognito: {
-            userPoolId: process.env.NEXT_PUBLIC_AWS_COGNITO_USER_POOL_ID!,
-            userPoolClientId: process.env.NEXT_PUBLIC_AWS_COGNITO_USER_POOL_CLIENT_ID!
-        }
-    }
-});
-
-// Branded full-screen loader shown while Amplify resolves the auth session.
-// We deliberately render this (never Amplify's built-in <Authenticator> form)
+// Branded full-screen loader shown while the auth session resolves.
+// We deliberately render this (never a stock sign-in form)
 // so a freshly signed-in user navigating to the dashboard never sees a stray
 // sign-in form flash before their session propagates.
 function AuthLoader() {
@@ -33,18 +20,17 @@ function AuthLoader() {
 const Auth = ({ children }: { children: React.ReactNode }) => {
 
     // authStatus: 'configuring' (resolving session) | 'authenticated' | 'unauthenticated'.
-    // Driving off this instead of <Authenticator> lets us control exactly what
-    // renders during each phase — a loader, a redirect, or the children — and
-    // never Amplify's default form.
-    const { authStatus } = useAuthenticator((context) => [context.authStatus]);
+    // Driving off this lets us control exactly what renders during each
+    // phase — a loader, a redirect, or the children.
+    const authStatus = useAuthStatus();
     const router = useRouter();
     const pathname = usePathname();
 
     const isAuthPage = pathname.match(/^\/(signin|signup|admin-login)$/);
     const isAdminLogin = pathname === '/admin-login';
-    // /admin-login runs a multi-step flow (Cognito signIn → admin/me check →
+    // /admin-login runs a multi-step flow (signIn → admin/me check →
     // MFA enroll/verify → /admin/dashboard) and *must* keep rendering after
-    // Cognito returns a `user`. So it's an auth page for layout purposes
+    // sign-in returns a `user`. So it's an auth page for layout purposes
     // (don't gate it) but not for redirect purposes (don't bounce a mid-flow
     // signed-in user away).
     const isPostSignInRedirectPage = isAuthPage && !isAdminLogin;
@@ -72,7 +58,7 @@ const Auth = ({ children }: { children: React.ReactNode }) => {
         return <>{children}</>;
     }
 
-    // Cognito mode redirects, keyed off authStatus:
+    // Real-auth redirects, keyed off authStatus:
     //  - signed-in user sitting on /signin or /signup → bounce home
     //  - signed-out user hitting a dashboard route → bounce to custom /signin
     // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -89,7 +75,7 @@ const Auth = ({ children }: { children: React.ReactNode }) => {
     if (isDashboardPage) {
         // Still resolving the session, or signed-out (redirect effect above is
         // about to fire) → show the loader rather than flashing protected UI or
-        // Amplify's stock form.
+        // a stock form.
         if (authStatus !== 'authenticated') {
             return <AuthLoader />;
         }

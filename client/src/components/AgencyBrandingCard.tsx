@@ -12,7 +12,7 @@ import { Building2, Lock, Upload, Sparkles, ArrowRight, Check } from "lucide-rea
 
 const PRESET_COLORS = ["#2563eb", "#7c3aed", "#0891b2", "#059669", "#d97706", "#dc2626", "#db2777", "#475569"];
 
-const AgencyBrandingCard = ({ manager, cognitoId }: { manager: any; cognitoId?: string }) => {
+const AgencyBrandingCard = ({ manager, authId }: { manager: any; authId?: string }) => {
   const { data: subscription } = useGetMySubscriptionQuery();
   const [uploadLogo, { isLoading: uploading }] = useUploadAgencyLogoMutation();
   const [updateManager, { isLoading: saving }] = useUpdateManagerSettingsMutation();
@@ -26,16 +26,16 @@ const AgencyBrandingCard = ({ manager, cognitoId }: { manager: any; cognitoId?: 
 
   const handleLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !cognitoId) return;
+    if (!file || !authId) return;
     const fd = new FormData();
     fd.append("agencyLogo", file);
-    await uploadLogo({ cognitoId, formData: fd });
+    await uploadLogo({ authId, formData: fd });
   };
 
   const saveColor = async (color: string) => {
-    if (!cognitoId) return;
+    if (!authId) return;
     setBrandColor(color);
-    await updateManager({ cognitoId, agencyBrandColor: color } as any);
+    await updateManager({ authId, agencyBrandColor: color } as any);
   };
 
   return (

@@ -36,15 +36,15 @@ const upload = multer({
 });
 
 // createTenant is invoked during signup before the DB record exists.
-// The auth token's sub must still match the cognitoId in the body.
+// The auth token's sub must still match the authId in the body.
 router.post("/", validateBody(createTenantSchema), createTenant);
 
-// All other tenant-scoped routes require the authenticated user to match :cognitoId
+// All other tenant-scoped routes require the authenticated user to match :authId
 // (or be an admin).
-router.get("/:cognitoId", requireSelf(), getTenant);
-router.put("/:cognitoId", requireSelf(), validateBody(updateTenantSchema), updateTenant);
-router.get("/:cognitoId/current-residences", requireSelf(), getCurrentResidences);
-router.post("/:cognitoId/profile-image", requireSelf(), upload.single("profileImage"), uploadProfileImage);
+router.get("/:authId", requireSelf(), getTenant);
+router.put("/:authId", requireSelf(), validateBody(updateTenantSchema), updateTenant);
+router.get("/:authId/current-residences", requireSelf(), getCurrentResidences);
+router.post("/:authId/profile-image", requireSelf(), upload.single("profileImage"), uploadProfileImage);
 
 const docUpload = multer({
   storage,
@@ -60,16 +60,16 @@ const docUpload = multer({
 });
 
 router.post(
-  "/:cognitoId/verification-doc",
+  "/:authId/verification-doc",
   requireSelf(),
   docUpload.single("verificationDoc"),
   submitVerificationDoc
 );
 
-router.post("/:cognitoId/signature", requireSelf(), upload.single("signature"), uploadSignature);
-router.get("/:cognitoId/signature", requireSelf(), getSignature);
+router.post("/:authId/signature", requireSelf(), upload.single("signature"), uploadSignature);
+router.get("/:authId/signature", requireSelf(), getSignature);
 
-router.post("/:cognitoId/favorites/:propertyId", requireSelf(), addFavoriteProperty);
-router.delete("/:cognitoId/favorites/:propertyId", requireSelf(), removeFavoriteProperty);
+router.post("/:authId/favorites/:propertyId", requireSelf(), addFavoriteProperty);
+router.delete("/:authId/favorites/:propertyId", requireSelf(), removeFavoriteProperty);
 
 export default router;

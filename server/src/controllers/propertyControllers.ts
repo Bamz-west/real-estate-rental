@@ -3,8 +3,7 @@ import axios from "axios"
 import { Prisma } from "@prisma/client";
 import { Location } from "@prisma/client";
 import { wktToGeoJSON } from "@terraformer/wkt";
-import { S3Client } from "@aws-sdk/client-s3";
-import { Upload } from "@aws-sdk/lib-storage"
+import { Upload, s3Client } from "../lib/storage";
 import { prisma } from "../lib/prisma";
 import { compressPropertyImage } from "../lib/imageCompression";
 import { cached, invalidateCache } from "../lib/cache";
@@ -13,14 +12,11 @@ import { SUBSCRIPTION_TIERS } from "../lib/subscriptionTiers";
 import { LANDLORD_SUBSCRIPTION_TIERS } from "../lib/landlordSubscriptionTiers";
 import { clauseCatalog, defaultClauses } from "../lib/leaseClauses";
 import { VERIFICATION_FEE_NAIRA, legalFeeForProperty, effectiveAgencyPct, independentAgencyFee, AGENCY_FEE_CAP_PCT } from "../lib/fees";
-import { HAVYN_AGENT_COGNITO_ID, isHavynAgent } from "../lib/havynAgent";
+import { HAVYN_AGENT_AUTH_ID, isHavynAgent } from "../lib/havynAgent";
 import { analyzeListingFraud } from "../lib/fraudDetection";
 import { getCityCentroid, isPlausibleNigerianCoordinate } from "../lib/cityCentroids";
 import { normalizeTourUrl } from "../lib/tourEmbeds";
 
-const s3Client = new S3Client({
-    region: process.env.AWS_REGION
-});
 
 export const getProperties = async (req: Request, res: Response): Promise<void> => {
 
@@ -333,21 +329,21 @@ export const getProperties = async (req: Request, res: Response): Promise<void> 
         const properties: any[] = await prisma.$queryRaw(completeQuery);
 
         // Enrich properties with landlord badge info
-        const landlordIds = [...new Set(properties.map(p => p.landlordCognitoId).filter(Boolean))];
+        const landlordIds = [...new Set(properties.map(p => p.landlordAuthId).filter(Boolean))];
         let badgeMap: Record<string, string | null> = {};
         if (landlordIds.length > 0) {
             const landlordSubs = await prisma.landlordSubscription.findMany({
-                where: { landlordCognitoId: { in: landlordIds }, status: "Active" },
-                select: { landlordCognitoId: true, plan: true },
+                where: { landlordAuthId: { in: landlordIds }, status: "Active" },
+                select: { landlordAuthId: true, plan: true },
             });
             for (const sub of landlordSubs) {
-                badgeMap[sub.landlordCognitoId] = LANDLORD_SUBSCRIPTION_TIERS[sub.plan].badgeType;
+                badgeMap[sub.landlordAuthId] = LANDLORD_SUBSCRIPTION_TIERS[sub.plan].badgeType;
             }
         }
 
         const enrichedProperties = properties.map(p => ({
             ...p,
-            landlordBadge: p.landlordCognitoId ? (badgeMap[p.landlordCognitoId] || null) : null,
+            landlordBadge: p.landlordAuthId ? (badgeMap[p.landlordAuthId] || null) : null,
             // The "Verified" badge reflects a real trust signal: an admin has
             // verified this property's ownership/authority document. It is NOT
             // tied to subscription tier. Grandfathered listings (verified null)
@@ -385,7 +381,7 @@ export const getProperty = async (req: Request, res: Response): Promise<void> =>
                     location: true,
                     manager: {
                         select: {
-                            cognitoId: true,
+                            authId: true,
                             name: true,
                             email: true,
                             phoneNumber: true,
@@ -440,9 +436,9 @@ export const getProperty = async (req: Request, res: Response): Promise<void> =>
 
             // Lookup landlord badge
             let landlordBadge: string | null = null;
-            if (property.landlordCognitoId) {
+            if (property.landlordAuthId) {
                 const landlordSub = await prisma.landlordSubscription.findFirst({
-                    where: { landlordCognitoId: property.landlordCognitoId, status: "Active" },
+                    where: { landlordAuthId: property.landlordAuthId, status: "Active" },
                     select: { plan: true },
                 });
                 if (landlordSub) {
@@ -453,11 +449,11 @@ export const getProperty = async (req: Request, res: Response): Promise<void> =>
             // Agent (manager) verified badge AND agency branding both depend on the
             // agent's subscription tier — resolve the active plan once.
             // Havyn is always verified but is not an independent agency (no branding).
-            let managerVerifiedBadge = isHavynAgent(property.managerCognitoId);
+            let managerVerifiedBadge = isHavynAgent(property.managerAuthId);
             let agencyBranding: { name: string | null; logoUrl: string | null; brandColor: string | null } | null = null;
-            if (!isHavynAgent(property.managerCognitoId) && property.manager) {
+            if (!isHavynAgent(property.managerAuthId) && property.manager) {
                 const mgrSub = await prisma.subscription.findFirst({
-                    where: { managerCognitoId: property.managerCognitoId, status: "Active" },
+                    where: { managerAuthId: property.managerAuthId, status: "Active" },
                     select: { plan: true },
                 });
                 const tier = mgrSub ? SUBSCRIPTION_TIERS[mgrSub.plan] : null;
@@ -499,21 +495,21 @@ export const getProperty = async (req: Request, res: Response): Promise<void> =>
 export const createProperty = async (req: Request, res: Response): Promise<void> => {
     try {
         const files = req.files as Express.Multer.File[];
-        const { address, city, state, country, postalCode, managerCognitoId: bodyManagerId, ...propertyData } = req.body;
+        const { address, city, state, country, postalCode, managerAuthId: bodyManagerId, ...propertyData } = req.body;
 
         const userRole = req.user!.role;
-        const userCognitoId = req.user!.id;
+        const userAuthId = req.user!.id;
 
         // Determine who manages this property.
         // Landlord listings: Havyn is ALWAYS the managing agent (landlords no
         // longer self-manage or pick an independent agent). Agent listings:
         // the agent manages their own listing.
-        let managerCognitoId = bodyManagerId || userCognitoId;
-        let landlordCognitoId: string | null = null;
+        let managerAuthId = bodyManagerId || userAuthId;
+        let landlordAuthId: string | null = null;
 
         if (userRole === "landlord") {
-            landlordCognitoId = userCognitoId;
-            managerCognitoId = HAVYN_AGENT_COGNITO_ID; // ignore any client-supplied manager
+            landlordAuthId = userAuthId;
+            managerAuthId = HAVYN_AGENT_AUTH_ID; // ignore any client-supplied manager
         }
 
         // ── Listing limit check ──
@@ -521,7 +517,7 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
         // there's no limit. Independent agents are still limited by their plan.
         if (userRole !== "landlord") {
             const activeSubscription = await prisma.subscription.findFirst({
-                where: { managerCognitoId, status: "Active" },
+                where: { managerAuthId, status: "Active" },
                 orderBy: { startDate: "desc" },
             });
 
@@ -530,7 +526,7 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
 
             const currentListingCount = await prisma.property.count({
                 where: {
-                    managerCognitoId,
+                    managerAuthId,
                     status: { notIn: ["Removed"] },
                 },
             });
@@ -642,7 +638,7 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
 
         // Build payload via explicit allow-list. NEVER spread req.body into a
         // Prisma create — fields like `status`, `verifiedAt`, `promotedUntil`,
-        // `averageRating`, `numberOfReviews`, `fraudScore`, `landlordCognitoId`
+        // `averageRating`, `numberOfReviews`, `fraudScore`, `landlordAuthId`
         // must be set by the server, not the client.
         const toStr = (v: any) => (typeof v === "string" ? v : v == null ? null : String(v));
         const toBool = (v: any) => v === "true" || v === true;
@@ -717,8 +713,8 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
                 photoUrls: safePhotoUrls,
                 status: initialStatus,
                 locationId: location.id,
-                managerCognitoId,
-                ...(landlordCognitoId && { landlordCognitoId }),
+                managerAuthId,
+                ...(landlordAuthId && { landlordAuthId }),
                 amenities: typeof propertyData.amenities === "string"
                     ? propertyData.amenities.split(",").map((s: string) => s.trim()).filter(Boolean)
                     : Array.isArray(propertyData.amenities) ? propertyData.amenities : [],
@@ -779,7 +775,7 @@ export const createProperty = async (req: Request, res: Response): Promise<void>
             beds: newProperty.beds,
             squareFeet: newProperty.squareFeet,
             photoUrls: newProperty.photoUrls,
-            managerCognitoId: newProperty.managerCognitoId,
+            managerAuthId: newProperty.managerAuthId,
         }).catch((err) => console.error("[FRAUD] Analysis failed:", err.message));
 
         res.status(201).json(newProperty);
@@ -806,8 +802,8 @@ export const updateProperty = async (req: Request, res: Response): Promise<void>
         // Verify ownership — manager, owning landlord, or admin
         const callerId = req.user?.id;
         const callerRole = req.user?.role;
-        const isManager = existingProperty.managerCognitoId === callerId;
-        const isLandlord = existingProperty.landlordCognitoId === callerId;
+        const isManager = existingProperty.managerAuthId === callerId;
+        const isLandlord = existingProperty.landlordAuthId === callerId;
         if (callerRole !== "admin" && !isManager && !isLandlord) {
             res.status(403).json({ message: "You can only edit your own properties" });
             return;
@@ -878,7 +874,7 @@ export const updateProperty = async (req: Request, res: Response): Promise<void>
             const effPrice = { pricePerMonth: effMonthly, pricePerAnnum: effAnnum };
             updateData.legalFee = legalFeeForProperty(effPrice);
 
-            if (isHavynAgent(existingProperty.managerCognitoId)) {
+            if (isHavynAgent(existingProperty.managerAuthId)) {
                 // Havyn-managed: pin to the full cap; naira computed live at invoice.
                 updateData.agencyFeePct = AGENCY_FEE_CAP_PCT;
                 updateData.agencyFee = null;
@@ -953,8 +949,8 @@ export const submitForReview = async (req: Request, res: Response): Promise<void
 
         const submitterId = req.user?.id;
         const submitterRole = req.user?.role;
-        const isPropMgr = property.managerCognitoId === submitterId;
-        const isPropOwner = property.landlordCognitoId === submitterId;
+        const isPropMgr = property.managerAuthId === submitterId;
+        const isPropOwner = property.landlordAuthId === submitterId;
         if (submitterRole !== "admin" && !isPropMgr && !isPropOwner) {
             res.status(403).json({ message: "You can only submit your own properties" });
             return;
@@ -1010,8 +1006,8 @@ export const uploadDocuments = async (req: Request, res: Response): Promise<void
 
         const docUploaderId = req.user?.id;
         const docUploaderRole = req.user?.role;
-        const docIsMgr = property.managerCognitoId === docUploaderId;
-        const docIsOwner = property.landlordCognitoId === docUploaderId;
+        const docIsMgr = property.managerAuthId === docUploaderId;
+        const docIsOwner = property.landlordAuthId === docUploaderId;
         if (docUploaderRole !== "admin" && !docIsMgr && !docIsOwner) {
             res.status(403).json({ message: "You can only upload documents for your own properties" });
             return;
@@ -1070,8 +1066,8 @@ export const deleteProperty = async (req: Request, res: Response): Promise<void>
         // Verify ownership — manager, owning landlord, or admin
         const delCallerId = req.user?.id;
         const delCallerRole = req.user?.role;
-        const delIsMgr = property.managerCognitoId === delCallerId;
-        const delIsOwner = property.landlordCognitoId === delCallerId;
+        const delIsMgr = property.managerAuthId === delCallerId;
+        const delIsOwner = property.landlordAuthId === delCallerId;
         if (delCallerRole !== "admin" && !delIsMgr && !delIsOwner) {
             res.status(403).json({ message: "You can only delete your own properties" });
             return;
@@ -1103,7 +1099,7 @@ export const promoteProperty = async (req: Request, res: Response): Promise<void
     try {
         const { id } = req.params;
         const { duration } = req.body as { duration: number };
-        const userCognitoId = req.user?.id;
+        const userAuthId = req.user?.id;
         const userRole = req.user?.role;
 
         if (![7, 14, 30].includes(duration)) {
@@ -1122,12 +1118,12 @@ export const promoteProperty = async (req: Request, res: Response): Promise<void
 
         // Ownership check: managers must be the assigned manager, landlords must own it
         if (userRole === "landlord") {
-            if (property.landlordCognitoId !== userCognitoId) {
+            if (property.landlordAuthId !== userAuthId) {
                 res.status(403).json({ message: "You can only promote your own properties" });
                 return;
             }
         } else {
-            if (property.managerCognitoId !== userCognitoId) {
+            if (property.managerAuthId !== userAuthId) {
                 res.status(403).json({ message: "You can only promote your own properties" });
                 return;
             }
@@ -1147,7 +1143,7 @@ export const promoteProperty = async (req: Request, res: Response): Promise<void
 
         if (userRole === "landlord") {
             const landlordSub = await prisma.landlordSubscription.findFirst({
-                where: { landlordCognitoId: userCognitoId!, status: "Active" },
+                where: { landlordAuthId: userAuthId!, status: "Active" },
                 orderBy: { startDate: "desc" },
             });
             const plan = landlordSub?.plan || "Basic";
@@ -1159,7 +1155,7 @@ export const promoteProperty = async (req: Request, res: Response): Promise<void
             currentPlan = plan;
         } else {
             const subscription = await prisma.subscription.findFirst({
-                where: { managerCognitoId: userCognitoId!, status: "Active" },
+                where: { managerAuthId: userAuthId!, status: "Active" },
                 orderBy: { startDate: "desc" },
             });
             const plan = subscription?.plan || "Free";
@@ -1321,8 +1317,8 @@ const propertyClauseAccess = async (
 ): Promise<{ ok: boolean; property?: any; status?: number; message?: string }> => {
   const property = await prisma.property.findUnique({ where: { id } });
   if (!property) return { ok: false, status: 404, message: "Property not found" };
-  const isManager = property.managerCognitoId === callerId;
-  const isLandlord = property.landlordCognitoId === callerId;
+  const isManager = property.managerAuthId === callerId;
+  const isLandlord = property.landlordAuthId === callerId;
   if (callerRole !== "admin" && !isManager && !isLandlord) {
     return { ok: false, status: 403, message: "You can only edit your own properties" };
   }

@@ -41,11 +41,11 @@ export const listApplications = async (req: Request, res: Response): Promise<voi
         // applications against properties they manage/own; admins see all.
         let whereClause: any = {};
         if (callerRole === "tenant") {
-            whereClause = { tenantCognitoId: callerId };
+            whereClause = { tenantAuthId: callerId };
         } else if (callerRole === "manager") {
-            whereClause = { property: { managerCognitoId: callerId } };
+            whereClause = { property: { managerAuthId: callerId } };
         } else if (callerRole === "landlord") {
-            whereClause = { property: { landlordCognitoId: callerId } };
+            whereClause = { property: { landlordAuthId: callerId } };
         } else if (callerRole !== "admin") {
             res.status(403).json({ message: "Access Denied" });
             return;
@@ -101,10 +101,10 @@ export const listApplications = async (req: Request, res: Response): Promise<voi
         // signals to the approving manager/landlord so they can make an informed
         // call and flag unusual cases for review.
         const isOwnerView = callerRole !== "tenant";
-        async function tenantConcurrency(tenantCognitoId: string, thisRent: number, incomeBracket: string | null) {
+        async function tenantConcurrency(tenantAuthId: string, thisRent: number, incomeBracket: string | null) {
             const activeLeases = await prisma.lease.findMany({
                 where: {
-                    tenantCognitoId,
+                    tenantAuthId,
                     endDate: { gte: new Date() },
                     leaseStatus: { in: ["Pending", "TenantSigned", "Signed", "Active"] },
                 },
@@ -133,7 +133,7 @@ export const listApplications = async (req: Request, res: Response): Promise<voi
                 const lease = await prisma.lease.findFirst({
                     where: {
                         tenant: {
-                            cognitoId: app.tenantCognitoId
+                            authId: app.tenantAuthId
                         },
                         propertyId: app.propertyId
                     },
@@ -164,7 +164,7 @@ export const listApplications = async (req: Request, res: Response): Promise<voi
                         : null,
                     tenantConcurrency: isOwnerView
                         ? await tenantConcurrency(
-                              app.tenantCognitoId,
+                              app.tenantAuthId,
                               app.property.pricePerMonth * (app.unitsRequested || 1),
                               app.monthlyIncome
                           )
@@ -202,8 +202,8 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
         } = req.body;
 
         // Identity is bound to the authenticated tenant, not accepted from body.
-        const tenantCognitoId = req.user?.id;
-        if (!tenantCognitoId || req.user?.role !== "tenant") {
+        const tenantAuthId = req.user?.id;
+        if (!tenantAuthId || req.user?.role !== "tenant") {
             res.status(401).json({ message: "Unauthorized" });
             return;
         }
@@ -252,7 +252,7 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
         const existingApplication = await prisma.application.findFirst({
             where: {
                 propertyId,
-                tenantCognitoId,
+                tenantAuthId,
             },
             orderBy: { applicationDate: "desc" },
         });
@@ -277,7 +277,7 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
         const existingLease = await prisma.lease.findFirst({
             where: {
                 propertyId,
-                tenantCognitoId,
+                tenantAuthId,
                 leaseStatus: { in: ["Pending", "TenantSigned", "Signed", "Active"] },
             },
         });
@@ -345,7 +345,7 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
                 },
                 tenant: {
                     connect: {
-                        cognitoId: tenantCognitoId
+                        authId: tenantAuthId
                     }
                 }
             },
@@ -358,7 +358,7 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
         // Triple-notify tenant: application submitted
         const propertyAddress = `${property.location.address}, ${property.location.city}`;
         await tripleNotify({
-            userCognitoId: tenantCognitoId,
+            userAuthId: tenantAuthId,
             userType: "tenant",
             type: "ApplicationUpdate",
             title: "Application Submitted",
@@ -376,18 +376,18 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
         });
 
         // Triple-notify property owner (manager or self-managing landlord): new application
-        let ownerCognitoId = property.managerCognitoId;
+        let ownerAuthId = property.managerAuthId;
         let ownerType: "manager" | "landlord" = "manager";
         let ownerEmail: string | null = property.manager?.email || null;
         let ownerName: string | null = property.manager?.name || null;
 
-        if (!property.manager && property.landlordCognitoId) {
+        if (!property.manager && property.landlordAuthId) {
             const landlord = await prisma.landlord.findUnique({
-                where: { cognitoId: property.landlordCognitoId },
-                select: { cognitoId: true, name: true, email: true },
+                where: { authId: property.landlordAuthId },
+                select: { authId: true, name: true, email: true },
             });
             if (landlord) {
-                ownerCognitoId = landlord.cognitoId;
+                ownerAuthId = landlord.authId;
                 ownerType = "landlord";
                 ownerEmail = landlord.email;
                 ownerName = landlord.name;
@@ -395,7 +395,7 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
         }
 
         await tripleNotify({
-            userCognitoId: ownerCognitoId,
+            userAuthId: ownerAuthId,
             userType: ownerType,
             type: "ApplicationUpdate",
             title: "New Application",
@@ -416,7 +416,7 @@ export const createApplication = async (req: Request, res: Response): Promise<vo
 
         // Havyn-managed application: live-update the ops applications queue
         // (the owner notification above targets the Havyn agent system id).
-        if (isHavynAgent(property.managerCognitoId)) {
+        if (isHavynAgent(property.managerAuthId)) {
             emitToOps("new_application", {
                 applicationId: newApplication.id,
                 propertyName: property.name,
@@ -467,7 +467,7 @@ export const updateApplication = async (req: Request, res: Response): Promise<vo
         }
 
         // Ownership: only the applicant can edit their own application.
-        if (application.tenantCognitoId !== callerId) {
+        if (application.tenantAuthId !== callerId) {
             res.status(403).json({ message: "Access Denied" });
             return;
         }
@@ -519,7 +519,7 @@ export const withdrawApplication = async (req: Request, res: Response): Promise<
             return;
         }
 
-        if (application.tenantCognitoId !== callerId) {
+        if (application.tenantAuthId !== callerId) {
             res.status(403).json({ message: "Access Denied" });
             return;
         }
@@ -578,7 +578,7 @@ export const resubmitApplication = async (req: Request, res: Response): Promise<
             return;
         }
 
-        if (application.tenantCognitoId !== callerId) {
+        if (application.tenantAuthId !== callerId) {
             res.status(403).json({ message: "Access Denied" });
             return;
         }
@@ -616,18 +616,18 @@ export const resubmitApplication = async (req: Request, res: Response): Promise<
         // email — so an offline owner still sees it, mirroring the new-application
         // path. (Previously this fired only a transient socket event that was lost
         // if no one was connected, and went nowhere for Havyn-managed listings.)
-        let ownerCognitoId = application.property.managerCognitoId;
+        let ownerAuthId = application.property.managerAuthId;
         let ownerType: "manager" | "landlord" = "manager";
         let ownerEmail: string | null = application.property.manager?.email || null;
         let ownerName: string | null = application.property.manager?.name || null;
 
-        if (!application.property.manager && application.property.landlordCognitoId) {
+        if (!application.property.manager && application.property.landlordAuthId) {
             const landlord = await prisma.landlord.findUnique({
-                where: { cognitoId: application.property.landlordCognitoId },
-                select: { cognitoId: true, name: true, email: true },
+                where: { authId: application.property.landlordAuthId },
+                select: { authId: true, name: true, email: true },
             });
             if (landlord) {
-                ownerCognitoId = landlord.cognitoId;
+                ownerAuthId = landlord.authId;
                 ownerType = "landlord";
                 ownerEmail = landlord.email;
                 ownerName = landlord.name;
@@ -636,7 +636,7 @@ export const resubmitApplication = async (req: Request, res: Response): Promise<
 
         const applicantName = name || application.name;
         await tripleNotify({
-            userCognitoId: ownerCognitoId,
+            userAuthId: ownerAuthId,
             userType: ownerType,
             type: "ApplicationUpdate",
             title: "Application Resubmitted",
@@ -656,7 +656,7 @@ export const resubmitApplication = async (req: Request, res: Response): Promise<
         });
 
         // Havyn-managed: live-update the ops applications queue too.
-        if (isHavynAgent(application.property.managerCognitoId)) {
+        if (isHavynAgent(application.property.managerAuthId)) {
             emitToOps("application_resubmitted", {
                 applicationId: updatedApplication.id,
                 propertyName: application.property.name,
@@ -698,8 +698,8 @@ export const updateApplicationStatus = async (req: Request, res: Response): Prom
 
         // Only the property's assigned manager, its landlord, or an admin can
         // decide on an application.
-        const isManager = application.property.managerCognitoId === callerId;
-        const isLandlord = application.property.landlordCognitoId === callerId;
+        const isManager = application.property.managerAuthId === callerId;
+        const isLandlord = application.property.landlordAuthId === callerId;
         if (callerRole !== "admin" && !isManager && !isLandlord) {
             res.status(403).json({ message: "Access Denied" });
             return;
@@ -740,7 +740,7 @@ export const updateApplicationStatus = async (req: Request, res: Response): Prom
         // to notify on Denied.
         if (status === "Denied") {
             await tripleNotify({
-                userCognitoId: application.tenantCognitoId,
+                userAuthId: application.tenantAuthId,
                 userType: "tenant",
                 type: "ApplicationUpdate",
                 title: `Application ${status}`,
@@ -792,7 +792,7 @@ export const payApplicationFee = async (req: Request, res: Response): Promise<vo
         });
 
         if (!application) { res.status(404).json({ message: "Application not found" }); return; }
-        if (application.tenantCognitoId !== callerId) {
+        if (application.tenantAuthId !== callerId) {
             res.status(403).json({ message: "Access Denied" });
             return;
         }
@@ -848,7 +848,7 @@ export const verifyApplicationFee = async (req: Request, res: Response): Promise
         });
 
         if (!application) { res.status(404).json({ message: "Application not found" }); return; }
-        if (application.tenantCognitoId !== callerId) {
+        if (application.tenantAuthId !== callerId) {
             res.status(403).json({ message: "Access Denied" });
             return;
         }

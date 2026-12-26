@@ -3,17 +3,17 @@ import { NotificationType } from "@prisma/client";
 import { emitToUser } from "./socket";
 
 /**
- * Resolve a cognitoId to an email + display name, regardless of role.
+ * Resolve a authId to an email + display name, regardless of role.
  * Used when a notification recipient could be a tenant, manager or landlord
  * (e.g. chat messages and payouts) and we need to reach them by email.
  */
 export async function resolveUserContact(
-  cognitoId: string
+  authId: string
 ): Promise<{ email: string; name: string; userType: "tenant" | "manager" | "landlord" } | null> {
   const [tenant, manager, landlord] = await Promise.all([
-    prisma.tenant.findUnique({ where: { cognitoId }, select: { email: true, name: true } }),
-    prisma.manager.findUnique({ where: { cognitoId }, select: { email: true, name: true } }),
-    prisma.landlord.findUnique({ where: { cognitoId }, select: { email: true, name: true } }),
+    prisma.tenant.findUnique({ where: { authId }, select: { email: true, name: true } }),
+    prisma.manager.findUnique({ where: { authId }, select: { email: true, name: true } }),
+    prisma.landlord.findUnique({ where: { authId }, select: { email: true, name: true } }),
   ]);
   if (tenant?.email) return { email: tenant.email, name: tenant.name, userType: "tenant" };
   if (manager?.email) return { email: manager.email, name: manager.name, userType: "manager" };
@@ -22,7 +22,7 @@ export async function resolveUserContact(
 }
 
 export async function createNotification(params: {
-  userCognitoId: string;
+  userAuthId: string;
   userType: "tenant" | "manager" | "landlord" | "admin";
   type: NotificationType;
   title: string;
@@ -31,9 +31,9 @@ export async function createNotification(params: {
 }) {
   return prisma.notification.create({
     data: {
-      userCognitoId: params.userCognitoId,
+      userAuthId: params.userAuthId,
       userType: params.userType,
-      tenantCognitoId: params.userType === "tenant" ? params.userCognitoId : null,
+      tenantAuthId: params.userType === "tenant" ? params.userAuthId : null,
       type: params.type,
       title: params.title,
       message: params.message,
@@ -46,7 +46,7 @@ export async function createNotification(params: {
  * Send DB notification + socket event + email (non-blocking) in one call.
  */
 export async function tripleNotify(params: {
-  userCognitoId: string;
+  userAuthId: string;
   userType: "tenant" | "manager" | "landlord" | "admin";
   type: NotificationType;
   title: string;
@@ -58,7 +58,7 @@ export async function tripleNotify(params: {
 }) {
   // 1. DB notification
   await createNotification({
-    userCognitoId: params.userCognitoId,
+    userAuthId: params.userAuthId,
     userType: params.userType,
     type: params.type,
     title: params.title,
@@ -67,7 +67,7 @@ export async function tripleNotify(params: {
   });
 
   // 2. Socket event (real-time)
-  emitToUser(params.userCognitoId, params.socketEvent, params.socketData);
+  emitToUser(params.userAuthId, params.socketEvent, params.socketData);
 
   // 3. Email (non-blocking)
   if (params.emailFn) {
@@ -76,12 +76,12 @@ export async function tripleNotify(params: {
 }
 
 export async function notifyApplicationUpdate(
-  tenantCognitoId: string,
+  tenantAuthId: string,
   propertyName: string,
   status: string
 ) {
   return createNotification({
-    userCognitoId: tenantCognitoId,
+    userAuthId: tenantAuthId,
     userType: "tenant",
     type: "ApplicationUpdate",
     title: `Application ${status}`,
@@ -91,13 +91,13 @@ export async function notifyApplicationUpdate(
 }
 
 export async function notifyPaymentReminder(
-  tenantCognitoId: string,
+  tenantAuthId: string,
   propertyName: string,
   amount: number,
   dueDate: Date
 ) {
   return createNotification({
-    userCognitoId: tenantCognitoId,
+    userAuthId: tenantAuthId,
     userType: "tenant",
     type: "PaymentReminder",
     title: "Payment Due",
@@ -107,11 +107,11 @@ export async function notifyPaymentReminder(
 }
 
 export async function notifyNewMessage(
-  tenantCognitoId: string,
+  tenantAuthId: string,
   senderName: string
 ) {
   return createNotification({
-    userCognitoId: tenantCognitoId,
+    userAuthId: tenantAuthId,
     userType: "tenant",
     type: "NewMessage",
     title: "New Message",
@@ -121,13 +121,13 @@ export async function notifyNewMessage(
 }
 
 export async function notifyListingStatus(
-  managerCognitoId: string,
+  managerAuthId: string,
   propertyName: string,
   status: "ListingApproved" | "ListingRejected",
   reason?: string
 ) {
   return createNotification({
-    userCognitoId: managerCognitoId,
+    userAuthId: managerAuthId,
     userType: "manager",
     type: status,
     title: status === "ListingApproved" ? "Listing Approved" : "Listing Rejected",

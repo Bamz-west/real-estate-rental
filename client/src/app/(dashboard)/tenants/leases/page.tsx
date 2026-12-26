@@ -62,10 +62,10 @@ const leaseStatusConfig: Record<string, { bg: string; text: string; label: strin
 const LeasesPage = () => {
   const { data: leases = [], isLoading } = useGetTenantLeasesQuery();
   const { data: authUser } = useGetAuthUserQuery();
-  const cognitoId = authUser?.cognitoInfo?.userId;
+  const authId = authUser?.authInfo?.userId;
   const { data: signatureData } = useGetSignatureQuery(
-    { cognitoId: cognitoId!, userType: "tenant" },
-    { skip: !cognitoId }
+    { authId: authId!, userType: "tenant" },
+    { skip: !authId }
   );
   const [uploadSignature] = useUploadSignatureMutation();
   const [requestRenewal] = useRequestLeaseRenewalMutation();
@@ -93,11 +93,11 @@ const LeasesPage = () => {
   // signatureUrl from the DB). Previously a fixed 500ms timer raced the upload
   // and could trigger lease signing before the signature was stored.
   const handleSignatureSave = async (blob: Blob): Promise<boolean> => {
-    if (!cognitoId) return false;
+    if (!authId) return false;
     const formData = new FormData();
     formData.append("signature", blob, "signature.png");
     try {
-      await uploadSignature({ cognitoId, userType: "tenant", file: formData }).unwrap();
+      await uploadSignature({ authId, userType: "tenant", file: formData }).unwrap();
       return true;
     } catch {
       return false;

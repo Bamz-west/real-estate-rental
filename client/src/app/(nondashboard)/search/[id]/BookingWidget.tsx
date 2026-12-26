@@ -113,7 +113,7 @@ const BookingWidget = () => {
       return;
     }
     router.push(
-      `/messages?to=${property?.manager?.cognitoId}&propertyId=${id}`
+      `/messages?to=${property?.manager?.authId}&propertyId=${id}`
     );
   };
 

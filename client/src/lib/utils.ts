@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { toast } from "sonner";
-import { fetchAuthSession } from "aws-amplify/auth";
+import { authHeaders, type AuthSessionInfo } from "@/lib/auth";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -100,9 +100,7 @@ export const downloadWithAuth = async (url: string, filename: string) => {
         headers["x-dev-user-role"] = devUser.role;
       }
     } else {
-      const session = await fetchAuthSession();
-      const idToken = session.tokens?.idToken;
-      if (idToken) headers["Authorization"] = `Bearer ${idToken}`;
+      Object.assign(headers, await authHeaders());
     }
 
     const res = await fetch(url, { headers });
@@ -119,8 +117,7 @@ export const downloadWithAuth = async (url: string, filename: string) => {
 };
 
 export const createNewUserInDatabase = async (
-  user: any,
-  idToken: any,
+  session: AuthSessionInfo,
   userRole: string,
   fetchWithBQ: any
 ) => {
@@ -128,21 +125,19 @@ export const createNewUserInDatabase = async (
   const createEndpoint =
     role === "manager" ? "/managers" : role === "landlord" ? "/landlords" : "/tenants";
 
-  const emailClaim = (idToken?.payload?.email as string | undefined) || "";
-  const nameClaim = (idToken?.payload?.name as string | undefined)?.trim();
-  const phoneClaim =
-    (idToken?.payload?.phone_number as string | undefined)?.trim() || "";
-  // Prefer the verified 'name' attribute from the ID token. Fall back to the
-  // local-part of the email (better than dumping the full email into the name
-  // column for legacy accounts that never collected a name).
+  const emailClaim = session.email;
+  const nameClaim = session.name.trim();
+  const phoneClaim = session.phoneNumber.trim();
+  // Prefer the name given at sign-up. Fall back to the local-part of the
+  // email rather than dumping the full address into the name column.
   const displayName =
-    nameClaim || emailClaim.split("@")[0] || user.username;
+    nameClaim || emailClaim.split("@")[0] || session.user.username;
 
   const createUserResponse = await fetchWithBQ({
     url: createEndpoint,
     method: "POST",
     body: {
-      cognitoId: user.userId,
+      authId: session.user.userId,
       name: displayName,
       email: emailClaim,
       phoneNumber: phoneClaim,
