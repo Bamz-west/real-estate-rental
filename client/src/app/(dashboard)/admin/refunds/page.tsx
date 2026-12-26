@@ -145,7 +145,7 @@ const AdminRefundsPage = () => {
                       </div>
 
                       <div className="flex flex-wrap gap-3 text-sm text-muted-foreground mt-1">
-                        <span>Tenant: {refund.tenantCognitoId}</span>
+                        <span>Tenant: {refund.tenantAuthId}</span>
                         <span>{reasonLabels[refund.reason] || refund.reason}</span>
                         <span>
                           {new Date(refund.createdAt).toLocaleDateString("en-NG", {

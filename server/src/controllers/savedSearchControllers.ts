@@ -3,11 +3,11 @@ import { prisma } from "../lib/prisma";
 
 export const getSavedSearches = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const searches = await prisma.savedSearch.findMany({
-      where: { tenantCognitoId: cognitoId },
+      where: { tenantAuthId: authId },
       orderBy: { createdAt: "desc" },
     });
 
@@ -19,8 +19,8 @@ export const getSavedSearches = async (req: Request, res: Response): Promise<voi
 
 export const createSavedSearch = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const { name, filters, isAlertEnabled } = req.body;
 
@@ -29,7 +29,7 @@ export const createSavedSearch = async (req: Request, res: Response): Promise<vo
         name,
         filters: filters || {},
         isAlertEnabled: isAlertEnabled || false,
-        tenantCognitoId: cognitoId,
+        tenantAuthId: authId,
       },
     });
 
@@ -41,11 +41,11 @@ export const createSavedSearch = async (req: Request, res: Response): Promise<vo
 
 export const deleteSavedSearch = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const { id } = req.params;
 
     const search = await prisma.savedSearch.findUnique({ where: { id: Number(id) } });
-    if (!search || search.tenantCognitoId !== cognitoId) {
+    if (!search || search.tenantAuthId !== authId) {
       res.status(403).json({ message: "Access denied" });
       return;
     }

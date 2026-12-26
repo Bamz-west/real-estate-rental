@@ -49,8 +49,8 @@ export const getAllTickets = async (req: Request, res: Response): Promise<void> 
 
 export const assignTicket = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const { id } = req.params;
     const { adminId } = req.body;
@@ -64,11 +64,11 @@ export const assignTicket = async (req: Request, res: Response): Promise<void> =
     const updated = await prisma.supportTicket.update({
       where: { id: Number(id) },
       data: { assignedAdminId: Number(adminId) },
-      include: { assignedAdmin: { select: { id: true, name: true, cognitoId: true } } },
+      include: { assignedAdmin: { select: { id: true, name: true, authId: true } } },
     });
 
     // Log admin action
-    const admin = await prisma.admin.findUnique({ where: { cognitoId } });
+    const admin = await prisma.admin.findUnique({ where: { authId } });
     if (admin) {
       await prisma.adminAction.create({
         data: {
@@ -83,7 +83,7 @@ export const assignTicket = async (req: Request, res: Response): Promise<void> =
 
     // Notify new assignee
     await tripleNotify({
-      userCognitoId: targetAdmin.cognitoId,
+      userAuthId: targetAdmin.authId,
       userType: "admin",
       type: "SupportTicketCreated",
       title: "Ticket Assigned to You",
@@ -101,8 +101,8 @@ export const assignTicket = async (req: Request, res: Response): Promise<void> =
 
 export const updateTicketStatus = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const { id } = req.params;
     const { status } = req.body;
@@ -122,7 +122,7 @@ export const updateTicketStatus = async (req: Request, res: Response): Promise<v
     });
 
     // Log admin action
-    const admin = await prisma.admin.findUnique({ where: { cognitoId } });
+    const admin = await prisma.admin.findUnique({ where: { authId } });
     if (admin) {
       await prisma.adminAction.create({
         data: {
@@ -140,21 +140,21 @@ export const updateTicketStatus = async (req: Request, res: Response): Promise<v
       let creatorEmail: string | null = null;
       let creatorName: string | null = null;
       if (ticket.creatorType === "tenant") {
-        const t = await prisma.tenant.findUnique({ where: { cognitoId: ticket.creatorCognitoId }, select: { email: true, name: true } });
+        const t = await prisma.tenant.findUnique({ where: { authId: ticket.creatorAuthId }, select: { email: true, name: true } });
         creatorEmail = t?.email || null;
         creatorName = t?.name || null;
       } else if (ticket.creatorType === "manager") {
-        const m = await prisma.manager.findUnique({ where: { cognitoId: ticket.creatorCognitoId }, select: { email: true, name: true } });
+        const m = await prisma.manager.findUnique({ where: { authId: ticket.creatorAuthId }, select: { email: true, name: true } });
         creatorEmail = m?.email || null;
         creatorName = m?.name || null;
       } else if (ticket.creatorType === "landlord") {
-        const l = await prisma.landlord.findUnique({ where: { cognitoId: ticket.creatorCognitoId }, select: { email: true, name: true } });
+        const l = await prisma.landlord.findUnique({ where: { authId: ticket.creatorAuthId }, select: { email: true, name: true } });
         creatorEmail = l?.email || null;
         creatorName = l?.name || null;
       }
 
       await tripleNotify({
-        userCognitoId: ticket.creatorCognitoId,
+        userAuthId: ticket.creatorAuthId,
         userType: ticket.creatorType as "tenant" | "manager" | "landlord",
         type: "SupportTicketResolved",
         title: "Ticket Resolved",
@@ -176,8 +176,8 @@ export const updateTicketStatus = async (req: Request, res: Response): Promise<v
 
 export const updateTicketPriority = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const { id } = req.params;
     const { priority } = req.body;
@@ -190,7 +190,7 @@ export const updateTicketPriority = async (req: Request, res: Response): Promise
     });
 
     // Log admin action
-    const admin = await prisma.admin.findUnique({ where: { cognitoId } });
+    const admin = await prisma.admin.findUnique({ where: { authId } });
     if (admin) {
       await prisma.adminAction.create({
         data: {
@@ -211,8 +211,8 @@ export const updateTicketPriority = async (req: Request, res: Response): Promise
 
 export const escalateTicket = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const { id } = req.params;
     const ticket = await prisma.supportTicket.findUnique({ where: { id: Number(id) } });
@@ -234,7 +234,7 @@ export const escalateTicket = async (req: Request, res: Response): Promise<void>
     });
 
     // Log admin action
-    const admin = await prisma.admin.findUnique({ where: { cognitoId } });
+    const admin = await prisma.admin.findUnique({ where: { authId } });
     if (admin) {
       await prisma.adminAction.create({
         data: {
@@ -249,7 +249,7 @@ export const escalateTicket = async (req: Request, res: Response): Promise<void>
     // Notify SuperAdmin(s)
     if (superAdmin) {
       await tripleNotify({
-        userCognitoId: superAdmin.cognitoId,
+        userAuthId: superAdmin.authId,
         userType: "admin",
         type: "SupportTicketEscalated",
         title: "Ticket Escalated",
@@ -268,8 +268,8 @@ export const escalateTicket = async (req: Request, res: Response): Promise<void>
 
 export const addInternalNote = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const { id } = req.params;
     const { content } = req.body;
@@ -279,12 +279,12 @@ export const addInternalNote = async (req: Request, res: Response): Promise<void
     const ticket = await prisma.supportTicket.findUnique({ where: { id: Number(id) } });
     if (!ticket) { res.status(404).json({ message: "Ticket not found" }); return; }
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId }, select: { name: true } });
+    const admin = await prisma.admin.findUnique({ where: { authId }, select: { name: true } });
 
     const note = await prisma.ticketReply.create({
       data: {
         ticketId: Number(id),
-        senderCognitoId: cognitoId,
+        senderAuthId: authId,
         senderType: "admin",
         senderName: admin?.name || "Admin",
         content,
@@ -406,13 +406,13 @@ export const getCannedResponses = async (req: Request, res: Response): Promise<v
 
 export const createCannedResponse = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const { title, content, category } = req.body;
     if (!title || !content) { res.status(400).json({ message: "Title and content are required" }); return; }
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId } });
+    const admin = await prisma.admin.findUnique({ where: { authId } });
     if (!admin) { res.status(404).json({ message: "Admin not found" }); return; }
 
     const response = await prisma.cannedResponse.create({

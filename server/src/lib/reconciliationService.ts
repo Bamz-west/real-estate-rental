@@ -22,7 +22,7 @@ async function notifySuperAdmins(findings: Finding[]): Promise<void> {
   if (findings.length === 0) return;
   const supers = await prisma.admin.findMany({
     where: { role: "SuperAdmin", isActive: true },
-    select: { cognitoId: true },
+    select: { authId: true },
   });
   if (supers.length === 0) return;
 
@@ -32,7 +32,7 @@ async function notifySuperAdmins(findings: Finding[]): Promise<void> {
 
   for (const a of supers) {
     await tripleNotify({
-      userCognitoId: a.cognitoId,
+      userAuthId: a.authId,
       userType: "admin",
       type: "SystemAlert",
       title: "Daily reconciliation report",

@@ -3,7 +3,7 @@ import { startAdminSession, endAdminSession } from "../lib/adminSession";
 import { prisma } from "../lib/prisma";
 
 // POST /admin/session/start
-// Called by the admin login page after Cognito sign-in + TOTP verification
+// Called by the admin login page after Supabase sign-in + TOTP verification
 // both succeed. Records the token hash so subsequent requests pass the session
 // middleware, and supersedes any prior Active session for this admin.
 export async function startSessionController(
@@ -23,7 +23,7 @@ export async function startSessionController(
 
     // Confirm the caller is an active admin row before granting a session.
     const admin = await prisma.admin.findUnique({
-      where: { cognitoId: req.user.id },
+      where: { authId: req.user.id },
       select: { isActive: true },
     });
     if (!admin?.isActive) {
@@ -32,7 +32,7 @@ export async function startSessionController(
     }
 
     const { sessionId } = await startAdminSession({
-      adminCognitoId: req.user.id,
+      adminAuthId: req.user.id,
       token,
     });
     res.json({ sessionId, idleMinutes: 15, absoluteHours: 8 });

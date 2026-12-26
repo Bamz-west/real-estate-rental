@@ -59,7 +59,7 @@ export async function approveApproval(req: Request, res: Response): Promise<void
 
     const approval = await approveFourEyes({
       approvalId: id,
-      approverCognitoId: callerId,
+      approverAuthId: callerId,
     });
 
     await recordAudit({
@@ -104,7 +104,7 @@ export async function rejectApproval(req: Request, res: Response): Promise<void>
 
     const approval = await rejectFourEyes({
       approvalId: id,
-      rejecterCognitoId: callerId,
+      rejecterAuthId: callerId,
       reason: reason.trim(),
     });
 

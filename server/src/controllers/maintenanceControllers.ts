@@ -1,23 +1,21 @@
 import { Request, Response } from "express";
-import { S3Client } from "@aws-sdk/client-s3";
-import { Upload } from "@aws-sdk/lib-storage";
+import { Upload, s3Client } from "../lib/storage";
 import { prisma } from "../lib/prisma";
 import { sendMaintenanceStatusUpdate } from "../lib/email";
 import { tripleNotify } from "../lib/notifications";
 import { compressPropertyImage } from "../lib/imageCompression";
 
-const s3Client = new S3Client({ region: process.env.AWS_REGION });
 
 export const createMaintenanceRequest = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const { title, description, category, priority, propertyId } = req.body;
 
     // Verify tenant has a lease on the property
     const lease = await prisma.lease.findFirst({
-      where: { propertyId: Number(propertyId), tenantCognitoId: cognitoId, endDate: { gte: new Date() } },
+      where: { propertyId: Number(propertyId), tenantAuthId: authId, endDate: { gte: new Date() } },
     });
 
     if (!lease) {
@@ -55,7 +53,7 @@ export const createMaintenanceRequest = async (req: Request, res: Response): Pro
         category: category || "General",
         priority: priority || "Medium",
         propertyId: Number(propertyId),
-        tenantCognitoId: cognitoId,
+        tenantAuthId: authId,
         photoUrls,
       },
       include: { property: { select: { name: true } } },
@@ -69,11 +67,11 @@ export const createMaintenanceRequest = async (req: Request, res: Response): Pro
 
 export const getMyMaintenanceRequests = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const requests = await prisma.maintenanceRequest.findMany({
-      where: { tenantCognitoId: cognitoId },
+      where: { tenantAuthId: authId },
       include: { property: { select: { id: true, name: true, photoUrls: true } } },
       orderBy: { createdAt: "desc" },
     });
@@ -87,11 +85,11 @@ export const getMyMaintenanceRequests = async (req: Request, res: Response): Pro
 export const getPropertyMaintenanceRequests = async (req: Request, res: Response): Promise<void> => {
   try {
     const { propertyId } = req.params;
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
 
     // Verify manager owns the property
     const property = await prisma.property.findUnique({ where: { id: Number(propertyId) } });
-    if (!property || property.managerCognitoId !== cognitoId) {
+    if (!property || property.managerAuthId !== authId) {
       res.status(403).json({ message: "Access denied" });
       return;
     }
@@ -110,11 +108,11 @@ export const getPropertyMaintenanceRequests = async (req: Request, res: Response
 
 export const getManagerMaintenanceRequests = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const requests = await prisma.maintenanceRequest.findMany({
-      where: { property: { managerCognitoId: cognitoId } },
+      where: { property: { managerAuthId: authId } },
       include: {
         property: { select: { id: true, name: true } },
         tenant: { select: { name: true, phoneNumber: true } },
@@ -149,8 +147,8 @@ export const updateMaintenanceStatus = async (req: Request, res: Response): Prom
       return;
     }
 
-    const isMgr = request.property.managerCognitoId === callerId;
-    const isOwner = request.property.landlordCognitoId === callerId;
+    const isMgr = request.property.managerAuthId === callerId;
+    const isOwner = request.property.landlordAuthId === callerId;
     if (callerRole !== "admin" && !isMgr && !isOwner) {
       res.status(403).json({ message: "Access Denied" });
       return;
@@ -169,7 +167,7 @@ export const updateMaintenanceStatus = async (req: Request, res: Response): Prom
     // Triple-notify tenant of maintenance status change
     if (status) {
       await tripleNotify({
-        userCognitoId: updated.tenantCognitoId,
+        userAuthId: updated.tenantAuthId,
         userType: "tenant",
         type: "MaintenanceUpdate",
         title: "Maintenance Update",

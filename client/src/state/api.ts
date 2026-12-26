@@ -2,7 +2,7 @@ import { cleanParams, createNewUserInDatabase, withToast } from "@/lib/utils";
 import { toast } from "sonner";
 import { Application, Lease, Manager, Payment, Property, Tenant } from "@/types/prismaTypes";
 import { createApi, fetchBaseQuery, retry } from "@reduxjs/toolkit/query/react";
-import { fetchAuthSession, getCurrentUser } from "aws-amplify/auth";
+import { getAccessToken, getAuthSession } from "@/lib/auth";
 import { FiltersState } from ".";
 
 const isDevBypass = process.env.NEXT_PUBLIC_DEV_AUTH_BYPASS === "true";
@@ -28,11 +28,10 @@ const rawBaseQuery = retry(
         }
       }
 
-      const session = await fetchAuthSession();
-      const { idToken } = session.tokens ?? {};
+      const token = await getAccessToken();
 
-      if (idToken) {
-        headers.set("Authorization", `Bearer ${idToken}`);
+      if (token) {
+        headers.set("Authorization", `Bearer ${token}`);
       }
 
       return headers;
@@ -112,7 +111,7 @@ export interface OpsListArgs {
   status?: string;
   q?: string;
   propertyId?: number;
-  landlordCognitoId?: string;
+  landlordAuthId?: string;
   // Portfolio assignment scope. "mine" / "unassigned" / all (default), or a
   // specific agent id. PropertyOps agents are always scoped server-side.
   assignment?: "mine" | "unassigned";
@@ -147,7 +146,7 @@ const opsQs = (args: OpsListArgs = {}): string => {
   if (args.status) p.set("status", args.status);
   if (args.q) p.set("q", args.q);
   if (args.propertyId) p.set("propertyId", String(args.propertyId));
-  if (args.landlordCognitoId) p.set("landlordCognitoId", args.landlordCognitoId);
+  if (args.landlordAuthId) p.set("landlordAuthId", args.landlordAuthId);
   if (args.assignment) p.set("assignment", args.assignment);
   if (args.opsAgentId) p.set("opsAgentId", String(args.opsAgentId));
   if (args.page) p.set("page", String(args.page));
@@ -176,7 +175,7 @@ export const api = createApi({
     getAuthUser: build.query<User, void>({
       queryFn: async (_, _queryApi, _extraOptions, fetchWithBQ) => {
         try {
-          // Dev bypass: use localStorage dev_user instead of Cognito
+          // Dev bypass: use localStorage dev_user instead of a real session
           if (isDevBypass) {
             const devUser = getDevUser();
             if (devUser) {
@@ -191,7 +190,7 @@ export const api = createApi({
               if (resp.error) return { error: "Dev user not found in database" };
               return {
                 data: {
-                  cognitoInfo: { userId: devUser.id, username: devUser.id } as any,
+                  authInfo: { userId: devUser.id, username: devUser.id } as any,
                   userInfo: resp.data as Tenant | Manager,
                   userRole: devUser.role,
                 },
@@ -200,10 +199,9 @@ export const api = createApi({
             return { error: "No dev user selected" };
           }
 
-          const session = await fetchAuthSession();
-          const { idToken } = session.tokens ?? {};
-          const user = await getCurrentUser();
-          const userRole = idToken?.payload["custom:role"] as string;
+          const session = await getAuthSession();
+          if (!session) return { error: "Not signed in" };
+          const { user, role: userRole } = session;
 
           const endpoint = userRole === "manager"
             ? `/managers/${user.userId}`
@@ -218,13 +216,12 @@ export const api = createApi({
           if (userDetailsResponse.error && userDetailsResponse.error.status === 404) {
             // Admins are invite-only — never auto-create. Surface the 404 so
             // RequireAdminTier can render "Section restricted" rather than
-            // silently bootstrapping a tenant row for the admin's cognitoId.
+            // silently bootstrapping a tenant row for the admin's authId.
             if (userRole === "admin") {
               return { error: "Admin profile not found for this account." };
             }
             userDetailsResponse = await createNewUserInDatabase(
-              user,
-              idToken,
+              session,
               userRole,
               fetchWithBQ
             )
@@ -232,7 +229,7 @@ export const api = createApi({
 
           return {
             data: {
-              cognitoInfo: {...user},
+              authInfo: {...user},
               userInfo: userDetailsResponse.data as Tenant | Manager,
               userRole
             }
@@ -299,7 +296,7 @@ export const api = createApi({
 
     // TENANT RELATED ENPOINTS
     getTenant: build.query<Tenant, string>({
-      query: (cognitoId) => `tenants/${cognitoId}`,
+      query: (authId) => `tenants/${authId}`,
       providesTags: (result) => [{ type: "Tenants", id: result?.id }],
       async onQueryStarted(_, { queryFulfilled }) {
         await withToast(queryFulfilled, {
@@ -309,7 +306,7 @@ export const api = createApi({
     }),
     
     getCurrentResidences: build.query<Property[], string>({
-      query: (cognitoId) => `tenants/${cognitoId}/current-residences`,
+      query: (authId) => `tenants/${authId}/current-residences`,
       providesTags: (result) => 
         result
           ? [
@@ -327,10 +324,10 @@ export const api = createApi({
     }),
 
     // Mutation is used for anything that changes data (e.g., POST, PUT, DELETE)
-    // We are receiving Tenant from the backend and sending cognitoId & Partial<Tenant> to update
-    updateTenantSettings: build.mutation<Tenant, {cognitoId: string} & Partial<Tenant>>({
-      query: ({ cognitoId, ...updatedTenant }) => ({
-        url: `/tenants/${cognitoId}`,
+    // We are receiving Tenant from the backend and sending authId & Partial<Tenant> to update
+    updateTenantSettings: build.mutation<Tenant, {authId: string} & Partial<Tenant>>({
+      query: ({ authId, ...updatedTenant }) => ({
+        url: `/tenants/${authId}`,
         method: "PUT",
         body: updatedTenant,
       }),
@@ -345,9 +342,9 @@ export const api = createApi({
       }
     }),
 
-    addFavoriteProperty: build.mutation<Tenant, { cognitoId: string; propertyId: number}>({
-      query: ({ cognitoId, propertyId }) => ({
-        url: `tenants/${cognitoId}/favorites/${propertyId}`,
+    addFavoriteProperty: build.mutation<Tenant, { authId: string; propertyId: number}>({
+      query: ({ authId, propertyId }) => ({
+        url: `tenants/${authId}/favorites/${propertyId}`,
         method: "POST"
       }),
       invalidatesTags: (result) => [
@@ -362,9 +359,9 @@ export const api = createApi({
       }
     }),
     
-    removeFavoriteProperty: build.mutation<Tenant, { cognitoId: string; propertyId: number}>({
-      query: ({ cognitoId, propertyId }) => ({
-        url: `tenants/${cognitoId}/favorites/${propertyId}`,
+    removeFavoriteProperty: build.mutation<Tenant, { authId: string; propertyId: number}>({
+      query: ({ authId, propertyId }) => ({
+        url: `tenants/${authId}/favorites/${propertyId}`,
         method: "DELETE"
       }),
       invalidatesTags: (result) => [
@@ -381,7 +378,7 @@ export const api = createApi({
 
     // MANAGER RELATED ENDPOINTS
     getManagerProperties: build.query<Property[], string>({
-      query: (cognitoId) => `managers/${cognitoId}/properties`,
+      query: (authId) => `managers/${authId}/properties`,
       providesTags: (result) => 
         result
           ? [
@@ -398,9 +395,9 @@ export const api = createApi({
       }
     }),
 
-    updateManagerSettings: build.mutation<Manager, {cognitoId: string} & Partial<Manager>>({
-      query: ({ cognitoId, ...updatedManager }) => ({
-        url: `/managers/${cognitoId}`,
+    updateManagerSettings: build.mutation<Manager, {authId: string} & Partial<Manager>>({
+      query: ({ authId, ...updatedManager }) => ({
+        url: `/managers/${authId}`,
         method: "PUT",
         body: updatedManager,
       }),
@@ -413,9 +410,9 @@ export const api = createApi({
       }
     }),
 
-    uploadAgencyLogo: build.mutation<Manager, { cognitoId: string; formData: FormData }>({
-      query: ({ cognitoId, formData }) => ({
-        url: `/managers/${cognitoId}/agency-logo`,
+    uploadAgencyLogo: build.mutation<Manager, { authId: string; formData: FormData }>({
+      query: ({ authId, formData }) => ({
+        url: `/managers/${authId}/agency-logo`,
         method: "POST",
         body: formData,
       }),
@@ -587,11 +584,11 @@ export const api = createApi({
     }),
 
     // Profile Image Upload
-    uploadProfileImage: build.mutation<Tenant | Manager, { cognitoId: string; userType: string; file: FormData }>({
-      query: ({ cognitoId, userType, file }) => {
+    uploadProfileImage: build.mutation<Tenant | Manager, { authId: string; userType: string; file: FormData }>({
+      query: ({ authId, userType, file }) => {
         const prefix = userType === "manager" ? "managers" : userType === "landlord" ? "landlords" : "tenants";
         return {
-          url: `${prefix}/${cognitoId}/profile-image`,
+          url: `${prefix}/${authId}/profile-image`,
           method: "POST",
           body: file,
         };
@@ -657,7 +654,7 @@ export const api = createApi({
       providesTags: ["Landlords"],
     }),
     getOpsLandlord: build.query<any, string>({
-      query: (cognitoId) => `ops/landlords/${cognitoId}`,
+      query: (authId) => `ops/landlords/${authId}`,
       providesTags: ["Landlords"],
     }),
     getOpsAgents: build.query<
@@ -667,9 +664,9 @@ export const api = createApi({
       query: () => "ops/agents",
       providesTags: ["Admins"],
     }),
-    assignOpsLandlord: build.mutation<any, { cognitoId: string; opsAgentId: number | null | "auto" }>({
-      query: ({ cognitoId, opsAgentId }) => ({
-        url: `ops/landlords/${cognitoId}/assignment`,
+    assignOpsLandlord: build.mutation<any, { authId: string; opsAgentId: number | null | "auto" }>({
+      query: ({ authId, opsAgentId }) => ({
+        url: `ops/landlords/${authId}/assignment`,
         method: "PUT",
         body: { opsAgentId },
       }),
@@ -935,9 +932,9 @@ export const api = createApi({
       providesTags: ["AdminUsers"],
     }),
 
-    verifyUserMutation: build.mutation<any, { cognitoId: string; userType: string; action: "verify" | "unverify"; note?: string }>({
-      query: ({ cognitoId, ...body }) => ({
-        url: `admin/users/${cognitoId}/verify`,
+    verifyUserMutation: build.mutation<any, { authId: string; userType: string; action: "verify" | "unverify"; note?: string }>({
+      query: ({ authId, ...body }) => ({
+        url: `admin/users/${authId}/verify`,
         method: "PUT",
         body,
       }),
@@ -951,8 +948,8 @@ export const api = createApi({
     }),
 
     batchVerifyUsers: build.mutation<
-      { results: Array<{ cognitoId: string; success: boolean; error?: string }>; successCount: number; failCount: number },
-      { users: Array<{ cognitoId: string; userType: string }>; action: "verify" | "unverify"; note?: string }
+      { results: Array<{ authId: string; success: boolean; error?: string }>; successCount: number; failCount: number },
+      { users: Array<{ authId: string; userType: string }>; action: "verify" | "unverify"; note?: string }
     >({
       query: (body) => ({
         url: "admin/users/batch-verify",
@@ -1025,11 +1022,11 @@ export const api = createApi({
       },
     }),
 
-    submitVerificationDoc: build.mutation<any, { cognitoId: string; userType: string; file: FormData }>({
-      query: ({ cognitoId, userType, file }) => {
+    submitVerificationDoc: build.mutation<any, { authId: string; userType: string; file: FormData }>({
+      query: ({ authId, userType, file }) => {
         const prefix = userType === "tenant" ? "tenants" : userType === "landlord" ? "landlords" : "managers";
         return {
-          url: `${prefix}/${cognitoId}/verification-doc`,
+          url: `${prefix}/${authId}/verification-doc`,
           method: "POST",
           body: file,
         };
@@ -1043,14 +1040,14 @@ export const api = createApi({
       },
     }),
 
-    uploadSignature: build.mutation<{ signatureUrl: string }, { cognitoId: string; userType: string; file: FormData }>({
-      query: ({ cognitoId, userType, file }) => {
+    uploadSignature: build.mutation<{ signatureUrl: string }, { authId: string; userType: string; file: FormData }>({
+      query: ({ authId, userType, file }) => {
         const prefix =
           userType === "manager" ? "managers" :
           userType === "landlord" ? "landlords" :
           "tenants";
         return {
-          url: `${prefix}/${cognitoId}/signature`,
+          url: `${prefix}/${authId}/signature`,
           method: "POST",
           body: file,
         };
@@ -1064,13 +1061,13 @@ export const api = createApi({
       },
     }),
 
-    getSignature: build.query<{ signatureUrl: string | null }, { cognitoId: string; userType: string }>({
-      query: ({ cognitoId, userType }) => {
+    getSignature: build.query<{ signatureUrl: string | null }, { authId: string; userType: string }>({
+      query: ({ authId, userType }) => {
         const prefix =
           userType === "manager" ? "managers" :
           userType === "landlord" ? "landlords" :
           "tenants";
-        return `${prefix}/${cognitoId}/signature`;
+        return `${prefix}/${authId}/signature`;
       },
       providesTags: ["Tenants", "Managers"],
     }),
@@ -1183,7 +1180,7 @@ export const api = createApi({
       providesTags: (_result, _error, id) => [{ type: "Messages", id }],
     }),
 
-    sendMessage: build.mutation<any, { receiverCognitoId: string; content: string; propertyId?: number }>({
+    sendMessage: build.mutation<any, { receiverAuthId: string; content: string; propertyId?: number }>({
       query: (body) => ({
         url: "messages/send",
         method: "POST",
@@ -1467,7 +1464,7 @@ export const api = createApi({
     }),
 
     getAgentProfile: build.query<{ agent: any; properties: Property[] }, string>({
-      query: (cognitoId) => `analytics/agents/${encodeURIComponent(cognitoId)}`,
+      query: (authId) => `analytics/agents/${encodeURIComponent(authId)}`,
     }),
 
     // ─── FEATURED LISTING ENDPOINTS ───
@@ -1542,9 +1539,9 @@ export const api = createApi({
       providesTags: ["Subscriptions"],
     }),
 
-    adminUpdateSubscription: build.mutation<any, { managerCognitoId: string; plan: string; status?: string }>({
-      query: ({ managerCognitoId, ...body }) => ({
-        url: `subscriptions/admin/${managerCognitoId}`,
+    adminUpdateSubscription: build.mutation<any, { managerAuthId: string; plan: string; status?: string }>({
+      query: ({ managerAuthId, ...body }) => ({
+        url: `subscriptions/admin/${managerAuthId}`,
         method: "PUT",
         body,
       }),
@@ -1603,9 +1600,9 @@ export const api = createApi({
       },
     }),
 
-    adminUpdateLandlordSubscription: build.mutation<any, { landlordCognitoId: string; plan: string; status?: string }>({
-      query: ({ landlordCognitoId, ...body }) => ({
-        url: `landlord-subscriptions/admin/${landlordCognitoId}`,
+    adminUpdateLandlordSubscription: build.mutation<any, { landlordAuthId: string; plan: string; status?: string }>({
+      query: ({ landlordAuthId, ...body }) => ({
+        url: `landlord-subscriptions/admin/${landlordAuthId}`,
         method: "PUT",
         body,
       }),
@@ -1786,11 +1783,11 @@ export const api = createApi({
     }),
 
     getLandlord: build.query<any, string>({
-      query: (cognitoId) => `landlords/${cognitoId}`,
+      query: (authId) => `landlords/${authId}`,
       providesTags: ["Landlords"],
     }),
 
-    createLandlord: build.mutation<any, { cognitoId: string; name: string; email: string; phoneNumber: string }>({
+    createLandlord: build.mutation<any, { authId: string; name: string; email: string; phoneNumber: string }>({
       query: (body) => ({
         url: "landlords",
         method: "POST",
@@ -1799,9 +1796,9 @@ export const api = createApi({
       invalidatesTags: ["Landlords"],
     }),
 
-    updateLandlord: build.mutation<any, { cognitoId: string } & Record<string, any>>({
-      query: ({ cognitoId, ...body }) => ({
-        url: `landlords/${cognitoId}`,
+    updateLandlord: build.mutation<any, { authId: string } & Record<string, any>>({
+      query: ({ authId, ...body }) => ({
+        url: `landlords/${authId}`,
         method: "PUT",
         body,
       }),
@@ -1815,16 +1812,16 @@ export const api = createApi({
     }),
 
     getLandlordProperties: build.query<any[], string>({
-      query: (cognitoId) => `landlords/${cognitoId}/properties`,
+      query: (authId) => `landlords/${authId}/properties`,
       providesTags: ["Properties"],
     }),
 
-    getLandlordPropertyOverview: build.query<any, { cognitoId: string; propertyId: number }>({
-      query: ({ cognitoId, propertyId }) => `landlords/${cognitoId}/properties/${propertyId}`,
+    getLandlordPropertyOverview: build.query<any, { authId: string; propertyId: number }>({
+      query: ({ authId, propertyId }) => `landlords/${authId}/properties/${propertyId}`,
       providesTags: (_r, _e, { propertyId }) => [{ type: "PropertyDetails", id: propertyId }],
     }),
 
-    assignAgent: build.mutation<any, { propertyId: number; managerCognitoId: string; agentCommission?: number }>({
+    assignAgent: build.mutation<any, { propertyId: number; managerAuthId: string; agentCommission?: number }>({
       query: (body) => ({
         url: "landlords/assign-agent",
         method: "POST",
@@ -2206,9 +2203,9 @@ export const api = createApi({
       },
     }),
 
-    adminDeleteUser: build.mutation<any, { cognitoId: string; userType: string; reason?: string; skipGracePeriod?: boolean }>({
-      query: ({ cognitoId, ...body }) => ({
-        url: `admin/users/${cognitoId}/delete`,
+    adminDeleteUser: build.mutation<any, { authId: string; userType: string; reason?: string; skipGracePeriod?: boolean }>({
+      query: ({ authId, ...body }) => ({
+        url: `admin/users/${authId}/delete`,
         method: "POST",
         body,
       }),
@@ -2535,8 +2532,8 @@ export const api = createApi({
     }),
 
     deactivateAdmin: build.mutation<any, string>({
-      query: (cognitoId) => ({
-        url: `admin/admins/${cognitoId}/deactivate`,
+      query: (authId) => ({
+        url: `admin/admins/${authId}/deactivate`,
         method: "PUT",
       }),
       invalidatesTags: ["Admins"],
@@ -2549,8 +2546,8 @@ export const api = createApi({
     }),
 
     reactivateAdmin: build.mutation<any, string>({
-      query: (cognitoId) => ({
-        url: `admin/admins/${cognitoId}/reactivate`,
+      query: (authId) => ({
+        url: `admin/admins/${authId}/reactivate`,
         method: "PUT",
       }),
       invalidatesTags: ["Admins"],
@@ -2562,9 +2559,9 @@ export const api = createApi({
       },
     }),
 
-    changeAdminRole: build.mutation<any, { cognitoId: string; role: string }>({
-      query: ({ cognitoId, role }) => ({
-        url: `admin/admins/${cognitoId}/role`,
+    changeAdminRole: build.mutation<any, { authId: string; role: string }>({
+      query: ({ authId, role }) => ({
+        url: `admin/admins/${authId}/role`,
         method: "PUT",
         body: { role },
       }),

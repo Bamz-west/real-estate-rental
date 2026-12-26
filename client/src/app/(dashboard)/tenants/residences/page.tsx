@@ -9,9 +9,9 @@ import { Home } from "lucide-react";
 const Residences = () => {
   const { data: authUser } = useGetAuthUserQuery();
   const { data: tenant } = useGetTenantQuery(
-    authUser?.cognitoInfo.userId || "",
+    authUser?.authInfo.userId || "",
     {
-      skip: !authUser?.cognitoInfo?.userId
+      skip: !authUser?.authInfo?.userId
     }
   );
   const {
@@ -19,8 +19,8 @@ const Residences = () => {
     isLoading,
     error
   } = useGetCurrentResidencesQuery(
-    authUser?.cognitoInfo.userId || "",
-    { skip: !authUser?.cognitoInfo.userId }
+    authUser?.authInfo.userId || "",
+    { skip: !authUser?.authInfo.userId }
   );
 
   if (isLoading) return <Loading />;

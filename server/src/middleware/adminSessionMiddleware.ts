@@ -5,12 +5,12 @@ import { checkAdminSession } from "../lib/adminSession";
 // Mounts BEFORE the admin routes that should require an active session.
 //
 // Exempt paths (must be hit before the session row exists):
-//   * GET  /admin/me/:cognitoId         — admin-login fetches this to confirm tier
+//   * GET  /admin/me/:authId         — admin-login fetches this to confirm tier
 //   * POST /admin/session/start         — creates the session row
 //   * POST /admin/session/end           — logout
 //
 // Dev bypass mode skips the check entirely. The bypass already proves intent
-// and creates fake users with no real Cognito token, so there's nothing to
+// and creates fake users with no real access token, so there's nothing to
 // hash anyway.
 const EXEMPT_PATTERNS: RegExp[] = [
   /^\/me\/[^/]+$/,

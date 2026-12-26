@@ -7,7 +7,7 @@ import { prisma } from "./prisma";
 // Carries actor info from Express request → controller → audit write
 // without having to pass req down through every function.
 // The store holds a mutable wrapper so auth middleware can upgrade the
-// actor (System → User with cognitoId) AFTER auditContextMiddleware ran.
+// actor (System → User with authId) AFTER auditContextMiddleware ran.
 
 export interface AuditContext {
   actorType: ActorType;

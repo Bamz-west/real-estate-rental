@@ -7,6 +7,6 @@ const router = express.Router();
 router.get("/market-data", getMarketData);
 router.get("/neighborhood-guide/:neighborhood", getNeighborhoodGuide);
 router.get("/agents", getAgentDirectory);
-router.get("/agents/:cognitoId", getAgentProfile);
+router.get("/agents/:authId", getAgentProfile);
 
 export default router;

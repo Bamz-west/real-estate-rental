@@ -129,13 +129,13 @@ const AdminAdminsPage = () => {
               </thead>
               <tbody>
                 {admins.map((a: any) => (
-                  <tr key={a.cognitoId} className="border-t border-border/50">
+                  <tr key={a.authId} className="border-t border-border/50">
                     <td className="px-4 py-3 text-foreground">{a.name}</td>
                     <td className="px-4 py-3 text-muted-foreground">{a.email}</td>
                     <td className="px-4 py-3">
                       <select
                         defaultValue={a.role}
-                        onChange={(e) => changeRole({ cognitoId: a.cognitoId, role: e.target.value })}
+                        onChange={(e) => changeRole({ authId: a.authId, role: e.target.value })}
                         className="text-xs px-2 py-1 rounded-lg border border-border/50 bg-background"
                       >
                         {ROLES.map((r) => (
@@ -153,7 +153,7 @@ const AdminAdminsPage = () => {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => deactivateAdmin(a.cognitoId)}
+                          onClick={() => deactivateAdmin(a.authId)}
                           className="text-xs rounded-lg"
                         >
                           <ShieldOff className="w-3.5 h-3.5 mr-1" /> Deactivate
@@ -162,7 +162,7 @@ const AdminAdminsPage = () => {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => reactivateAdmin(a.cognitoId)}
+                          onClick={() => reactivateAdmin(a.authId)}
                           className="text-xs rounded-lg"
                         >
                           <ShieldCheck className="w-3.5 h-3.5 mr-1" /> Reactivate

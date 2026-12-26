@@ -17,7 +17,7 @@ interface PropertyData {
   beds: number;
   squareFeet: number;
   photoUrls: string[];
-  managerCognitoId: string;
+  managerAuthId: string;
 }
 
 /**
@@ -31,13 +31,13 @@ export async function analyzeListingFraud(property: PropertyData): Promise<void>
   try {
     // Gather context: how many listings does this manager have?
     const managerListingCount = await prisma.property.count({
-      where: { managerCognitoId: property.managerCognitoId },
+      where: { managerAuthId: property.managerAuthId },
     });
 
     // Check for duplicate descriptions from this manager
     const duplicateDesc = await prisma.property.count({
       where: {
-        managerCognitoId: property.managerCognitoId,
+        managerAuthId: property.managerAuthId,
         description: property.description,
         id: { not: property.id },
       },

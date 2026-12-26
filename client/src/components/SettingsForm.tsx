@@ -64,15 +64,15 @@ declare global {
     }
 }
 
-const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImageUrl, verificationTier }: SettingsFormProps) => {
+const SettingsForm = ({ initialData, onSubmit, userType, authId, profileImageUrl, verificationTier }: SettingsFormProps) => {
     const [editMode, setEditMode] = useState(false);
     const [uploadProfileImage] = useUploadProfileImageMutation();
     const [submitVerificationDoc, { isLoading: submittingDoc }] = useSubmitVerificationDocMutation();
     const [getSmileToken, { isLoading: loadingSmile }] = useGetSmileVerificationTokenMutation();
     const [uploadSignature] = useUploadSignatureMutation();
     const { data: signatureData } = useGetSignatureQuery(
-        { cognitoId: cognitoId!, userType },
-        { skip: !cognitoId }
+        { authId: authId!, userType },
+        { skip: !authId }
     );
     const [submitAppeal, { isLoading: submittingAppeal }] = useSubmitAppealMutation();
     const { data: myAppeal } = useGetMyAppealQuery(undefined, {
@@ -126,13 +126,13 @@ const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImage
 
     const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        if (!file || !cognitoId) return;
+        if (!file || !authId) return;
 
         const formData = new FormData();
         formData.append("profileImage", file);
 
         await uploadProfileImage({
-            cognitoId,
+            authId,
             userType,
             file: formData,
         });
@@ -140,13 +140,13 @@ const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImage
 
     const handleVerificationUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        if (!file || !cognitoId) return;
+        if (!file || !authId) return;
 
         const formData = new FormData();
         formData.append("verificationDoc", file);
 
         await submitVerificationDoc({
-            cognitoId,
+            authId,
             userType,
             file: formData,
         });
@@ -206,11 +206,11 @@ const SettingsForm = ({ initialData, onSubmit, userType, cognitoId, profileImage
     }, [getSmileToken, userType]);
 
     const handleSignatureSave = async (blob: Blob) => {
-        if (!cognitoId) return;
+        if (!authId) return;
         const formData = new FormData();
         formData.append("signature", blob, "signature.png");
         await uploadSignature({
-            cognitoId,
+            authId,
             userType,
             file: formData,
         });

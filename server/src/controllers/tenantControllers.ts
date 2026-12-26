@@ -1,24 +1,20 @@
 import { Request, Response } from "express";
 import { wktToGeoJSON } from "@terraformer/wkt";
-import { S3Client } from "@aws-sdk/client-s3";
-import { Upload } from "@aws-sdk/lib-storage";
+import { Upload, s3Client } from "../lib/storage";
 import { prisma } from "../lib/prisma";
 import { getTenantVerificationTier } from "../lib/profileCompleteness";
 import { compressProfileImage } from "../lib/imageCompression";
 import { findConflictingProfileRole } from "../lib/roleGuard";
 import { sendWelcomeEmail } from "../lib/email";
 
-const s3Client = new S3Client({
-  region: process.env.AWS_REGION,
-});
 
 export const getTenant = async (req: Request, res: Response): Promise<void> => {
 
     try {
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
 
         const tenant = await prisma.tenant.findUnique({
-            where: { cognitoId },
+            where: { authId },
             include: {
                 favorites: true
             }
@@ -40,17 +36,17 @@ export const getTenant = async (req: Request, res: Response): Promise<void> => {
 
 export const createTenant = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId, name, email, phoneNumber } = req.body;
+        const { authId, name, email, phoneNumber } = req.body;
 
         // Enforce that the caller is creating a record for themselves
-        if (!req.user || req.user.id !== cognitoId) {
+        if (!req.user || req.user.id !== authId) {
             res.status(403).json({ message: "Access Denied" });
             return;
         }
 
         // Check if tenant already exists
         const existingTenant = await prisma.tenant.findUnique({
-            where: { cognitoId }
+            where: { authId }
         });
 
         if (existingTenant) {
@@ -60,7 +56,7 @@ export const createTenant = async (req: Request, res: Response): Promise<void> =
 
         // Cross-role exclusivity — a sub that already holds a manager/landlord
         // profile cannot also become a tenant (defense against role self-assignment).
-        const conflict = await findConflictingProfileRole(cognitoId, "tenant");
+        const conflict = await findConflictingProfileRole(authId, "tenant");
         if (conflict) {
             res.status(409).json({ message: `This account is already registered as a ${conflict}.` });
             return;
@@ -69,7 +65,7 @@ export const createTenant = async (req: Request, res: Response): Promise<void> =
         // Create new tenant
         const newTenant = await prisma.tenant.create({
             data: {
-                cognitoId,
+                authId,
                 name,
                 email,
                 phoneNumber
@@ -91,11 +87,11 @@ export const createTenant = async (req: Request, res: Response): Promise<void> =
 export const updateTenant = async (req: Request, res: Response): Promise<void> => {
     try {
         const { name, email, phoneNumber, profileImageUrl, currentAddress } = req.body;
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
 
         // Update tenant
         const updatedTenant = await prisma.tenant.update({
-            where: { cognitoId },
+            where: { authId },
             data: {
                 name,
                 email,
@@ -113,13 +109,13 @@ export const updateTenant = async (req: Request, res: Response): Promise<void> =
 
 export const getCurrentResidences = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
 
         const properties = await prisma.property.findMany({
             where: {
                 tenants: {
                     some: {
-                        cognitoId
+                        authId
                     }
                 }
             },
@@ -158,11 +154,11 @@ export const getCurrentResidences = async (req: Request, res: Response): Promise
 
 export const addFavoriteProperty = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId, propertyId } = req.params;
+        const { authId, propertyId } = req.params;
 
         const tenant = await prisma.tenant.findUnique({
             where: {
-                cognitoId
+                authId
             },
             include: {
                 favorites: true
@@ -175,7 +171,7 @@ export const addFavoriteProperty = async (req: Request, res: Response): Promise<
         if (!existingFavorites.some((fav) => fav.id === propertyIdNumber)) {
             const updatedTenant = await prisma.tenant.update({
                 where: {
-                    cognitoId
+                    authId
                 },
                 data: {
                     favorites: {
@@ -199,7 +195,7 @@ export const addFavoriteProperty = async (req: Request, res: Response): Promise<
 }
 export const uploadProfileImage = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
         const file = req.file;
 
         if (!file) {
@@ -210,7 +206,7 @@ export const uploadProfileImage = async (req: Request, res: Response): Promise<v
         const compressed = await compressProfileImage(file.buffer);
         const uploadParams = {
             Bucket: process.env.S3_BUCKET_NAME!,
-            Key: `profiles/tenants/${cognitoId}-${Date.now()}.${compressed.ext}`,
+            Key: `profiles/tenants/${authId}-${Date.now()}.${compressed.ext}`,
             Body: compressed.data,
             ContentType: compressed.contentType,
         };
@@ -223,7 +219,7 @@ export const uploadProfileImage = async (req: Request, res: Response): Promise<v
         const profileImageUrl = uploadResult.Location;
 
         const updatedTenant = await prisma.tenant.update({
-            where: { cognitoId },
+            where: { authId },
             data: { profileImageUrl },
         });
 
@@ -235,7 +231,7 @@ export const uploadProfileImage = async (req: Request, res: Response): Promise<v
 
 export const submitVerificationDoc = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
         const file = req.file;
 
         if (!file) {
@@ -243,7 +239,7 @@ export const submitVerificationDoc = async (req: Request, res: Response): Promis
             return;
         }
 
-        const tenant = await prisma.tenant.findUnique({ where: { cognitoId } });
+        const tenant = await prisma.tenant.findUnique({ where: { authId } });
         if (!tenant) {
             res.status(404).json({ message: "Tenant not found" });
             return;
@@ -261,7 +257,7 @@ export const submitVerificationDoc = async (req: Request, res: Response): Promis
             .slice(0, 120);
         const uploadParams = {
             Bucket: process.env.S3_BUCKET_NAME!,
-            Key: `verification/tenants/${cognitoId}-${Date.now()}-${safeName}`,
+            Key: `verification/tenants/${authId}-${Date.now()}-${safeName}`,
             Body: file.buffer,
             ContentType: file.mimetype,
         };
@@ -272,7 +268,7 @@ export const submitVerificationDoc = async (req: Request, res: Response): Promis
         }).done();
 
         const updated = await prisma.tenant.update({
-            where: { cognitoId },
+            where: { authId },
             data: {
                 verificationDocUrl: uploadResult.Location,
                 verificationStatus: "pending",
@@ -287,7 +283,7 @@ export const submitVerificationDoc = async (req: Request, res: Response): Promis
 
 export const uploadSignature = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
         const file = req.file;
 
         if (!file) {
@@ -297,7 +293,7 @@ export const uploadSignature = async (req: Request, res: Response): Promise<void
 
         const uploadParams = {
             Bucket: process.env.S3_BUCKET_NAME!,
-            Key: `signatures/tenants/${cognitoId}-${Date.now()}.png`,
+            Key: `signatures/tenants/${authId}-${Date.now()}.png`,
             Body: file.buffer,
             ContentType: "image/png",
         };
@@ -308,7 +304,7 @@ export const uploadSignature = async (req: Request, res: Response): Promise<void
         }).done();
 
         const updated = await prisma.tenant.update({
-            where: { cognitoId },
+            where: { authId },
             data: { signatureUrl: uploadResult.Location },
         });
 
@@ -320,9 +316,9 @@ export const uploadSignature = async (req: Request, res: Response): Promise<void
 
 export const getSignature = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId } = req.params;
+        const { authId } = req.params;
         const tenant = await prisma.tenant.findUnique({
-            where: { cognitoId },
+            where: { authId },
             select: { signatureUrl: true },
         });
 
@@ -336,13 +332,13 @@ export const getSignature = async (req: Request, res: Response): Promise<void> =
 
 export const removeFavoriteProperty = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { cognitoId, propertyId } = req.params;
+        const { authId, propertyId } = req.params;
 
         const propertyIdNumber = Number(propertyId);
 
         const updatedTenant = await prisma.tenant.update({
             where: {
-                cognitoId
+                authId
             },
             data: {
                 favorites: {

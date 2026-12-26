@@ -86,6 +86,39 @@ app.post("/ses/webhook", express.text({ type: "*/*", limit: "256kb" }), sesEvent
 app.use(express.json({ limit: "1mb" }));
 app.use(bodyParser.urlencoded({ extended: false, limit: "1mb" }));
 
+// ─── SERVER-TO-SERVER ROUTES (before CORS) ──────────────────
+// Callers here are not browsers and send no Origin header, which production
+// CORS rejects. Like the payment webhooks above, they must be registered
+// before the CORS middleware.
+
+// Liveness — process is up. Used by the host's health check and uptime pingers.
+app.get("/healthz", (req, res) => {
+  res.json({ status: "ok", uptime: process.uptime() });
+});
+
+// Readiness — process can serve traffic (DB reachable). Returns 503 when not,
+// so deploys/autoscalers don't route to an instance that can't reach Postgres.
+app.get("/readyz", async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: "ready" });
+  } catch {
+    res.status(503).json({ status: "not_ready" });
+  }
+});
+
+// Smile Identity KYC result callback. Authenticated by Smile's signature,
+// which the handler verifies in every environment.
+import { handleSmileCallback } from "./controllers/verificationControllers";
+const callbackLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many requests, please try again later." },
+});
+app.post("/verification/callback", callbackLimiter, handleSmileCallback);
+
 // CORS — restrict to known origins.
 //
 // ALLOWED_ORIGINS accepts both exact origins and `*.foo.com` suffix wildcards.
@@ -196,7 +229,7 @@ app.use("/places", sensitiveLimiter);
 
 // Audit context — wraps every request in an AsyncLocalStorage scope so
 // recordAudit() calls in controllers automatically pick up actor info
-// (cognitoId, IP, user agent) without it being passed manually.
+// (authId, IP, user agent) without it being passed manually.
 app.use(auditContextMiddleware);
 
 // ROUTES
@@ -204,21 +237,6 @@ app.get("/", (req, res) => {
   res.send("Havyn API is running");
 });
 
-// Liveness — process is up. Used by load balancers / orchestrators.
-app.get("/healthz", (req, res) => {
-  res.json({ status: "ok", uptime: process.uptime() });
-});
-
-// Readiness — process can serve traffic (DB reachable). Returns 503 when not,
-// so deploys/autoscalers don't route to an instance that can't reach Postgres.
-app.get("/readyz", async (req, res) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    res.json({ status: "ready" });
-  } catch {
-    res.status(503).json({ status: "not_ready" });
-  }
-});
 
 app.use("/properties", propertyRoutes);
 

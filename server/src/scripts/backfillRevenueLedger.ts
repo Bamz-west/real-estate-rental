@@ -51,7 +51,7 @@ async function backfillMoveInInvoices() {
   const invoices = await prisma.moveInInvoice.findMany({
     where: { status: "Paid", applicationId: { not: null } },
     include: {
-      application: { include: { property: { select: { id: true, managerCognitoId: true, landlordCognitoId: true } } } },
+      application: { include: { property: { select: { id: true, managerAuthId: true, landlordAuthId: true } } } },
     },
   });
 
@@ -81,7 +81,7 @@ async function backfillMoveInInvoices() {
       counts.serviceFee++;
     }
     if (inv.agencyFee && inv.agencyFee > 0) {
-      const agentRecipient = cfg.agentFeeRecipientCognitoId ?? prop.managerCognitoId;
+      const agentRecipient = cfg.agentFeeRecipientAuthId ?? prop.managerAuthId;
       if (isHavynAgent(agentRecipient) && !(await exists("RevenueAgencyFee", refWhere))) {
         await recordAgencyFee({ feeNaira: inv.agencyFee, leaseId: inv.leaseId ?? undefined, propertyId: prop.id, paystackReference: inv.paystackReference });
         counts.agencyFee++;

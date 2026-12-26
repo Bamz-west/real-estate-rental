@@ -3,39 +3,36 @@
 // ADMIN RE-LINK / REPAIR SCRIPT
 // ───────────────────────────────────────────────────────────────────────────
 // Companion to bootstrap-super-admin.ts. Where the bootstrap script CREATES a
-// brand-new Cognito user + Admin row + TOTP enrollment (and refuses to run once
-// an active SuperAdmin exists), this script only fixes the link between an
-// EXISTING Cognito user and its Admin row in the DB.
+// brand-new Supabase auth user + Admin row + TOTP enrollment (and refuses to
+// run once an active SuperAdmin exists), this script only fixes the link
+// between an EXISTING Supabase auth user and its Admin row in the DB.
 //
 // WHEN TO USE
-//   `GET /admin/me/:cognitoId` returns 404 "Admin not found" even though the
-//   account can authenticate against Cognito. That means the signed-in user's
-//   Cognito `sub` has no matching Admin row in *this* database. Typical causes:
-//     * the Cognito user was deleted & recreated → new sub, stale Admin.cognitoId
+//   `GET /admin/me/:authId` returns 404 "Admin not found" even though the
+//   account can sign in with Supabase. That means the signed-in user's
+//   Supabase user id has no matching Admin row in *this* database. Typical
+//   causes:
+//     * the auth user was deleted & recreated → new id, stale Admin.authId
 //     * bootstrap ran against a different DB than the one this API talks to
-//     * only the seed placeholder admins (adm-cog-00x) exist in this DB
 //
 // WHAT IT DOES
-//   Upserts an Admin row so that `cognitoId` = the real sub you pass in.
-//   - Matches an existing row by cognitoId first, then by email (to re-point a
-//     stale/placeholder cognitoId onto the real sub).
-//   - Does NOT touch Cognito and does NOT create/rotate MFA. The Cognito user
-//     must already exist (it does — that's how you got the sub).
+//   Upserts an Admin row so that `authId` = the real user id you pass in
+//   (Supabase dashboard → Authentication → Users → the user's UID).
+//   - Matches an existing row by authId first, then by email (to re-point a
+//     stale authId onto the real user id).
+//   - Does NOT touch Supabase Auth and does NOT create/rotate MFA. The auth
+//     user must already exist.
 //
 // ENV — run it against the DB you want to repair. This uses `dotenv/config`
-// which loads `.env`, so on the EC2 box pass the correct per-env file explicitly
-// (pm2 uses .env.production / .env.development, NOT .env). Examples below.
+// which loads `.env`; pass DATABASE_URL explicitly to target another DB.
 //
 // USAGE (from server/):
-//   # DEV database (realestate_dev):
-//   DATABASE_URL="postgresql://.../realestate_dev?schema=public" \
+//   DATABASE_URL="<session pooler URI>" \
 //     npx ts-node scripts/relink-admin.ts \
-//       --cognitoId=04089418-3041-706d-6cc0-79e96d7a9ee1 \
+//       --authId=<supabase user UID> \
 //       --email=fabamiseadeolu@gmail.com \
 //       --name="Adeolu" \
 //       --role=SuperAdmin
-//
-//   # PROD database (realestate): same command, prod DATABASE_URL.
 //
 //   role defaults to SuperAdmin. Valid: SuperAdmin | Admin | SupportAdmin |
 //   FinanceAdmin | PropertyOps.
@@ -57,15 +54,15 @@ function parseArgs(argv: string[]): Record<string, string> {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const cognitoId = args.cognitoId?.trim();
+  const authId = args.authId?.trim();
   const email = args.email?.trim().toLowerCase();
   const name = args.name?.trim() || "Admin";
   const role = (args.role?.trim() || "SuperAdmin") as AdminRole;
 
-  if (!cognitoId || !email) {
+  if (!authId || !email) {
     console.error(
       'Missing required args.\nUsage: npx ts-node scripts/relink-admin.ts ' +
-        '--cognitoId=<sub> --email=<email> --name="Name" --role=SuperAdmin'
+        '--authId=<sub> --email=<email> --name="Name" --role=SuperAdmin'
     );
     process.exit(1);
   }
@@ -80,7 +77,7 @@ async function main() {
   console.log(`Target DB: ${dbHint || "(DATABASE_URL unset!)"}`);
 
   const existing =
-    (await prisma.admin.findUnique({ where: { cognitoId } })) ??
+    (await prisma.admin.findUnique({ where: { authId } })) ??
     (await prisma.admin.findUnique({ where: { email } }));
 
   let result;
@@ -89,27 +86,27 @@ async function main() {
     const before = { ...existing };
     result = await prisma.admin.update({
       where: { id: existing.id },
-      data: { cognitoId, email, name, role, isActive: true },
+      data: { authId, email, name, role, isActive: true },
     });
     mode = "updated";
     console.log(
-      `✅ Updated Admin #${result.id}: cognitoId ${before.cognitoId} → ${result.cognitoId}, ` +
+      `✅ Updated Admin #${result.id}: authId ${before.authId} → ${result.authId}, ` +
         `email=${result.email}, role=${result.role}, isActive=${result.isActive}`
     );
   } else {
     result = await prisma.admin.create({
-      data: { cognitoId, email, name, role, isActive: true },
+      data: { authId, email, name, role, isActive: true },
     });
     mode = "created";
     console.log(
-      `✅ Created Admin #${result.id}: cognitoId=${result.cognitoId}, email=${result.email}, role=${result.role}`
+      `✅ Created Admin #${result.id}: authId=${result.authId}, email=${result.email}, role=${result.role}`
     );
   }
 
   await recordAudit({
     action: "system.admin.relink",
     entityType: "Admin",
-    entityId: cognitoId,
+    entityId: authId,
     after: { email, name, role, mode },
     metadata: { runner: "relink-admin.ts", mode },
     actor: { actorType: "System", actorId: "relink-script" },

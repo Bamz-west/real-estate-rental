@@ -10,8 +10,7 @@ const isProd = process.env.NODE_ENV === "production";
 // Secrets/config the server cannot safely run without in production.
 const REQUIRED_IN_PROD = [
   "DATABASE_URL",
-  "COGNITO_USER_POOL_ID",
-  "COGNITO_CLIENT_ID",
+  "SUPABASE_URL", // token issuer + JWKS location
   "ALLOWED_ORIGINS",
   "PAYSTACK_SECRET_KEY",
 ];
@@ -19,7 +18,6 @@ const REQUIRED_IN_PROD = [
 // Recommended but non-fatal — log a loud warning so operators notice.
 const RECOMMENDED_IN_PROD = [
   "ADMIN_ALLOWED_ORIGINS", // without it, adminOriginMiddleware is a no-op
-  "ADMIN_COGNITO_CLIENT_ID", // separate admin app client
   // Admin frontend base URL (https://admin.havyn.homes) — admin invite links
   // and admin-facing emails point here after the subdomain split.
   "ADMIN_APP_URL",
@@ -67,6 +65,14 @@ export function assertProductionEnv(): void {
       fatal.push(`${key} is required in production but is unset.`);
     }
   }
+  // Admin invite / offboarding. Supabase's current name is SUPABASE_SECRET_KEY;
+  // the legacy SUPABASE_SERVICE_ROLE_KEY is still accepted.
+  if (
+    !process.env.SUPABASE_SECRET_KEY?.trim() &&
+    !process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+  ) {
+    fatal.push("SUPABASE_SECRET_KEY is required in production but is unset.");
+  }
 
   // 3. CORS must not silently fall back to the localhost-only default.
   const origins = process.env.ALLOWED_ORIGINS || "";
@@ -74,7 +80,17 @@ export function assertProductionEnv(): void {
     fatal.push("ALLOWED_ORIGINS contains 'localhost' in production.");
   }
 
+  // AWS-only settings don't apply when email goes over SMTP and files go to
+  // an S3-compatible store (R2) — don't warn about them there.
+  const notApplicable = new Set<string>();
+  if (process.env.SMTP_HOST) {
+    notApplicable.add("SES_WEBHOOK_SECRET");
+    notApplicable.add("SES_CONFIGURATION_SET");
+  }
+  if (process.env.SMTP_HOST && process.env.S3_ENDPOINT) notApplicable.add("AWS_REGION");
+
   for (const key of RECOMMENDED_IN_PROD) {
+    if (notApplicable.has(key)) continue;
     if (!process.env[key] || process.env[key]!.trim() === "") {
       console.warn(`[env] WARNING: ${key} is unset in production — review whether this control should be enabled.`);
     }

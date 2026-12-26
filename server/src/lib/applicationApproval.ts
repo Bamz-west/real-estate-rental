@@ -94,7 +94,7 @@ export async function approveApplicationCore(
     });
     for (const ra of rejectedApps) {
       await tripleNotify({
-        userCognitoId: ra.tenantCognitoId,
+        userAuthId: ra.tenantAuthId,
         userType: "tenant",
         type: "ApplicationUpdate",
         title: "Application Denied",
@@ -115,7 +115,7 @@ export async function approveApplicationCore(
 
   // Notify the approved tenant
   await tripleNotify({
-    userCognitoId: application.tenantCognitoId,
+    userAuthId: application.tenantAuthId,
     userType: "tenant",
     type: "ApplicationUpdate",
     title: "Application Approved",
@@ -144,14 +144,14 @@ export async function autoApproveIfEligible(applicationId: number): Promise<bool
   const app = await prisma.application.findUnique({
     where: { id: applicationId },
     include: {
-      property: { select: { managerCognitoId: true, pricePerMonth: true } },
+      property: { select: { managerAuthId: true, pricePerMonth: true } },
       tenant: { select: { isVerified: true, rentScore: true } },
     },
   });
   if (!app || app.status !== "Pending") return false;
 
   // Only Havyn-managed properties are eligible for auto-approval.
-  if (!isHavynAgent(app.property.managerCognitoId)) return false;
+  if (!isHavynAgent(app.property.managerAuthId)) return false;
 
   // Tenant must be KYC-verified with a strong rent score.
   if (!app.tenant.isVerified) return false;
@@ -160,7 +160,7 @@ export async function autoApproveIfEligible(applicationId: number): Promise<bool
   // Affordability: total monthly commitment must stay within the burden cap.
   const activeLeases = await prisma.lease.findMany({
     where: {
-      tenantCognitoId: app.tenantCognitoId,
+      tenantAuthId: app.tenantAuthId,
       endDate: { gte: new Date() },
       leaseStatus: { in: ["Pending", "TenantSigned", "Signed", "Active"] },
     },

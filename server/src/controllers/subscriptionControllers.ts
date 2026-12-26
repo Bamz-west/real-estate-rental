@@ -38,13 +38,13 @@ export const getPlans = async (_req: Request, res: Response): Promise<void> => {
  */
 export const getMySubscription = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
 
     // Prefer the most recent *paid* entitled subscription. A stale Free row
     // ordered ahead of a real Pro row would otherwise downgrade the manager's
     // whole UI (analytics gate, badges) even though they're paying.
     const entitledSubs = await prisma.subscription.findMany({
-      where: { managerCognitoId: cognitoId, status: { in: ["Active", "CancelPending"] } },
+      where: { managerAuthId: authId, status: { in: ["Active", "CancelPending"] } },
       orderBy: { startDate: "desc" },
     });
     const subscription = entitledSubs.find((s) => s.plan !== "Free") ?? entitledSubs[0];
@@ -78,7 +78,7 @@ export const getMySubscription = async (req: Request, res: Response): Promise<vo
  */
 export const subscribe = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const { plan } = req.body as { plan: SubscriptionPlan };
 
     if (!plan || !SUBSCRIPTION_TIERS[plan]) {
@@ -95,7 +95,7 @@ export const subscribe = async (req: Request, res: Response): Promise<void> => {
 
     // Check if already on this plan
     const existing = await prisma.subscription.findFirst({
-      where: { managerCognitoId: cognitoId, status: "Active", plan },
+      where: { managerAuthId: authId, status: "Active", plan },
     });
 
     if (existing) {
@@ -105,7 +105,7 @@ export const subscribe = async (req: Request, res: Response): Promise<void> => {
 
     // Get manager email
     const manager = await prisma.manager.findUnique({
-      where: { cognitoId },
+      where: { authId },
     });
 
     if (!manager) {
@@ -140,7 +140,7 @@ export const subscribe = async (req: Request, res: Response): Promise<void> => {
       metadata: {
         type: "subscription",
         plan,
-        managerCognitoId: cognitoId,
+        managerAuthId: authId,
         customerCode,
         ...(tierConfig.paystackPlanCode && { plan_code: tierConfig.paystackPlanCode }),
       },
@@ -154,7 +154,7 @@ export const subscribe = async (req: Request, res: Response): Promise<void> => {
     // Cancel any existing active paid subscription
     await prisma.subscription.updateMany({
       where: {
-        managerCognitoId: cognitoId,
+        managerAuthId: authId,
         status: "Active",
         plan: { not: "Free" },
       },
@@ -163,7 +163,7 @@ export const subscribe = async (req: Request, res: Response): Promise<void> => {
 
     await prisma.subscription.create({
       data: {
-        managerCognitoId: cognitoId!,
+        managerAuthId: authId!,
         plan,
         status: "Pending",
         paystackCustomerCode: customerCode,
@@ -194,8 +194,8 @@ export const verifySubscription = async (req: Request, res: Response): Promise<v
       return;
     }
 
-    const cognitoId = req.user?.id;
-    if (!cognitoId) {
+    const authId = req.user?.id;
+    if (!authId) {
       res.status(401).json({ message: "Unauthorized" });
       return;
     }
@@ -209,7 +209,7 @@ export const verifySubscription = async (req: Request, res: Response): Promise<v
 
     // Find and activate the pending subscription
     const pendingSub = await prisma.subscription.findFirst({
-      where: { managerCognitoId: cognitoId, status: "Pending" },
+      where: { managerAuthId: authId, status: "Pending" },
       orderBy: { createdAt: "desc" },
     });
 
@@ -230,7 +230,7 @@ export const verifySubscription = async (req: Request, res: Response): Promise<v
     await recordSubscriptionRevenue({
       amountNaira: SUBSCRIPTION_TIERS[pendingSub.plan]?.priceNaira ?? 0,
       counterpartyType: "manager",
-      counterpartyId: cognitoId,
+      counterpartyId: authId,
       plan: pendingSub.plan,
       paystackReference: reference,
     });
@@ -247,11 +247,11 @@ export const verifySubscription = async (req: Request, res: Response): Promise<v
  */
 export const cancelSubscription = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
 
     const subscription = await prisma.subscription.findFirst({
       where: {
-        managerCognitoId: cognitoId,
+        managerAuthId: authId,
         status: "Active",
         plan: { not: "Free" },
       },
@@ -327,11 +327,11 @@ export const subscriptionWebhook = async (req: Request, res: Response): Promise<
 
     // ─── Manager subscription events ───
     if (metadata?.type === "subscription") {
-      const managerCognitoId = metadata?.managerCognitoId;
+      const managerAuthId = metadata?.managerAuthId;
 
-      if (event.event === "charge.success" && managerCognitoId) {
+      if (event.event === "charge.success" && managerAuthId) {
         const pendingSub = await prisma.subscription.findFirst({
-          where: { managerCognitoId, status: "Pending" },
+          where: { managerAuthId, status: "Pending" },
           orderBy: { createdAt: "desc" },
         });
 
@@ -348,13 +348,13 @@ export const subscriptionWebhook = async (req: Request, res: Response): Promise<
           await recordSubscriptionRevenue({
             amountNaira: SUBSCRIPTION_TIERS[pendingSub.plan]?.priceNaira ?? 0,
             counterpartyType: "manager",
-            counterpartyId: managerCognitoId,
+            counterpartyId: managerAuthId,
             plan: pendingSub.plan,
             paystackReference: event.data.reference,
           });
         } else {
           const subscription = await prisma.subscription.findFirst({
-            where: { managerCognitoId, status: "Active", plan: { not: "Free" } },
+            where: { managerAuthId, status: "Active", plan: { not: "Free" } },
             orderBy: { startDate: "desc" },
           });
 
@@ -375,7 +375,7 @@ export const subscriptionWebhook = async (req: Request, res: Response): Promise<
             await recordSubscriptionRevenue({
               amountNaira: SUBSCRIPTION_TIERS[subscription.plan]?.priceNaira ?? 0,
               counterpartyType: "manager",
-              counterpartyId: managerCognitoId,
+              counterpartyId: managerAuthId,
               plan: subscription.plan,
               paystackReference: event.data.reference,
             });
@@ -383,27 +383,27 @@ export const subscriptionWebhook = async (req: Request, res: Response): Promise<
         }
       }
 
-      if (event.event === "subscription.disable" && managerCognitoId) {
+      if (event.event === "subscription.disable" && managerAuthId) {
         await prisma.subscription.updateMany({
-          where: { managerCognitoId, status: "Active", plan: { not: "Free" } },
+          where: { managerAuthId, status: "Active", plan: { not: "Free" } },
           data: { status: "Cancelled" },
         });
       }
 
-      if (event.event === "invoice.payment_failed" && managerCognitoId) {
+      if (event.event === "invoice.payment_failed" && managerAuthId) {
         await prisma.subscription.updateMany({
-          where: { managerCognitoId, status: "Active", plan: { not: "Free" } },
+          where: { managerAuthId, status: "Active", plan: { not: "Free" } },
           data: { status: "PastDue" },
         });
       }
 
     // ─── Landlord subscription events ───
     } else if (metadata?.type === "landlord_subscription") {
-      const landlordCognitoId = metadata?.landlordCognitoId;
+      const landlordAuthId = metadata?.landlordAuthId;
 
-      if (event.event === "charge.success" && landlordCognitoId) {
+      if (event.event === "charge.success" && landlordAuthId) {
         const pendingSub = await prisma.landlordSubscription.findFirst({
-          where: { landlordCognitoId, status: "Pending" },
+          where: { landlordAuthId, status: "Pending" },
           orderBy: { createdAt: "desc" },
         });
 
@@ -420,13 +420,13 @@ export const subscriptionWebhook = async (req: Request, res: Response): Promise<
           await recordSubscriptionRevenue({
             amountNaira: LANDLORD_SUBSCRIPTION_TIERS[pendingSub.plan]?.priceNaira ?? 0,
             counterpartyType: "landlord",
-            counterpartyId: landlordCognitoId,
+            counterpartyId: landlordAuthId,
             plan: pendingSub.plan,
             paystackReference: event.data.reference,
           });
         } else {
           const subscription = await prisma.landlordSubscription.findFirst({
-            where: { landlordCognitoId, status: "Active", plan: { not: "Basic" } },
+            where: { landlordAuthId, status: "Active", plan: { not: "Basic" } },
             orderBy: { startDate: "desc" },
           });
 
@@ -447,7 +447,7 @@ export const subscriptionWebhook = async (req: Request, res: Response): Promise<
             await recordSubscriptionRevenue({
               amountNaira: LANDLORD_SUBSCRIPTION_TIERS[subscription.plan]?.priceNaira ?? 0,
               counterpartyType: "landlord",
-              counterpartyId: landlordCognitoId,
+              counterpartyId: landlordAuthId,
               plan: subscription.plan,
               paystackReference: event.data.reference,
             });
@@ -455,16 +455,16 @@ export const subscriptionWebhook = async (req: Request, res: Response): Promise<
         }
       }
 
-      if (event.event === "subscription.disable" && landlordCognitoId) {
+      if (event.event === "subscription.disable" && landlordAuthId) {
         await prisma.landlordSubscription.updateMany({
-          where: { landlordCognitoId, status: "Active", plan: { not: "Basic" } },
+          where: { landlordAuthId, status: "Active", plan: { not: "Basic" } },
           data: { status: "Cancelled" },
         });
       }
 
-      if (event.event === "invoice.payment_failed" && landlordCognitoId) {
+      if (event.event === "invoice.payment_failed" && landlordAuthId) {
         await prisma.landlordSubscription.updateMany({
-          where: { landlordCognitoId, status: "Active", plan: { not: "Basic" } },
+          where: { landlordAuthId, status: "Active", plan: { not: "Basic" } },
           data: { status: "PastDue" },
         });
       }
@@ -480,12 +480,12 @@ export const subscriptionWebhook = async (req: Request, res: Response): Promise<
 };
 
 /**
- * PUT /subscriptions/admin/:managerCognitoId — Auth (admin)
+ * PUT /subscriptions/admin/:managerAuthId — Auth (admin)
  * Override a manager's subscription.
  */
 export const adminUpdateSubscription = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { managerCognitoId } = req.params;
+    const { managerAuthId } = req.params;
     const { plan, status } = req.body as { plan: SubscriptionPlan; status: string };
 
     if (!plan || !SUBSCRIPTION_TIERS[plan]) {
@@ -495,7 +495,7 @@ export const adminUpdateSubscription = async (req: Request, res: Response): Prom
 
     // Cancel existing active subscriptions
     await prisma.subscription.updateMany({
-      where: { managerCognitoId, status: "Active" },
+      where: { managerAuthId, status: "Active" },
       data: { status: "Cancelled" },
     });
 
@@ -505,7 +505,7 @@ export const adminUpdateSubscription = async (req: Request, res: Response): Prom
 
     const subscription = await prisma.subscription.create({
       data: {
-        managerCognitoId,
+        managerAuthId,
         plan,
         status: (status as any) || "Active",
         startDate: now,
@@ -545,7 +545,7 @@ export const getSubscriptionAnalytics = async (_req: Request, res: Response): Pr
       orderBy: { createdAt: "desc" },
       take: 20,
       include: {
-        manager: { select: { name: true, email: true, cognitoId: true } },
+        manager: { select: { name: true, email: true, authId: true } },
       },
     });
 

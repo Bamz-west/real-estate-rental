@@ -44,7 +44,7 @@ const PropertyReviews = ({ propertyId }: { propertyId: number }) => {
 
   const isTenant = authUser?.userRole?.toLowerCase() === "tenant";
   const hasReviewed = reviews.some(
-    (r: any) => r.tenantCognitoId === authUser?.cognitoInfo?.userId
+    (r: any) => r.tenantAuthId === authUser?.authInfo?.userId
   );
 
   const handleSubmit = async () => {

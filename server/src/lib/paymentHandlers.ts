@@ -64,10 +64,10 @@ export async function handleAppFeeSuccess(applicationId: number): Promise<{
   // For Havyn-managed properties the agency fee is Havyn's standard rate (10% of
   // annual rent) minus the landlord's premium-tier discount. Independent-agent
   // listings keep the agent-set fee.
-  const agencyFee = isHavynAgent(application.property.managerCognitoId)
+  const agencyFee = isHavynAgent(application.property.managerAuthId)
     ? havynAgencyFee(
         application.property,
-        await getLandlordAgencyDiscount(application.property.landlordCognitoId),
+        await getLandlordAgencyDiscount(application.property.landlordAuthId),
         unitsLeased
       )
     : independentAgencyFee(application.property, application.property.agencyFeePct, unitsLeased);
@@ -93,7 +93,7 @@ export async function handleAppFeeSuccess(applicationId: number): Promise<{
     return tx.moveInInvoice.create({
       data: {
         applicationId,
-        tenantCognitoId: application.tenantCognitoId,
+        tenantAuthId: application.tenantAuthId,
         rentAmount,
         agencyFee,
         legalFee,
@@ -113,7 +113,7 @@ export async function handleAppFeeSuccess(applicationId: number): Promise<{
 
   // Triple-notify tenant: move-in invoice generated
   await tripleNotify({
-    userCognitoId: application.tenantCognitoId,
+    userAuthId: application.tenantAuthId,
     userType: "tenant",
     type: "MoveInInvoiceGenerated",
     title: "Move-In Invoice Ready",
@@ -138,7 +138,7 @@ export async function handleAppFeeSuccess(applicationId: number): Promise<{
   // Triple-notify manager: app fee paid
   if (application.property.manager) {
     await tripleNotify({
-      userCognitoId: application.property.managerCognitoId,
+      userAuthId: application.property.managerAuthId,
       userType: "manager",
       type: "ApplicationUpdate",
       title: "Application Fee Paid",
@@ -213,7 +213,7 @@ export async function handleRenewalInvoicePaid(invoiceId: number): Promise<{
     const priorLease = await tx.lease.findFirst({
       where: {
         propertyId: lease.propertyId,
-        tenantCognitoId: lease.tenantCognitoId,
+        tenantAuthId: lease.tenantAuthId,
         id: { not: lease.id },
         renewalStatus: "Approved",
       },
@@ -242,7 +242,7 @@ export async function handleRenewalInvoicePaid(invoiceId: number): Promise<{
   }
 
   await tripleNotify({
-    userCognitoId: lease.tenantCognitoId,
+    userAuthId: lease.tenantAuthId,
     userType: "tenant",
     type: "RenewalProcessed",
     title: "Renewal Active",
@@ -344,7 +344,7 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
         unitNumbers: application.unitNumber,
         unitNumber: application.unitNumber,
         propertyId: application.propertyId,
-        tenantCognitoId: application.tenantCognitoId,
+        tenantAuthId: application.tenantAuthId,
         lawyerStampUrl: stampSnapshotUrl,
         // Freeze the resolved clause set so the agreement is immutable once issued.
         clausesSnapshot: resolveLeaseClauses(property) as unknown as Prisma.InputJsonValue,
@@ -418,7 +418,7 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
     // Connect tenant to property
     await tx.property.update({
       where: { id: application.propertyId },
-      data: { tenants: { connect: { cognitoId: application.tenantCognitoId } } },
+      data: { tenants: { connect: { authId: application.tenantAuthId } } },
     });
 
     // Link lease to application and invoice
@@ -436,7 +436,7 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
       await tx.escrowHold.create({
         data: {
           leaseId: newLease.id,
-          tenantCognitoId: application.tenantCognitoId,
+          tenantAuthId: application.tenantAuthId,
           amount: invoice.securityDeposit,
           type: "SecurityDeposit",
           status: "Held",
@@ -452,7 +452,7 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
 
   // Triple-notify tenant: move-in payment confirmed
   await tripleNotify({
-    userCognitoId: application.tenantCognitoId,
+    userAuthId: application.tenantAuthId,
     userType: "tenant",
     type: "MoveInPaymentReceived",
     title: "Move-In Payment Confirmed",
@@ -472,7 +472,7 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
 
   // Triple-notify tenant: lease created, ready for signing
   await tripleNotify({
-    userCognitoId: application.tenantCognitoId,
+    userAuthId: application.tenantAuthId,
     userType: "tenant",
     type: "LeaseCreated",
     title: "Lease Ready for Signing",
@@ -494,7 +494,7 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
   // Triple-notify tenant: deposit held in escrow
   if (invoice.securityDeposit && invoice.securityDeposit > 0) {
     await tripleNotify({
-      userCognitoId: application.tenantCognitoId,
+      userAuthId: application.tenantAuthId,
       userType: "tenant",
       type: "DepositHeld",
       title: "Security Deposit Held",
@@ -515,7 +515,7 @@ export async function handleMoveInPaymentSuccess(invoiceId: number): Promise<{
   // Triple-notify manager: lease created, pending signature
   if (property.manager) {
     await tripleNotify({
-      userCognitoId: property.managerCognitoId,
+      userAuthId: property.managerAuthId,
       userType: "manager",
       type: "LeaseCreated",
       title: "New Lease Created",

@@ -39,7 +39,7 @@ export async function enforceTotpDeadline(
   // If the caller already has TOTP enabled, short-circuit before any other
   // queries.
   const mfa = await prisma.userMfa.findUnique({
-    where: { userCognitoId: req.user.id },
+    where: { userAuthId: req.user.id },
     select: { enabled: true },
   });
   if (mfa?.enabled) return next();
@@ -49,14 +49,14 @@ export async function enforceTotpDeadline(
   let createdAt: Date | null = null;
   if (role === "landlord") {
     const row = await prisma.landlord.findUnique({
-      where: { cognitoId: req.user.id },
+      where: { authId: req.user.id },
       select: { mfaEnrollmentDeadline: true, createdAt: true },
     });
     deadline = row?.mfaEnrollmentDeadline ?? null;
     createdAt = row?.createdAt ?? null;
   } else if (role === "manager") {
     const row = await prisma.manager.findUnique({
-      where: { cognitoId: req.user.id },
+      where: { authId: req.user.id },
       select: { mfaEnrollmentDeadline: true, createdAt: true },
     });
     deadline = row?.mfaEnrollmentDeadline ?? null;

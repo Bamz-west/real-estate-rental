@@ -70,7 +70,7 @@ export const savePayoutAccount = async (
   res: Response
 ): Promise<void> => {
   try {
-    const cognitoId = req.user!.id;
+    const authId = req.user!.id;
     const { userType, bankName, accountNumber, accountName, bankCode } =
       req.body;
 
@@ -111,7 +111,7 @@ export const savePayoutAccount = async (
 
     const account = await prisma.payoutAccount.upsert({
       where: {
-        cognitoId_userType: { cognitoId, userType },
+        authId_userType: { authId, userType },
       },
       update: {
         bankName,
@@ -122,7 +122,7 @@ export const savePayoutAccount = async (
         isVerified: !!subaccountCode || !!recipientCode,
       },
       create: {
-        cognitoId,
+        authId,
         userType,
         bankName,
         accountNumber,
@@ -147,13 +147,13 @@ export const getMyPayoutAccount = async (
   res: Response
 ): Promise<void> => {
   try {
-    const cognitoId = req.user!.id;
+    const authId = req.user!.id;
     const { userType } = req.query;
 
     const account = await prisma.payoutAccount.findUnique({
       where: {
-        cognitoId_userType: {
-          cognitoId,
+        authId_userType: {
+          authId,
           userType: (userType as string) || "manager",
         },
       },
@@ -175,7 +175,7 @@ export const configurePropertySplit = async (
   try {
     const { propertyId, havynPercentage, agentPercentage } = req.body;
     const userRole = req.user?.role;
-    const userCognitoId = req.user?.id;
+    const userAuthId = req.user?.id;
 
     const property = await prisma.property.findUnique({
       where: { id: Number(propertyId) },
@@ -190,18 +190,18 @@ export const configurePropertySplit = async (
     // Ownership gate: only the property's manager, its landlord, or an admin
     // may configure its payment split.
     if (userRole === "manager") {
-      if (property.managerCognitoId !== userCognitoId) {
+      if (property.managerAuthId !== userAuthId) {
         res.status(403).json({ message: "You can only configure splits for your own properties" });
         return;
       }
     } else if (userRole === "landlord") {
-      if (property.landlordCognitoId !== userCognitoId) {
+      if (property.landlordAuthId !== userAuthId) {
         res.status(403).json({ message: "You can only configure splits for your own properties" });
         return;
       }
 
       const landlordSub = await prisma.landlordSubscription.findFirst({
-        where: { landlordCognitoId: userCognitoId!, status: "Active" },
+        where: { landlordAuthId: userAuthId!, status: "Active" },
         orderBy: { startDate: "desc" },
       });
       const plan = landlordSub?.plan || "Basic";
@@ -234,14 +234,14 @@ export const configurePropertySplit = async (
     // Try to create Paystack split group
     let splitGroupCode: string | null = null;
     const agentAccount = await prisma.payoutAccount.findFirst({
-      where: { cognitoId: property.managerCognitoId, userType: "manager" },
+      where: { authId: property.managerAuthId, userType: "manager" },
     });
 
     let landlordAccount = null;
-    if (property.landlordCognitoId) {
+    if (property.landlordAuthId) {
       landlordAccount = await prisma.payoutAccount.findFirst({
         where: {
-          cognitoId: property.landlordCognitoId,
+          authId: property.landlordAuthId,
           userType: "landlord",
         },
       });
@@ -345,8 +345,8 @@ export const generateMoveInInvoice = async (
       return;
     }
 
-    const isMgr = lease.property.managerCognitoId === callerId;
-    const isOwner = lease.property.landlordCognitoId === callerId;
+    const isMgr = lease.property.managerAuthId === callerId;
+    const isOwner = lease.property.landlordAuthId === callerId;
     if (callerRole !== "admin" && !isMgr && !isOwner) {
       res.status(403).json({ message: "Access Denied" });
       return;
@@ -366,8 +366,8 @@ export const generateMoveInInvoice = async (
     // Bill the first scheduled period, capped to the lease term (matches the
     // move-in invoice + payment-schedule builder).
     const rentAmount = firstPeriodRent(p, lease.startDate, lease.endDate, lease.unitsLeased);
-    const agencyFee = isHavynAgent(p.managerCognitoId)
-      ? havynAgencyFee(p, await getLandlordAgencyDiscount(p.landlordCognitoId), lease.unitsLeased)
+    const agencyFee = isHavynAgent(p.managerAuthId)
+      ? havynAgencyFee(p, await getLandlordAgencyDiscount(p.landlordAuthId), lease.unitsLeased)
       : independentAgencyFee(p, p.agencyFeePct, lease.unitsLeased);
     const legalFee = legalFeeForProperty(p, lease.unitsLeased);
     const serviceFee = p.serviceFee || null;
@@ -383,7 +383,7 @@ export const generateMoveInInvoice = async (
     const invoice = await prisma.moveInInvoice.create({
       data: {
         leaseId: lease.id,
-        tenantCognitoId: lease.tenantCognitoId,
+        tenantAuthId: lease.tenantAuthId,
         rentAmount,
         agencyFee,
         legalFee,
@@ -421,7 +421,7 @@ export const getMoveInInvoice = async (
         lease: {
           include: {
             property: { include: { location: true } },
-            tenant: { select: { name: true, email: true, cognitoId: true } },
+            tenant: { select: { name: true, email: true, authId: true } },
           },
         },
       },
@@ -432,9 +432,9 @@ export const getMoveInInvoice = async (
       return;
     }
 
-    const isTenant = invoice.lease?.tenant.cognitoId === callerId;
-    const isMgr = invoice.lease?.property?.managerCognitoId === callerId;
-    const isOwner = invoice.lease?.property?.landlordCognitoId === callerId;
+    const isTenant = invoice.lease?.tenant.authId === callerId;
+    const isMgr = invoice.lease?.property?.managerAuthId === callerId;
+    const isOwner = invoice.lease?.property?.landlordAuthId === callerId;
     if (callerRole !== "admin" && !isTenant && !isMgr && !isOwner) {
       res.status(403).json({ message: "Access Denied" });
       return;
@@ -454,10 +454,10 @@ export const getMyInvoices = async (
   res: Response
 ): Promise<void> => {
   try {
-    const tenantCognitoId = req.user!.id;
+    const tenantAuthId = req.user!.id;
 
     const invoices = await prisma.moveInInvoice.findMany({
-      where: { tenantCognitoId },
+      where: { tenantAuthId },
       include: {
         lease: {
           include: {
@@ -488,8 +488,8 @@ export const payMoveInInvoice = async (
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const invoice = await prisma.moveInInvoice.findUnique({
       where: { id: Number(id) },
@@ -500,7 +500,7 @@ export const payMoveInInvoice = async (
     });
 
     if (!invoice) { res.status(404).json({ message: "Invoice not found" }); return; }
-    if (invoice.tenantCognitoId !== cognitoId) {
+    if (invoice.tenantAuthId !== authId) {
       res.status(403).json({ message: "This invoice does not belong to you" }); return;
     }
     if (invoice.status === "Paid") {
@@ -591,28 +591,28 @@ export const holdDeposit = async (
       return;
     }
 
-    let tenantCognitoId: string | null = null;
+    let tenantAuthId: string | null = null;
     if (leaseId) {
       const lease = await prisma.lease.findUnique({
         where: { id: Number(leaseId) },
-        select: { tenantCognitoId: true },
+        select: { tenantAuthId: true },
       });
       if (!lease) { res.status(404).json({ message: "Lease not found" }); return; }
-      tenantCognitoId = lease.tenantCognitoId;
+      tenantAuthId = lease.tenantAuthId;
     } else {
       const booking = await prisma.booking.findUnique({
         where: { id: Number(bookingId) },
-        select: { tenantCognitoId: true },
+        select: { tenantAuthId: true },
       });
       if (!booking) { res.status(404).json({ message: "Booking not found" }); return; }
-      tenantCognitoId = booking.tenantCognitoId;
+      tenantAuthId = booking.tenantAuthId;
     }
 
     const escrow = await prisma.escrowHold.create({
       data: {
         leaseId: leaseId ? Number(leaseId) : null,
         bookingId: bookingId ? Number(bookingId) : null,
-        tenantCognitoId: tenantCognitoId!,
+        tenantAuthId: tenantAuthId!,
         amount: amt,
         type: type || "SecurityDeposit",
       },
@@ -676,7 +676,7 @@ export const releaseDeposit = async (
     // Triple-notify tenant: deposit released
     const propertyName = updated.lease?.property?.name || updated.booking?.property?.name || "your property";
     await tripleNotify({
-      userCognitoId: escrow.tenantCognitoId,
+      userAuthId: escrow.tenantAuthId,
       userType: "tenant",
       type: "DepositHeld",
       title: status === "Released" ? "Deposit Released" : "Deposit Partially Released",
@@ -700,15 +700,15 @@ export const getEscrowHolds = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { tenantCognitoId, status } = req.query;
-    const cognitoId = req.user!.id;
+    const { tenantAuthId, status } = req.query;
+    const authId = req.user!.id;
     const userRole = req.user!.role;
 
     const where: any = {};
     if (userRole === "tenant") {
-      where.tenantCognitoId = cognitoId;
-    } else if (tenantCognitoId) {
-      where.tenantCognitoId = tenantCognitoId;
+      where.tenantAuthId = authId;
+    } else if (tenantAuthId) {
+      where.tenantAuthId = tenantAuthId;
     }
     if (status) {
       where.status = status;
@@ -741,13 +741,13 @@ export const getPayouts = async (
   res: Response
 ): Promise<void> => {
   try {
-    const cognitoId = req.user!.id;
+    const authId = req.user!.id;
     const userRole = req.user!.role;
     const { status } = req.query;
 
     const where: any = {};
     if (userRole !== "admin") {
-      where.recipientCognitoId = cognitoId;
+      where.recipientAuthId = authId;
     }
     if (status) {
       where.status = status;
@@ -821,10 +821,10 @@ export const getEarningsSummary = async (
   res: Response
 ): Promise<void> => {
   try {
-    const cognitoId = req.user!.id;
+    const authId = req.user!.id;
 
     const payouts = await prisma.payout.findMany({
-      where: { recipientCognitoId: cognitoId },
+      where: { recipientAuthId: authId },
     });
 
     const total = payouts.reduce((sum, p) => sum + p.amount, 0);
@@ -878,7 +878,7 @@ export const getAllPayouts = async (
               lease: {
                 include: {
                   property: { select: { id: true, name: true } },
-                  tenant: { select: { name: true, email: true, cognitoId: true } },
+                  tenant: { select: { name: true, email: true, authId: true } },
                 },
               },
             },
@@ -888,7 +888,7 @@ export const getAllPayouts = async (
               application: {
                 include: {
                   property: { select: { id: true, name: true } },
-                  tenant: { select: { name: true, email: true, cognitoId: true } },
+                  tenant: { select: { name: true, email: true, authId: true } },
                 },
               },
             },
@@ -912,18 +912,18 @@ export const getAllPayouts = async (
     // This lets the admin queue flag rows that will park as BlockedNoAccount
     // BEFORE a (bulk-)trigger is attempted (block-at-source).
     const recipientIds = Array.from(
-      new Set(payouts.filter((p) => p.recipientType !== "havyn").map((p) => p.recipientCognitoId))
+      new Set(payouts.filter((p) => p.recipientType !== "havyn").map((p) => p.recipientAuthId))
     );
     const accounts = recipientIds.length
       ? await prisma.payoutAccount.findMany({
-          where: { cognitoId: { in: recipientIds }, paystackRecipientCode: { not: null } },
-          select: { cognitoId: true },
+          where: { authId: { in: recipientIds }, paystackRecipientCode: { not: null } },
+          select: { authId: true },
         })
       : [];
-    const payableSet = new Set(accounts.map((a) => a.cognitoId));
+    const payableSet = new Set(accounts.map((a) => a.authId));
     const payoutsWithAccount = payouts.map((p) => ({
       ...p,
-      recipientHasAccount: p.recipientType === "havyn" || payableSet.has(p.recipientCognitoId),
+      recipientHasAccount: p.recipientType === "havyn" || payableSet.has(p.recipientAuthId),
     }));
 
     // Summary stats
@@ -1016,10 +1016,10 @@ export const getPayoutBreakdown = async (
   res: Response
 ): Promise<void> => {
   try {
-    const cognitoId = req.user!.id;
+    const authId = req.user!.id;
     const { period } = req.query;
 
-    const where: any = { recipientCognitoId: cognitoId };
+    const where: any = { recipientAuthId: authId };
     if (period === "30d") {
       where.createdAt = { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) };
     } else if (period === "90d") {

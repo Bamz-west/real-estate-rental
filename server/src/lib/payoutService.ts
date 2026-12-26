@@ -33,7 +33,7 @@ export async function createPayoutsForRentPayment(paymentId: number): Promise<vo
     include: {
       lease: {
         include: {
-          property: { select: { id: true, managerCognitoId: true, landlordCognitoId: true } },
+          property: { select: { id: true, managerAuthId: true, landlordAuthId: true } },
         },
       },
     },
@@ -47,11 +47,11 @@ export async function createPayoutsForRentPayment(paymentId: number): Promise<vo
   const property = payment.lease.property;
   const cfg = await resolvePayoutConfig(property.id);
   const amount = payment.amountPaid;
-  const isSelfManaging = !property.landlordCognitoId || property.landlordCognitoId === property.managerCognitoId;
+  const isSelfManaging = !property.landlordAuthId || property.landlordAuthId === property.managerAuthId;
 
   const payouts: Array<{
     paymentId: number;
-    recipientCognitoId: string;
+    recipientAuthId: string;
     recipientType: string;
     amount: number;
     feeType: string;
@@ -63,7 +63,7 @@ export async function createPayoutsForRentPayment(paymentId: number): Promise<vo
   if (cfg.havynRentSharePct > 0) {
     payouts.push({
       paymentId,
-      recipientCognitoId: HAVYN_PLATFORM_ID,
+      recipientAuthId: HAVYN_PLATFORM_ID,
       recipientType: "havyn",
       amount: round2(amount * (cfg.havynRentSharePct / 100)),
       feeType: "rent",
@@ -74,7 +74,7 @@ export async function createPayoutsForRentPayment(paymentId: number): Promise<vo
   if (cfg.managerRentSharePct > 0) {
     payouts.push({
       paymentId,
-      recipientCognitoId: property.managerCognitoId,
+      recipientAuthId: property.managerAuthId,
       recipientType: "agent",
       amount: round2(amount * (cfg.managerRentSharePct / 100)),
       feeType: "rent",
@@ -86,10 +86,10 @@ export async function createPayoutsForRentPayment(paymentId: number): Promise<vo
   const landlordAmount = round2(amount * (cfg.landlordRentSharePct / 100));
   if (!isSelfManaging) {
     // Settlement hold: premium landlords settle faster (shorter / no hold).
-    const holdUntil = await getLandlordSettlementHoldUntil(property.landlordCognitoId);
+    const holdUntil = await getLandlordSettlementHoldUntil(property.landlordAuthId);
     payouts.push({
       paymentId,
-      recipientCognitoId: property.landlordCognitoId!,
+      recipientAuthId: property.landlordAuthId!,
       recipientType: "landlord",
       amount: landlordAmount,
       feeType: "rent",
@@ -104,7 +104,7 @@ export async function createPayoutsForRentPayment(paymentId: number): Promise<vo
     } else {
       payouts.push({
         paymentId,
-        recipientCognitoId: property.managerCognitoId,
+        recipientAuthId: property.managerAuthId,
         recipientType: "agent",
         amount: landlordAmount,
         feeType: "rent",
@@ -136,7 +136,7 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
     include: {
       application: {
         include: {
-          property: { select: { id: true, managerCognitoId: true, landlordCognitoId: true } },
+          property: { select: { id: true, managerAuthId: true, landlordAuthId: true } },
         },
       },
     },
@@ -149,13 +149,13 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
 
   const property = invoice.application.property;
   const cfg = await resolvePayoutConfig(property.id);
-  const managerCognitoId = property.managerCognitoId;
-  const landlordCognitoId = property.landlordCognitoId;
-  const isSelfManaging = !landlordCognitoId || landlordCognitoId === managerCognitoId;
+  const managerAuthId = property.managerAuthId;
+  const landlordAuthId = property.landlordAuthId;
+  const isSelfManaging = !landlordAuthId || landlordAuthId === managerAuthId;
 
   const payouts: Array<{
     moveInInvoiceId: number;
-    recipientCognitoId: string;
+    recipientAuthId: string;
     recipientType: string;
     amount: number;
     feeType: string;
@@ -168,7 +168,7 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
     if (cfg.havynRentSharePct > 0) {
       payouts.push({
         moveInInvoiceId: invoiceId,
-        recipientCognitoId: HAVYN_PLATFORM_ID,
+        recipientAuthId: HAVYN_PLATFORM_ID,
         recipientType: "havyn",
         amount: round2(rent * (cfg.havynRentSharePct / 100)),
         feeType: "rent",
@@ -177,7 +177,7 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
     if (cfg.managerRentSharePct > 0) {
       payouts.push({
         moveInInvoiceId: invoiceId,
-        recipientCognitoId: managerCognitoId,
+        recipientAuthId: managerAuthId,
         recipientType: "agent",
         amount: round2(rent * (cfg.managerRentSharePct / 100)),
         feeType: "rent",
@@ -186,10 +186,10 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
     const landlordRent = round2(rent * (cfg.landlordRentSharePct / 100));
     if (!isSelfManaging) {
       // Settlement hold: premium landlords settle faster (shorter / no hold).
-      const holdUntil = await getLandlordSettlementHoldUntil(landlordCognitoId);
+      const holdUntil = await getLandlordSettlementHoldUntil(landlordAuthId);
       payouts.push({
         moveInInvoiceId: invoiceId,
-        recipientCognitoId: landlordCognitoId!,
+        recipientAuthId: landlordAuthId!,
         recipientType: "landlord",
         amount: landlordRent,
         feeType: "rent",
@@ -202,7 +202,7 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
       } else {
         payouts.push({
           moveInInvoiceId: invoiceId,
-          recipientCognitoId: managerCognitoId,
+          recipientAuthId: managerAuthId,
           recipientType: "agent",
           amount: landlordRent,
           feeType: "rent",
@@ -216,11 +216,11 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
   // crystallized to the ledger). For independent-agent listings it's a real
   // payout to that agent.
   if (invoice.agencyFee && invoice.agencyFee > 0) {
-    const agentRecipient = cfg.agentFeeRecipientCognitoId ?? managerCognitoId;
+    const agentRecipient = cfg.agentFeeRecipientAuthId ?? managerAuthId;
     if (isHavynAgent(agentRecipient)) {
       payouts.push({
         moveInInvoiceId: invoiceId,
-        recipientCognitoId: HAVYN_PLATFORM_ID,
+        recipientAuthId: HAVYN_PLATFORM_ID,
         recipientType: "havyn",
         amount: round2(invoice.agencyFee),
         feeType: "agency",
@@ -230,7 +230,7 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
         cfg.agentFeeRecipientType === "landlord" ? "landlord" : "agent";
       payouts.push({
         moveInInvoiceId: invoiceId,
-        recipientCognitoId: agentRecipient,
+        recipientAuthId: agentRecipient,
         recipientType: agentRecipientType,
         amount: round2(invoice.agencyFee),
         feeType: "agency",
@@ -243,7 +243,7 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
   if (invoice.legalFee && invoice.legalFee > 0) {
     payouts.push({
       moveInInvoiceId: invoiceId,
-      recipientCognitoId: HAVYN_PLATFORM_ID,
+      recipientAuthId: HAVYN_PLATFORM_ID,
       recipientType: "havyn",
       amount: round2(invoice.legalFee),
       feeType: "legal",
@@ -255,7 +255,7 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
   if (invoice.serviceFee && invoice.serviceFee > 0) {
     payouts.push({
       moveInInvoiceId: invoiceId,
-      recipientCognitoId: HAVYN_PLATFORM_ID,
+      recipientAuthId: HAVYN_PLATFORM_ID,
       recipientType: "havyn",
       amount: round2(invoice.serviceFee),
       feeType: "service",
@@ -300,7 +300,7 @@ export async function createPayoutsForMoveInPayment(invoiceId: number): Promise<
   }
   // Agency fee is Havyn revenue only when Havyn is the managing agent.
   if (invoice.agencyFee && invoice.agencyFee > 0) {
-    const agentRecipient = cfg.agentFeeRecipientCognitoId ?? managerCognitoId;
+    const agentRecipient = cfg.agentFeeRecipientAuthId ?? managerAuthId;
     if (isHavynAgent(agentRecipient)) {
       await recordAgencyFee({
         feeNaira: invoice.agencyFee,
@@ -325,7 +325,7 @@ export async function createPayoutsForLatePenalty(args: {
     include: {
       lease: {
         include: {
-          property: { select: { id: true, managerCognitoId: true, landlordCognitoId: true } },
+          property: { select: { id: true, managerAuthId: true, landlordAuthId: true } },
         },
       },
     },
@@ -339,7 +339,7 @@ export async function createPayoutsForLatePenalty(args: {
 
   const property = payment.lease.property;
   const cfg = await resolvePayoutConfig(property.id);
-  const isSelfManaging = !property.landlordCognitoId || property.landlordCognitoId === property.managerCognitoId;
+  const isSelfManaging = !property.landlordAuthId || property.landlordAuthId === property.managerAuthId;
 
   const havynShare = round2(args.penaltyAmount * (cfg.latePenaltyHavynPct / 100));
   const landlordShare = round2(args.penaltyAmount * (cfg.latePenaltyLandlordPct / 100));
@@ -347,14 +347,14 @@ export async function createPayoutsForLatePenalty(args: {
   const payouts = [
     {
       paymentId: args.paymentId,
-      recipientCognitoId: HAVYN_PLATFORM_ID,
+      recipientAuthId: HAVYN_PLATFORM_ID,
       recipientType: "havyn",
       amount: havynShare,
       feeType: "late_penalty",
     },
     {
       paymentId: args.paymentId,
-      recipientCognitoId: isSelfManaging ? property.managerCognitoId : property.landlordCognitoId!,
+      recipientAuthId: isSelfManaging ? property.managerAuthId : property.landlordAuthId!,
       recipientType: isSelfManaging ? "agent" : "landlord",
       amount: landlordShare,
       feeType: "late_penalty",
@@ -380,7 +380,7 @@ export async function createPayoutsForBooking(bookingId: number): Promise<void> 
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
     include: {
-      property: { select: { id: true, managerCognitoId: true, landlordCognitoId: true } },
+      property: { select: { id: true, managerAuthId: true, landlordAuthId: true } },
     },
   });
   if (!booking) return;
@@ -391,7 +391,7 @@ export async function createPayoutsForBooking(bookingId: number): Promise<void> 
   const property = booking.property;
   const cfg = await resolvePayoutConfig(property.id);
   const isSelfManaging =
-    !property.landlordCognitoId || property.landlordCognitoId === property.managerCognitoId;
+    !property.landlordAuthId || property.landlordAuthId === property.managerAuthId;
 
   const accommodation = round2(booking.nightlyRate * booking.nights * booking.unitsBooked);
   const cleaning = round2(booking.cleaningFee);
@@ -401,20 +401,20 @@ export async function createPayoutsForBooking(bookingId: number): Promise<void> 
   const havynCommission = round2(accommodation * (BOOKING_COMMISSION_PCT / 100));
   const hostAmount = round2(accommodation + cleaning - havynCommission);
 
-  const hostCognitoId = isSelfManaging ? property.managerCognitoId : property.landlordCognitoId!;
+  const hostAuthId = isSelfManaging ? property.managerAuthId : property.landlordAuthId!;
   const hostType = isSelfManaging ? "agent" : "landlord";
 
   const payouts = [
     {
       bookingId,
-      recipientCognitoId: HAVYN_PLATFORM_ID,
+      recipientAuthId: HAVYN_PLATFORM_ID,
       recipientType: "havyn",
       amount: havynCommission,
       feeType: "rent",
     },
     {
       bookingId,
-      recipientCognitoId: hostCognitoId,
+      recipientAuthId: hostAuthId,
       recipientType: hostType,
       amount: hostAmount,
       feeType: "rent",
@@ -453,7 +453,7 @@ export async function triggerPayoutTransfer(payoutId: number): Promise<{
   }
 
   const account = await prisma.payoutAccount.findFirst({
-    where: { cognitoId: payout.recipientCognitoId },
+    where: { authId: payout.recipientAuthId },
   });
 
   if (!account?.paystackRecipientCode) {
@@ -472,7 +472,7 @@ export async function triggerPayoutTransfer(payoutId: number): Promise<{
       action: "payout.blocked_no_account",
       entityType: "Payout",
       entityId: payoutId,
-      metadata: { recipientCognitoId: payout.recipientCognitoId },
+      metadata: { recipientAuthId: payout.recipientAuthId },
     });
     emitToAdmins("payout_updated", { payoutId, status: "BlockedNoAccount" });
     return { success: false, error: "Recipient has no verified payout account" };
@@ -539,19 +539,19 @@ export async function unblockPayoutsWithAccounts(): Promise<{
 
   // Fetch all candidate accounts in one query — common case is a small
   // number of distinct recipients across many blocked payouts.
-  const recipientIds = Array.from(new Set(blocked.map((p) => p.recipientCognitoId)));
+  const recipientIds = Array.from(new Set(blocked.map((p) => p.recipientAuthId)));
   const accounts = await prisma.payoutAccount.findMany({
     where: {
-      cognitoId: { in: recipientIds },
+      authId: { in: recipientIds },
       paystackRecipientCode: { not: null },
     },
-    select: { cognitoId: true },
+    select: { authId: true },
   });
-  const haveAccount = new Set(accounts.map((a) => a.cognitoId));
+  const haveAccount = new Set(accounts.map((a) => a.authId));
 
   let unblocked = 0;
   for (const payout of blocked) {
-    if (!haveAccount.has(payout.recipientCognitoId)) continue;
+    if (!haveAccount.has(payout.recipientAuthId)) continue;
     await prisma.payout.update({
       where: { id: payout.id },
       data: { status: "Pending", failureReason: null },
@@ -560,7 +560,7 @@ export async function unblockPayoutsWithAccounts(): Promise<{
       action: "payout.unblocked",
       entityType: "Payout",
       entityId: payout.id,
-      metadata: { recipientCognitoId: payout.recipientCognitoId },
+      metadata: { recipientAuthId: payout.recipientAuthId },
     });
     unblocked++;
   }
@@ -591,7 +591,7 @@ export async function reconcileSentPayouts(opts?: {
       // reconcile ones that have had time for the webhook to arrive first.
       lastAttemptAt: { lte: cutoff },
     },
-    select: { id: true, paystackTransferRef: true, recipientCognitoId: true },
+    select: { id: true, paystackTransferRef: true, recipientAuthId: true },
     take: limit,
   });
   if (stuck.length === 0) {

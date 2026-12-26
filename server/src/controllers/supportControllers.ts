@@ -43,9 +43,9 @@ async function autoAssignAdmin(): Promise<number | null> {
 
 export const createTicket = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const role = req.user?.role;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const { subject, description, category, priority, propertyId, leaseId, paymentReference, attachmentUrls } = req.body;
 
@@ -64,13 +64,13 @@ export const createTicket = async (req: Request, res: Response): Promise<void> =
     let hasPrioritySupport = false;
     if (role === "landlord") {
       const landlordSub = await prisma.landlordSubscription.findFirst({
-        where: { landlordCognitoId: cognitoId, status: "Active" },
+        where: { landlordAuthId: authId, status: "Active" },
         select: { plan: true },
       });
       hasPrioritySupport = LANDLORD_SUBSCRIPTION_TIERS[landlordSub?.plan || "Basic"].hasPrioritySupport;
     } else if (role === "manager") {
       const managerSub = await prisma.subscription.findFirst({
-        where: { managerCognitoId: cognitoId, status: "Active" },
+        where: { managerAuthId: authId, status: "Active" },
         select: { plan: true },
       });
       hasPrioritySupport = SUBSCRIPTION_TIERS[managerSub?.plan || "Free"].hasPrioritySupport;
@@ -97,7 +97,7 @@ export const createTicket = async (req: Request, res: Response): Promise<void> =
         description,
         category,
         priority: ticketPriority,
-        creatorCognitoId: cognitoId,
+        creatorAuthId: authId,
         creatorType: role || "tenant",
         assignedAdminId,
         propertyId: propertyId ? Number(propertyId) : null,
@@ -115,7 +115,7 @@ export const createTicket = async (req: Request, res: Response): Promise<void> =
     // Notify assigned admin
     if (ticket.assignedAdmin) {
       await tripleNotify({
-        userCognitoId: ticket.assignedAdmin.id.toString(),
+        userAuthId: ticket.assignedAdmin.id.toString(),
         userType: "admin",
         type: "SupportTicketCreated",
         title: "New Support Ticket",
@@ -123,22 +123,22 @@ export const createTicket = async (req: Request, res: Response): Promise<void> =
         metadata: { ticketId: ticket.id, ticketNumber, subject, category, priority: ticketPriority },
         socketEvent: "support_ticket_created",
         socketData: { ticketId: ticket.id, ticketNumber, subject, category, priority: ticketPriority },
-      }).catch(() => { /* Non-blocking — admin may not have cognito mapping */ });
+      }).catch(() => { /* Non-blocking — admin may not have an auth mapping */ });
     }
 
     // Find creator's email for confirmation
     let creatorEmail: string | null = null;
     let creatorName: string | null = null;
     if (role === "tenant") {
-      const tenant = await prisma.tenant.findUnique({ where: { cognitoId }, select: { email: true, name: true } });
+      const tenant = await prisma.tenant.findUnique({ where: { authId }, select: { email: true, name: true } });
       creatorEmail = tenant?.email || null;
       creatorName = tenant?.name || null;
     } else if (role === "manager") {
-      const manager = await prisma.manager.findUnique({ where: { cognitoId }, select: { email: true, name: true } });
+      const manager = await prisma.manager.findUnique({ where: { authId }, select: { email: true, name: true } });
       creatorEmail = manager?.email || null;
       creatorName = manager?.name || null;
     } else if (role === "landlord") {
-      const landlord = await prisma.landlord.findUnique({ where: { cognitoId }, select: { email: true, name: true } });
+      const landlord = await prisma.landlord.findUnique({ where: { authId }, select: { email: true, name: true } });
       creatorEmail = landlord?.email || null;
       creatorName = landlord?.name || null;
     }
@@ -161,14 +161,14 @@ export const createTicket = async (req: Request, res: Response): Promise<void> =
 
 export const getMyTickets = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const page = Number(req.query.page) || 1;
     const limit = 20;
     const status = req.query.status as string | undefined;
 
-    const where: any = { creatorCognitoId: cognitoId };
+    const where: any = { creatorAuthId: authId };
     if (status) where.status = status;
 
     const [tickets, total] = await Promise.all([
@@ -193,9 +193,9 @@ export const getMyTickets = async (req: Request, res: Response): Promise<void> =
 
 export const getTicketDetail = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const role = req.user?.role;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const { id } = req.params;
     const ticket = await prisma.supportTicket.findUnique({
@@ -213,7 +213,7 @@ export const getTicketDetail = async (req: Request, res: Response): Promise<void
     if (!ticket) { res.status(404).json({ message: "Ticket not found" }); return; }
 
     // Non-admins can only view their own tickets
-    if (role !== "admin" && ticket.creatorCognitoId !== cognitoId) {
+    if (role !== "admin" && ticket.creatorAuthId !== authId) {
       res.status(403).json({ message: "Access denied" });
       return;
     }
@@ -226,9 +226,9 @@ export const getTicketDetail = async (req: Request, res: Response): Promise<void
 
 export const addReply = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const role = req.user?.role;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const { id } = req.params;
     const { content, attachmentUrls } = req.body;
@@ -237,12 +237,12 @@ export const addReply = async (req: Request, res: Response): Promise<void> => {
 
     const ticket = await prisma.supportTicket.findUnique({
       where: { id: Number(id) },
-      include: { assignedAdmin: { select: { cognitoId: true, email: true, name: true } } },
+      include: { assignedAdmin: { select: { authId: true, email: true, name: true } } },
     });
 
     if (!ticket) { res.status(404).json({ message: "Ticket not found" }); return; }
 
-    if (role !== "admin" && ticket.creatorCognitoId !== cognitoId) {
+    if (role !== "admin" && ticket.creatorAuthId !== authId) {
       res.status(403).json({ message: "Access denied" });
       return;
     }
@@ -250,23 +250,23 @@ export const addReply = async (req: Request, res: Response): Promise<void> => {
     // Resolve sender name
     let senderName = "Support Agent";
     if (role === "tenant") {
-      const t = await prisma.tenant.findUnique({ where: { cognitoId }, select: { name: true } });
+      const t = await prisma.tenant.findUnique({ where: { authId }, select: { name: true } });
       senderName = t?.name || "Tenant";
     } else if (role === "manager") {
-      const m = await prisma.manager.findUnique({ where: { cognitoId }, select: { name: true } });
+      const m = await prisma.manager.findUnique({ where: { authId }, select: { name: true } });
       senderName = m?.name || "Manager";
     } else if (role === "landlord") {
-      const l = await prisma.landlord.findUnique({ where: { cognitoId }, select: { name: true } });
+      const l = await prisma.landlord.findUnique({ where: { authId }, select: { name: true } });
       senderName = l?.name || "Landlord";
     } else if (role === "admin") {
-      const a = await prisma.admin.findUnique({ where: { cognitoId }, select: { name: true } });
+      const a = await prisma.admin.findUnique({ where: { authId }, select: { name: true } });
       senderName = a?.name || "Support Agent";
     }
 
     const reply = await prisma.ticketReply.create({
       data: {
         ticketId: Number(id),
-        senderCognitoId: cognitoId,
+        senderAuthId: authId,
         senderType: role || "tenant",
         senderName,
         content,
@@ -297,21 +297,21 @@ export const addReply = async (req: Request, res: Response): Promise<void> => {
       let creatorEmail: string | null = null;
       let creatorName: string | null = null;
       if (ticket.creatorType === "tenant") {
-        const t = await prisma.tenant.findUnique({ where: { cognitoId: ticket.creatorCognitoId }, select: { email: true, name: true } });
+        const t = await prisma.tenant.findUnique({ where: { authId: ticket.creatorAuthId }, select: { email: true, name: true } });
         creatorEmail = t?.email || null;
         creatorName = t?.name || null;
       } else if (ticket.creatorType === "manager") {
-        const m = await prisma.manager.findUnique({ where: { cognitoId: ticket.creatorCognitoId }, select: { email: true, name: true } });
+        const m = await prisma.manager.findUnique({ where: { authId: ticket.creatorAuthId }, select: { email: true, name: true } });
         creatorEmail = m?.email || null;
         creatorName = m?.name || null;
       } else if (ticket.creatorType === "landlord") {
-        const l = await prisma.landlord.findUnique({ where: { cognitoId: ticket.creatorCognitoId }, select: { email: true, name: true } });
+        const l = await prisma.landlord.findUnique({ where: { authId: ticket.creatorAuthId }, select: { email: true, name: true } });
         creatorEmail = l?.email || null;
         creatorName = l?.name || null;
       }
 
       await tripleNotify({
-        userCognitoId: ticket.creatorCognitoId,
+        userAuthId: ticket.creatorAuthId,
         userType: ticket.creatorType as "tenant" | "manager" | "landlord",
         type: "SupportTicketReply",
         title: "Support Reply",
@@ -326,7 +326,7 @@ export const addReply = async (req: Request, res: Response): Promise<void> => {
     } else if (ticket.assignedAdmin) {
       // Notify assigned admin
       await tripleNotify({
-        userCognitoId: ticket.assignedAdmin.cognitoId,
+        userAuthId: ticket.assignedAdmin.authId,
         userType: "admin",
         type: "SupportTicketReply",
         title: "Ticket Reply",
@@ -346,8 +346,8 @@ export const addReply = async (req: Request, res: Response): Promise<void> => {
 
 export const rateTicket = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const { id } = req.params;
     const { rating, comment } = req.body;
@@ -359,7 +359,7 @@ export const rateTicket = async (req: Request, res: Response): Promise<void> => 
 
     const ticket = await prisma.supportTicket.findUnique({ where: { id: Number(id) } });
     if (!ticket) { res.status(404).json({ message: "Ticket not found" }); return; }
-    if (ticket.creatorCognitoId !== cognitoId) { res.status(403).json({ message: "Access denied" }); return; }
+    if (ticket.creatorAuthId !== authId) { res.status(403).json({ message: "Access denied" }); return; }
     if (!["Resolved", "Closed"].includes(ticket.status)) {
       res.status(400).json({ message: "Can only rate resolved or closed tickets" });
       return;
@@ -378,15 +378,15 @@ export const rateTicket = async (req: Request, res: Response): Promise<void> => 
 
 export const closeTicket = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
     const role = req.user?.role;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const { id } = req.params;
     const ticket = await prisma.supportTicket.findUnique({ where: { id: Number(id) } });
     if (!ticket) { res.status(404).json({ message: "Ticket not found" }); return; }
 
-    if (role !== "admin" && ticket.creatorCognitoId !== cognitoId) {
+    if (role !== "admin" && ticket.creatorAuthId !== authId) {
       res.status(403).json({ message: "Access denied" });
       return;
     }
@@ -404,13 +404,13 @@ export const closeTicket = async (req: Request, res: Response): Promise<void> =>
 
 export const reopenTicket = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
-    if (!cognitoId) { res.status(401).json({ message: "Unauthorized" }); return; }
+    const authId = req.user?.id;
+    if (!authId) { res.status(401).json({ message: "Unauthorized" }); return; }
 
     const { id } = req.params;
     const ticket = await prisma.supportTicket.findUnique({ where: { id: Number(id) } });
     if (!ticket) { res.status(404).json({ message: "Ticket not found" }); return; }
-    if (ticket.creatorCognitoId !== cognitoId) { res.status(403).json({ message: "Access denied" }); return; }
+    if (ticket.creatorAuthId !== authId) { res.status(403).json({ message: "Access denied" }); return; }
 
     if (!["Resolved", "Closed"].includes(ticket.status)) {
       res.status(400).json({ message: "Can only reopen resolved or closed tickets" });

@@ -28,19 +28,19 @@ async function getCallerEmail(req: Request): Promise<{ email: string; userType: 
   const role = (req.user!.role || "").toLowerCase();
 
   if (role === "tenant") {
-    const t = await prisma.tenant.findUnique({ where: { cognitoId: id } });
+    const t = await prisma.tenant.findUnique({ where: { authId: id } });
     return t ? { email: t.email, userType: "tenant" } : null;
   }
   if (role === "manager") {
-    const m = await prisma.manager.findUnique({ where: { cognitoId: id } });
+    const m = await prisma.manager.findUnique({ where: { authId: id } });
     return m ? { email: m.email, userType: "manager" } : null;
   }
   if (role === "landlord") {
-    const l = await prisma.landlord.findUnique({ where: { cognitoId: id } });
+    const l = await prisma.landlord.findUnique({ where: { authId: id } });
     return l ? { email: l.email, userType: "landlord" } : null;
   }
   if (role === "admin") {
-    const a = await prisma.admin.findUnique({ where: { cognitoId: id } });
+    const a = await prisma.admin.findUnique({ where: { authId: id } });
     return a ? { email: a.email, userType: "admin" } : null;
   }
   return null;
@@ -62,7 +62,7 @@ export async function enrollMfa(req: Request, res: Response): Promise<void> {
 
     // If already enrolled, refuse — they must explicitly disable + re-enroll
     const existing = await prisma.userMfa.findUnique({
-      where: { userCognitoId: req.user.id },
+      where: { userAuthId: req.user.id },
     });
     if (existing && existing.enabled) {
       res.status(409).json({
@@ -73,7 +73,7 @@ export async function enrollMfa(req: Request, res: Response): Promise<void> {
     }
 
     const result = await enrollTotp({
-      userCognitoId: req.user.id,
+      userAuthId: req.user.id,
       userType: profile.userType as "tenant" | "manager" | "landlord" | "admin",
       email: profile.email,
     });
@@ -123,7 +123,7 @@ export async function verifyMfa(req: Request, res: Response): Promise<void> {
     // a verify input that can never succeed.
     stage = "db_lookup";
     const mfaRow = await prisma.userMfa.findUnique({
-      where: { userCognitoId: req.user.id },
+      where: { userAuthId: req.user.id },
       select: { enabled: true },
     });
     if (!mfaRow || !mfaRow.enabled) {
@@ -139,7 +139,7 @@ export async function verifyMfa(req: Request, res: Response): Promise<void> {
     try {
       stage = "totp_check";
       ok = await verifyTotpCode({
-        userCognitoId: req.user.id,
+        userAuthId: req.user.id,
         code,
         context,
         ipAddress: req.ip,
@@ -147,7 +147,7 @@ export async function verifyMfa(req: Request, res: Response): Promise<void> {
       if (!ok) {
         stage = "backup_check";
         ok = await verifyBackupCode({
-          userCognitoId: req.user.id,
+          userAuthId: req.user.id,
           code,
           ipAddress: req.ip,
         });
@@ -237,7 +237,7 @@ export async function getMfaStatus(req: Request, res: Response): Promise<void> {
       return;
     }
     const mfa = await prisma.userMfa.findUnique({
-      where: { userCognitoId: req.user.id },
+      where: { userAuthId: req.user.id },
     });
     res.json({
       enrolled: !!(mfa && mfa.enabled),

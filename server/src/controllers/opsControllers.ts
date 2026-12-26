@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
-import { HAVYN_AGENT_COGNITO_ID } from "../lib/havynAgent";
+import { HAVYN_AGENT_AUTH_ID } from "../lib/havynAgent";
 import { autoCountersignHavynLease } from "../lib/havynLeaseSigning";
 import { safeRecordAudit } from "../lib/audit";
 import {
@@ -14,14 +14,14 @@ import { processRenewal } from "./leaseRenewalControllers";
 // ─── HAVYN OPS CONSOLE ──────────────────────────────────────
 // Operational endpoints for Havyn staff (PropertyOps role) acting as the
 // managing agent. Everything here is scoped to properties Havyn manages
-// (managerCognitoId = HAVYN_AGENT). Approve/deny reuses the existing
+// (managerAuthId = HAVYN_AGENT). Approve/deny reuses the existing
 // /applications/:id/status endpoint (admins are already authorized there).
 //
 // Every list endpoint is paginated and returns { data, total, page, pageSize }
 // so the console scales to the whole platform's workload across many landlords.
 
-const HAVYN = HAVYN_AGENT_COGNITO_ID;
-const MANAGED = { managerCognitoId: HAVYN } as const;
+const HAVYN = HAVYN_AGENT_AUTH_ID;
+const MANAGED = { managerAuthId: HAVYN } as const;
 
 const OPEN_MAINTENANCE = ["Submitted", "Acknowledged", "InProgress"] as const;
 const ACTIVE_LEASE_STATUSES = ["Pending", "TenantSigned", "Signed", "Active"] as const;
@@ -84,7 +84,7 @@ function managedScope(req: Request): any {
 
   const assignedTo = (id: number) => ({ landlord: { is: { assignedOpsAgentId: id } } });
   const unassigned = {
-    OR: [{ landlordCognitoId: null }, { landlord: { is: { assignedOpsAgentId: null } } }],
+    OR: [{ landlordAuthId: null }, { landlord: { is: { assignedOpsAgentId: null } } }],
   };
 
   if (role === "PropertyOps") {
@@ -166,7 +166,7 @@ export const getOpsApplications = async (req: Request, res: Response): Promise<v
       applications.map(async (app) => {
         const activeLeases = await prisma.lease.findMany({
           where: {
-            tenantCognitoId: app.tenantCognitoId,
+            tenantAuthId: app.tenantAuthId,
             endDate: { gte: new Date() },
             leaseStatus: { in: ["Pending", "TenantSigned", "Signed", "Active"] },
           },
@@ -465,10 +465,10 @@ export const getOpsProperties = async (req: Request, res: Response): Promise<voi
   try {
     const { skip, take, page, pageSize } = paging(req);
     const q = search(req);
-    const landlordCognitoId = typeof req.query.landlordCognitoId === "string" ? req.query.landlordCognitoId : undefined;
+    const landlordAuthId = typeof req.query.landlordAuthId === "string" ? req.query.landlordAuthId : undefined;
 
     const where: any = managedScope(req);
-    if (landlordCognitoId) where.landlordCognitoId = landlordCognitoId;
+    if (landlordAuthId) where.landlordAuthId = landlordAuthId;
     if (q) {
       where.OR = [
         { name: { contains: q, mode: "insensitive" } },
@@ -495,7 +495,7 @@ export const getOpsProperties = async (req: Request, res: Response): Promise<voi
           status: true,
           listingMode: true,
           location: { select: { city: true, state: true } },
-          landlord: { select: { cognitoId: true, name: true } },
+          landlord: { select: { authId: true, name: true } },
         },
       }),
     ]);
@@ -555,10 +555,10 @@ export const getOpsProperty = async (req: Request, res: Response): Promise<void>
       where: { id },
       include: {
         location: true,
-        landlord: { select: { cognitoId: true, name: true, email: true, phoneNumber: true } },
+        landlord: { select: { authId: true, name: true, email: true, phoneNumber: true } },
       },
     });
-    if (!property || property.managerCognitoId !== HAVYN) {
+    if (!property || property.managerAuthId !== HAVYN) {
       res.status(404).json({ message: "Havyn-managed property not found" });
       return;
     }
@@ -645,7 +645,7 @@ export const getOpsLandlords = async (req: Request, res: Response): Promise<void
         skip,
         take,
         select: {
-          cognitoId: true,
+          authId: true,
           name: true,
           email: true,
           phoneNumber: true,
@@ -661,11 +661,11 @@ export const getOpsLandlords = async (req: Request, res: Response): Promise<void
     const data = await Promise.all(
       landlords.map(async (l) => {
         const [managedProperties, liveListings, activeLeases, openMaintenance] = await Promise.all([
-          prisma.property.count({ where: { ...MANAGED, landlordCognitoId: l.cognitoId } }),
-          prisma.property.count({ where: { ...MANAGED, landlordCognitoId: l.cognitoId, status: "Live" } }),
-          prisma.lease.count({ where: { leaseStatus: "Active", property: { is: { ...MANAGED, landlordCognitoId: l.cognitoId } } } }),
+          prisma.property.count({ where: { ...MANAGED, landlordAuthId: l.authId } }),
+          prisma.property.count({ where: { ...MANAGED, landlordAuthId: l.authId, status: "Live" } }),
+          prisma.lease.count({ where: { leaseStatus: "Active", property: { is: { ...MANAGED, landlordAuthId: l.authId } } } }),
           prisma.maintenanceRequest.count({
-            where: { status: { in: [...OPEN_MAINTENANCE] }, property: { is: { ...MANAGED, landlordCognitoId: l.cognitoId } } },
+            where: { status: { in: [...OPEN_MAINTENANCE] }, property: { is: { ...MANAGED, landlordAuthId: l.authId } } },
           }),
         ]);
         return { ...l, stats: { managedProperties, liveListings, activeLeases, openMaintenance } };
@@ -679,17 +679,17 @@ export const getOpsLandlords = async (req: Request, res: Response): Promise<void
 };
 
 /**
- * GET /ops/landlords/:cognitoId
+ * GET /ops/landlords/:authId
  * One landlord's header + portfolio rollups. The property grid itself is loaded
- * via GET /ops/properties?landlordCognitoId=… so it reuses the portfolio shape.
+ * via GET /ops/properties?landlordAuthId=… so it reuses the portfolio shape.
  */
 export const getOpsLandlord = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.params.cognitoId;
+    const authId = req.params.authId;
     const landlord = await prisma.landlord.findUnique({
-      where: { cognitoId },
+      where: { authId },
       select: {
-        cognitoId: true,
+        authId: true,
         name: true,
         email: true,
         phoneNumber: true,
@@ -705,14 +705,14 @@ export const getOpsLandlord = async (req: Request, res: Response): Promise<void>
     }
 
     const [managedProperties, liveListings, activeLeases, openMaintenance, pendingApplications] = await Promise.all([
-      prisma.property.count({ where: { ...MANAGED, landlordCognitoId: cognitoId } }),
-      prisma.property.count({ where: { ...MANAGED, landlordCognitoId: cognitoId, status: "Live" } }),
-      prisma.lease.count({ where: { leaseStatus: "Active", property: { is: { ...MANAGED, landlordCognitoId: cognitoId } } } }),
+      prisma.property.count({ where: { ...MANAGED, landlordAuthId: authId } }),
+      prisma.property.count({ where: { ...MANAGED, landlordAuthId: authId, status: "Live" } }),
+      prisma.lease.count({ where: { leaseStatus: "Active", property: { is: { ...MANAGED, landlordAuthId: authId } } } }),
       prisma.maintenanceRequest.count({
-        where: { status: { in: [...OPEN_MAINTENANCE] }, property: { is: { ...MANAGED, landlordCognitoId: cognitoId } } },
+        where: { status: { in: [...OPEN_MAINTENANCE] }, property: { is: { ...MANAGED, landlordAuthId: authId } } },
       }),
       prisma.application.count({
-        where: { status: "Pending", property: { is: { ...MANAGED, landlordCognitoId: cognitoId } } },
+        where: { status: "Pending", property: { is: { ...MANAGED, landlordAuthId: authId } } },
       }),
     ]);
 
@@ -811,18 +811,18 @@ export const getOpsAgents = async (_req: Request, res: Response): Promise<void> 
 };
 
 /**
- * PUT /ops/landlords/:cognitoId/assignment — assign, reassign, or clear a
+ * PUT /ops/landlords/:authId/assignment — assign, reassign, or clear a
  * landlord's owning ops agent. Admin/SuperAdmin only (a PropertyOps agent can't
  * reassign their own book). body: { opsAgentId: number | null | "auto" }.
  */
 export const assignOpsLandlord = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.params.cognitoId;
+    const authId = req.params.authId;
     const { opsAgentId } = req.body as { opsAgentId: number | null | "auto" };
 
     const landlord = await prisma.landlord.findUnique({
-      where: { cognitoId },
-      select: { cognitoId: true, assignedOpsAgentId: true },
+      where: { authId },
+      select: { authId: true, assignedOpsAgentId: true },
     });
     if (!landlord) {
       res.status(404).json({ message: "Landlord not found" });
@@ -851,10 +851,10 @@ export const assignOpsLandlord = async (req: Request, res: Response): Promise<vo
     }
 
     const updated = await prisma.landlord.update({
-      where: { cognitoId },
+      where: { authId },
       data: { assignedOpsAgentId: agentId },
       select: {
-        cognitoId: true,
+        authId: true,
         name: true,
         assignedOpsAgentId: true,
         assignedOpsAgent: { select: { id: true, name: true } },
@@ -864,7 +864,7 @@ export const assignOpsLandlord = async (req: Request, res: Response): Promise<vo
     await safeRecordAudit({
       action: "ops.landlord_assignment",
       entityType: "Landlord",
-      entityId: cognitoId,
+      entityId: authId,
       metadata: { from: landlord.assignedOpsAgentId, to: agentId, by: requesterAdminId(req) },
     });
 
@@ -907,7 +907,7 @@ export const getOpsSearch = async (req: Request, res: Response): Promise<void> =
           ],
         },
         take: PER,
-        select: { cognitoId: true, name: true, email: true },
+        select: { authId: true, name: true, email: true },
       }),
       prisma.property.findMany({
         where: {
@@ -941,7 +941,7 @@ export const getOpsSearch = async (req: Request, res: Response): Promise<void> =
     ]);
 
     // Tenants are surfaced via their leases on managed properties (a tenant has
-    // no direct manager link), de-duplicated by cognitoId.
+    // no direct manager link), de-duplicated by authId.
     const tenantLeases = await prisma.lease.findMany({
       where: {
         AND: [
@@ -952,26 +952,26 @@ export const getOpsSearch = async (req: Request, res: Response): Promise<void> =
       orderBy: { id: "desc" },
       take: PER * 3,
       select: {
-        tenantCognitoId: true,
+        tenantAuthId: true,
         tenant: { select: { name: true, email: true } },
       },
     });
     const seen = new Set<string>();
-    const tenants: { cognitoId: string; name: string; email: string }[] = [];
+    const tenants: { authId: string; name: string; email: string }[] = [];
     for (const l of tenantLeases) {
-      if (!l.tenant || seen.has(l.tenantCognitoId)) continue;
-      seen.add(l.tenantCognitoId);
-      tenants.push({ cognitoId: l.tenantCognitoId, name: l.tenant.name, email: l.tenant.email });
+      if (!l.tenant || seen.has(l.tenantAuthId)) continue;
+      seen.add(l.tenantAuthId);
+      tenants.push({ authId: l.tenantAuthId, name: l.tenant.name, email: l.tenant.email });
       if (tenants.length >= PER) break;
     }
 
     res.json({
       landlords: landlords.map((l) => ({
         type: "landlord",
-        id: l.cognitoId,
+        id: l.authId,
         title: l.name,
         subtitle: l.email,
-        href: `/admin/ops/landlords/${l.cognitoId}`,
+        href: `/admin/ops/landlords/${l.authId}`,
       })),
       properties: properties.map((p) => ({
         type: "property",
@@ -982,7 +982,7 @@ export const getOpsSearch = async (req: Request, res: Response): Promise<void> =
       })),
       tenants: tenants.map((t) => ({
         type: "tenant",
-        id: t.cognitoId,
+        id: t.authId,
         title: t.name,
         subtitle: t.email,
         // Tenants have no standalone ops page — jump to a lease search for them.
@@ -1160,13 +1160,13 @@ export const getOpsAgentsOverview = async (req: Request, res: Response): Promise
       },
       select: {
         id: true,
-        cognitoId: true,
+        authId: true,
         name: true,
         email: true,
         role: true,
         isActive: true,
         createdAt: true,
-        opsAssignedLandlords: { select: { cognitoId: true } },
+        opsAssignedLandlords: { select: { authId: true } },
       },
       orderBy: { name: "asc" },
     });
@@ -1217,7 +1217,7 @@ export const getOpsAgentsOverview = async (req: Request, res: Response): Promise
       prisma.auditLog.groupBy({
         by: ["actorId"],
         where: {
-          actorId: { in: agents.map((a) => a.cognitoId) },
+          actorId: { in: agents.map((a) => a.authId) },
           eventTime: { gte: since },
         },
         _count: { _all: true },
@@ -1243,7 +1243,7 @@ export const getOpsAgentsOverview = async (req: Request, res: Response): Promise
       const propIds = [...propToAgent.entries()].filter(([, agentId]) => agentId === a.id).map(([pid]) => pid);
       const activeLeases = propIds.reduce((sum, pid) => sum + (Number(leasesByProp.get(pid)) || 0), 0);
       const havynRevenueKobo = propIds.reduce((sum, pid) => sum + (ledgerByProp.get(pid) ?? 0), 0);
-      const audit = auditByActor.get(a.cognitoId);
+      const audit = auditByActor.get(a.authId);
       return {
         id: a.id,
         name: a.name,
@@ -1282,13 +1282,13 @@ export const getOpsAgentDetail = async (req: Request, res: Response): Promise<vo
       where: { id },
       select: {
         id: true,
-        cognitoId: true,
+        authId: true,
         name: true,
         email: true,
         role: true,
         isActive: true,
         createdAt: true,
-        opsAssignedLandlords: { select: { cognitoId: true, name: true, email: true } },
+        opsAssignedLandlords: { select: { authId: true, name: true, email: true } },
       },
     });
     if (!agent) {
@@ -1305,7 +1305,7 @@ export const getOpsAgentDetail = async (req: Request, res: Response): Promise<vo
         id: true,
         name: true,
         status: true,
-        landlordCognitoId: true,
+        landlordAuthId: true,
         location: { select: { city: true } },
       },
       orderBy: { id: "desc" },
@@ -1365,7 +1365,7 @@ export const getOpsAgentDetail = async (req: Request, res: Response): Promise<vo
           ? prisma.lease.count({ where: { propertyId: { in: propertyIds }, renewalStatus: "Requested" } })
           : Promise.resolve(0),
         prisma.auditLog.findMany({
-          where: { actorId: agent.cognitoId },
+          where: { actorId: agent.authId },
           orderBy: { eventTime: "desc" },
           take: 50,
           select: {
@@ -1386,8 +1386,8 @@ export const getOpsAgentDetail = async (req: Request, res: Response): Promise<vo
 
     const landlordPropCounts = new Map<string, number>();
     for (const p of properties) {
-      if (p.landlordCognitoId) {
-        landlordPropCounts.set(p.landlordCognitoId, (landlordPropCounts.get(p.landlordCognitoId) ?? 0) + 1);
+      if (p.landlordAuthId) {
+        landlordPropCounts.set(p.landlordAuthId, (landlordPropCounts.get(p.landlordAuthId) ?? 0) + 1);
       }
     }
 
@@ -1403,7 +1403,7 @@ export const getOpsAgentDetail = async (req: Request, res: Response): Promise<vo
       },
       landlords: agent.opsAssignedLandlords.map((l) => ({
         ...l,
-        properties: landlordPropCounts.get(l.cognitoId) ?? 0,
+        properties: landlordPropCounts.get(l.authId) ?? 0,
       })),
       properties: properties.map((p) => ({
         id: p.id,

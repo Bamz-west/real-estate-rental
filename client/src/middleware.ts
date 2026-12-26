@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
 // ─── HOSTNAME-BASED ADMIN SUBDOMAIN SPLIT ───────────────────
-// Production has multiple custom domains in Amplify pointing at the SAME build:
+// Production has multiple custom domains on the host (Vercel) pointing at the
+// SAME build:
 //   * havyn.homes / dev.havyn.homes        — tenants/managers/landlords
 //   * admin.havyn.homes / admin-dev.havyn.homes — admins only
 //
@@ -49,7 +50,7 @@ function synthesizeAdminHost(host: string): string | null {
 }
 
 // Routes that should be reachable on EITHER host. These don't leak admin
-// surface area and are needed during sign-in / Cognito callbacks.
+// surface area and are needed during sign-in / auth callbacks.
 const SHARED_PATH_PREFIXES = ["/_next", "/api", "/favicon", "/sign-in", "/signin", "/sign-up", "/signup"];
 
 function isShared(pathname: string): boolean {
@@ -77,8 +78,7 @@ export function middleware(req: NextRequest) {
     host === "localhost" ||
     host === "127.0.0.1" ||
     host.endsWith(".local") ||
-    host.endsWith(".vercel.app") ||
-    host.endsWith(".amplifyapp.com")
+    host.endsWith(".vercel.app")
   ) {
     return NextResponse.next();
   }

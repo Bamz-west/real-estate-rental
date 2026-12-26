@@ -126,7 +126,7 @@ export default function OpsAgentDetailPage() {
                 ) : (
                   <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                     {data.landlords.map((l: any) => (
-                      <div key={l.cognitoId} className="flex items-center justify-between text-sm">
+                      <div key={l.authId} className="flex items-center justify-between text-sm">
                         <div className="min-w-0">
                           <p className="font-medium text-foreground truncate">{l.name}</p>
                           <p className="text-xs text-muted-foreground truncate">{l.email}</p>

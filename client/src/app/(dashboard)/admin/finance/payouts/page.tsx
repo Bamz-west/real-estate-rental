@@ -213,9 +213,9 @@ const AdminPayoutsPage = () => {
                     </div>
                     <p className="text-sm text-muted-foreground">
                       {payout.payment?.lease?.property?.name || payout.moveInInvoice?.application?.property?.name || "N/A"}
-                      {payout.recipientCognitoId !== "HAVYN_PLATFORM" && (
+                      {payout.recipientAuthId !== "HAVYN_PLATFORM" && (
                         <span className="ml-2 text-xs">
-                          &rarr; {payout.recipientCognitoId.slice(0, 12)}...
+                          &rarr; {payout.recipientAuthId.slice(0, 12)}...
                         </span>
                       )}
                     </p>

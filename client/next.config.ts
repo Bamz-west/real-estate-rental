@@ -4,15 +4,17 @@ import type { NextConfig } from "next";
 // The non-CSP headers below are safe to enforce immediately. The Content
 // Security Policy is shipped in Report-Only mode first: it logs violations
 // (so the allow-list can be tuned against real third-party usage — Mapbox,
-// Paystack, Smile Identity, PostHog, Cognito, S3, the API) without breaking
+// Paystack, Smile Identity, PostHog, Supabase, S3, the API) without breaking
 // the app. Once reports are clean, switch the header name to
 // "Content-Security-Policy" to enforce.
 const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "";
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 
 const connectSrc = [
   "'self'",
   apiBase,
-  "https://cognito-idp.*.amazonaws.com",
+  supabaseUrl,
+  "https://*.supabase.co",
   "https://*.amazonaws.com",
   "https://api.paystack.co",
   "https://api.mapbox.com",
@@ -80,11 +82,16 @@ const securityHeaders = [
   { key: cspHeaderKey, value: csp },
 ];
 
+// Uploaded media host. R2 public buckets on *.r2.dev are allowed below; set
+// NEXT_PUBLIC_MEDIA_HOST when the bucket is served from a custom domain
+// (e.g. media.havyn.homes).
+const mediaHost = process.env.NEXT_PUBLIC_MEDIA_HOST?.trim();
+
 const nextConfig: NextConfig = {
   // Rewrites barrel-file imports (import { debounce } from "lodash") into
   // direct module imports so pages stop bundling entire libraries.
   experimental: {
-    optimizePackageImports: ["lodash", "recharts", "date-fns", "@aws-amplify/ui-react"],
+    optimizePackageImports: ["lodash", "recharts", "date-fns"],
   },
   async headers() {
     return [
@@ -109,6 +116,15 @@ const nextConfig: NextConfig = {
         port: "",
         pathname: "/**"
       },
+      {
+        protocol: "https",
+        hostname: "*.r2.dev",
+        port: "",
+        pathname: "/**"
+      },
+      ...(mediaHost
+        ? [{ protocol: "https" as const, hostname: mediaHost, port: "", pathname: "/**" }]
+        : []),
       {
         protocol: "https",
         hostname: "images.unsplash.com",

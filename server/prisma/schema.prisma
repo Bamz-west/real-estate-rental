@@ -325,8 +325,8 @@ model Property {
   fraudFlags             String[]
   documentUrls           String[]
   locationId             Int
-  managerCognitoId       String
-  landlordCognitoId      String?
+  managerAuthId       String
+  landlordAuthId      String?
   agentCommission        Float?
   managementAgreementUrl String?
   // Lease-agreement customization. customLeaseClauses holds manager-authored
@@ -336,8 +336,8 @@ model Property {
   excludedClauseKeys     String[]            @default([])
 
   location               Location                @relation(fields: [locationId], references: [id])
-  manager                Manager                 @relation(fields: [managerCognitoId], references: [cognitoId])
-  landlord               Landlord?               @relation(fields: [landlordCognitoId], references: [cognitoId])
+  manager                Manager                 @relation(fields: [managerAuthId], references: [authId])
+  landlord               Landlord?               @relation(fields: [landlordAuthId], references: [authId])
   leases                 Lease[]
   applications           Application[]
   bookings               Booking[]
@@ -357,15 +357,15 @@ model Property {
   @@index([status])
   @@index([neighborhood])
   @@index([propertyType])
-  @@index([managerCognitoId])
+  @@index([managerAuthId])
   @@index([promotedUntil])
   @@index([listingMode])
-  @@index([landlordCognitoId])
+  @@index([landlordAuthId])
 }
 
 model Manager {
   id                    Int       @id @default(autoincrement())
-  cognitoId             String    @unique
+  authId             String    @unique
   name                  String
   email                 String
   phoneNumber           String
@@ -399,7 +399,7 @@ model Manager {
 
 model Tenant {
   id                   Int       @id @default(autoincrement())
-  cognitoId            String    @unique
+  authId            String    @unique
   name                 String
   email                String
   phoneNumber          String
@@ -438,7 +438,7 @@ model Tenant {
 
 model Landlord {
   id                    Int       @id @default(autoincrement())
-  cognitoId             String    @unique
+  authId             String    @unique
   name                  String
   email                 String
   phoneNumber           String
@@ -481,11 +481,11 @@ model OwnershipVerification {
   propertyId        Int
   // Who uploaded the document and in what capacity. Landlords prove ownership
   // (CofO/deed/etc.); managers/agents prove authority to let (authorization
-  // letter / management agreement). landlordCognitoId is only set when the
+  // letter / management agreement). landlordAuthId is only set when the
   // submitter is the landlord, so it is nullable.
-  submittedByCognitoId String        @default("")
+  submittedByAuthId String        @default("")
   submitterRole        String        @default("landlord") // "landlord" | "manager"
-  landlordCognitoId    String?
+  landlordAuthId    String?
   documentType      OwnershipDocType
   documentUrl       String
   status            OwnershipStatus  @default(Pending)
@@ -495,11 +495,11 @@ model OwnershipVerification {
   createdAt         DateTime         @default(now())
 
   property Property  @relation(fields: [propertyId], references: [id])
-  landlord Landlord? @relation(fields: [landlordCognitoId], references: [cognitoId])
+  landlord Landlord? @relation(fields: [landlordAuthId], references: [authId])
 
   @@index([propertyId])
-  @@index([landlordCognitoId])
-  @@index([submittedByCognitoId])
+  @@index([landlordAuthId])
+  @@index([submittedByAuthId])
   @@index([status])
 }
 
@@ -520,7 +520,7 @@ model Application {
   applicationDate    DateTime
   status             ApplicationStatus
   propertyId         Int
-  tenantCognitoId    String
+  tenantAuthId    String
   name               String
   email              String
   phoneNumber        String
@@ -546,13 +546,13 @@ model Application {
   leaseId            Int?              @unique
 
   property       Property        @relation(fields: [propertyId], references: [id])
-  tenant         Tenant          @relation(fields: [tenantCognitoId], references: [cognitoId])
+  tenant         Tenant          @relation(fields: [tenantAuthId], references: [authId])
   lease          Lease?          @relation(fields: [leaseId], references: [id])
   moveInInvoices MoveInInvoice[]
 
   @@index([propertyId, status])
   @@index([status])
-  @@index([tenantCognitoId])
+  @@index([tenantAuthId])
 }
 
 model Lease {
@@ -566,7 +566,7 @@ model Lease {
   unitNumber          String?
   leaseStatus         LeaseStatus @default(Pending)
   propertyId          Int
-  tenantCognitoId     String
+  tenantAuthId     String
   renewalStatus       String? // "Requested" | "Approved" | "Rejected" | null
   renewalRent         Float?
   renewalNote         String?
@@ -594,7 +594,7 @@ model Lease {
   terminationNote          String?
 
   property       Property        @relation(fields: [propertyId], references: [id])
-  tenant         Tenant          @relation(fields: [tenantCognitoId], references: [cognitoId])
+  tenant         Tenant          @relation(fields: [tenantAuthId], references: [authId])
   application    Application?
   occupiedUnits  Unit[]          @relation("UnitOccupancy")
   payments       Payment[]
@@ -604,7 +604,7 @@ model Lease {
 
   @@index([propertyId, leaseStatus])
   @@index([leaseStatus])
-  @@index([tenantCognitoId])
+  @@index([tenantAuthId])
 }
 
 enum UnitStatus {
@@ -663,7 +663,7 @@ model Payment {
 model Booking {
   id                 Int           @id @default(autoincrement())
   propertyId         Int
-  tenantCognitoId    String
+  tenantAuthId    String
   checkIn            DateTime
   checkOut           DateTime
   nights             Int
@@ -683,13 +683,13 @@ model Booking {
   updatedAt          DateTime      @updatedAt
 
   property    Property     @relation(fields: [propertyId], references: [id])
-  tenant      Tenant       @relation(fields: [tenantCognitoId], references: [cognitoId])
+  tenant      Tenant       @relation(fields: [tenantAuthId], references: [authId])
   refunds     Refund[]
   payouts     Payout[]
   escrowHolds EscrowHold[]
 
   @@index([propertyId])
-  @@index([tenantCognitoId])
+  @@index([tenantAuthId])
   @@index([status])
   @@index([checkIn, checkOut])
 }
@@ -701,7 +701,7 @@ model Refund {
   leaseId           Int?
   bookingId         Int?
   paymentId         Int?
-  tenantCognitoId   String
+  tenantAuthId   String
   amount            Float
   reason            RefundReason
   status            RefundStatus @default(Pending)
@@ -716,7 +716,7 @@ model Refund {
   booking Booking? @relation(fields: [bookingId], references: [id])
   payment Payment? @relation(fields: [paymentId], references: [id])
 
-  @@index([tenantCognitoId])
+  @@index([tenantAuthId])
   @@index([status])
 }
 
@@ -724,7 +724,7 @@ model Refund {
 
 model Admin {
   id        Int       @id @default(autoincrement())
-  cognitoId String    @unique
+  authId String    @unique
   name      String
   email     String    @unique
   role      AdminRole
@@ -781,13 +781,13 @@ model Review {
   rating          Int
   comment         String?
   propertyId      Int
-  tenantCognitoId String
+  tenantAuthId String
   createdAt       DateTime @default(now())
 
   property Property @relation(fields: [propertyId], references: [id])
-  tenant   Tenant   @relation(fields: [tenantCognitoId], references: [cognitoId])
+  tenant   Tenant   @relation(fields: [tenantAuthId], references: [authId])
 
-  @@unique([propertyId, tenantCognitoId])
+  @@unique([propertyId, tenantAuthId])
 }
 
 // ─── MESSAGING ───────────────────────────────────────────────
@@ -795,8 +795,8 @@ model Review {
 model Conversation {
   id           Int      @id @default(autoincrement())
   propertyId   Int?
-  participant1 String // cognitoId (tenant or manager)
-  participant2 String // cognitoId (tenant or manager)
+  participant1 String // authId (tenant or manager)
+  participant2 String // authId (tenant or manager)
   lastMessage  String?
   updatedAt    DateTime @updatedAt
   createdAt    DateTime @default(now())
@@ -812,7 +812,7 @@ model Conversation {
 model Message {
   id              Int      @id @default(autoincrement())
   conversationId  Int
-  senderCognitoId String
+  senderAuthId String
   content         String
   isRead          Boolean  @default(false)
   createdAt       DateTime @default(now())
@@ -820,7 +820,7 @@ model Message {
   conversation Conversation @relation(fields: [conversationId], references: [id])
 
   @@index([conversationId])
-  @@index([senderCognitoId])
+  @@index([senderAuthId])
 }
 
 // ─── MAINTENANCE ─────────────────────────────────────────────
@@ -833,14 +833,14 @@ model MaintenanceRequest {
   priority        MaintenancePriority @default(Medium)
   status          MaintenanceStatus   @default(Submitted)
   propertyId      Int
-  tenantCognitoId String
+  tenantAuthId String
   photoUrls       String[]
   estimatedCost   Float?
   createdAt       DateTime            @default(now())
   resolvedAt      DateTime?
 
   property Property @relation(fields: [propertyId], references: [id])
-  tenant   Tenant   @relation(fields: [tenantCognitoId], references: [cognitoId])
+  tenant   Tenant   @relation(fields: [tenantAuthId], references: [authId])
 
   @@index([propertyId])
   @@index([status])
@@ -850,8 +850,8 @@ model MaintenanceRequest {
 
 model Notification {
   id              Int              @id @default(autoincrement())
-  tenantCognitoId String?
-  userCognitoId   String
+  tenantAuthId String?
+  userAuthId   String
   userType        String // "tenant" | "manager" | "landlord" | "admin"
   type            NotificationType
   title           String
@@ -860,25 +860,25 @@ model Notification {
   metadata        Json?
   createdAt       DateTime         @default(now())
 
-  tenant Tenant? @relation(fields: [tenantCognitoId], references: [cognitoId])
+  tenant Tenant? @relation(fields: [tenantAuthId], references: [authId])
 
-  @@index([tenantCognitoId, isRead])
-  @@index([userCognitoId, isRead])
+  @@index([tenantAuthId, isRead])
+  @@index([userAuthId, isRead])
 }
 
 // ─── SAVED SEARCHES ──────────────────────────────────────────
 
 model SavedSearch {
   id              Int      @id @default(autoincrement())
-  tenantCognitoId String
+  tenantAuthId String
   name            String
   filters         Json
   isAlertEnabled  Boolean  @default(false)
   createdAt       DateTime @default(now())
 
-  tenant Tenant @relation(fields: [tenantCognitoId], references: [cognitoId])
+  tenant Tenant @relation(fields: [tenantAuthId], references: [authId])
 
-  @@index([tenantCognitoId])
+  @@index([tenantAuthId])
 }
 
 // ─── ANALYTICS ───────────────────────────────────────────────
@@ -887,7 +887,7 @@ model PropertyView {
   id              Int      @id @default(autoincrement())
   propertyId      Int
   viewerIp        String?
-  viewerCognitoId String?
+  viewerAuthId String?
   createdAt       DateTime @default(now())
 
   property Property @relation(fields: [propertyId], references: [id])
@@ -900,7 +900,7 @@ model PropertyView {
 
 model Subscription {
   id                   Int                @id @default(autoincrement())
-  managerCognitoId     String
+  managerAuthId     String
   plan                 SubscriptionPlan
   status               SubscriptionStatus
   paystackSubCode      String?
@@ -912,15 +912,15 @@ model Subscription {
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
 
-  manager Manager @relation(fields: [managerCognitoId], references: [cognitoId])
+  manager Manager @relation(fields: [managerAuthId], references: [authId])
 
-  @@index([managerCognitoId])
+  @@index([managerAuthId])
   @@index([status])
 }
 
 model LandlordSubscription {
   id                   Int                @id @default(autoincrement())
-  landlordCognitoId    String
+  landlordAuthId    String
   plan                 LandlordPlan
   status               SubscriptionStatus
   paystackSubCode      String?
@@ -932,9 +932,9 @@ model LandlordSubscription {
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
 
-  landlord Landlord @relation(fields: [landlordCognitoId], references: [cognitoId])
+  landlord Landlord @relation(fields: [landlordAuthId], references: [authId])
 
-  @@index([landlordCognitoId])
+  @@index([landlordAuthId])
   @@index([status])
 }
 
@@ -1035,7 +1035,7 @@ enum InvoiceStatus {
 
 model PayoutAccount {
   id                     Int      @id @default(autoincrement())
-  cognitoId              String
+  authId              String
   userType               String // "manager" | "landlord"
   bankName               String
   accountNumber          String
@@ -1045,8 +1045,8 @@ model PayoutAccount {
   isVerified             Boolean  @default(false)
   createdAt              DateTime @default(now())
 
-  @@unique([cognitoId, userType])
-  @@index([cognitoId])
+  @@unique([authId, userType])
+  @@index([authId])
 }
 
 model PaymentSplit {
@@ -1066,7 +1066,7 @@ model Payout {
   paymentId           Int?
   bookingId           Int?
   moveInInvoiceId     Int?
-  recipientCognitoId  String
+  recipientAuthId  String
   recipientType       String // "havyn" | "agent" | "landlord"
   amount              Float
   feeType             String // "rent" | "agency" | "legal" | "service" | "cleaning"
@@ -1082,7 +1082,7 @@ model Payout {
   booking       Booking?       @relation(fields: [bookingId], references: [id])
   moveInInvoice MoveInInvoice? @relation(fields: [moveInInvoiceId], references: [id])
 
-  @@index([recipientCognitoId])
+  @@index([recipientAuthId])
   @@index([status])
   @@index([moveInInvoiceId])
   @@index([status, holdUntil])
@@ -1092,7 +1092,7 @@ model EscrowHold {
   id                         Int          @id @default(autoincrement())
   leaseId                    Int?
   bookingId                  Int?
-  tenantCognitoId            String
+  tenantAuthId            String
   amount                     Float
   type                       EscrowType
   status                     EscrowStatus @default(Held)
@@ -1111,7 +1111,7 @@ model EscrowHold {
   booking Booking?       @relation(fields: [bookingId], references: [id])
   claims  DepositClaim[]
 
-  @@index([tenantCognitoId])
+  @@index([tenantAuthId])
   @@index([status])
   @@index([claimWindowEndsAt])
   @@index([counterDisputeWindowEndsAt])
@@ -1130,7 +1130,7 @@ model PropertyPayoutConfig {
   // initializeTransaction can reference split_code directly.
   paystackSplitCode          String?  @unique
   // Where 100% of the agent fee (move-in) goes — usually the manager.
-  agentFeeRecipientCognitoId String?
+  agentFeeRecipientAuthId String?
   agentFeeRecipientType      String? // "manager" | "landlord"
   // Late-penalty split (defaults: 60 landlord / 40 Havyn).
   latePenaltyHavynPct        Float    @default(40.0)
@@ -1149,7 +1149,7 @@ model PropertyPayoutConfig {
 model DepositClaim {
   id                  Int                @id @default(autoincrement())
   escrowHoldId        Int
-  claimantCognitoId   String
+  claimantAuthId   String
   claimantRole        String // "manager" | "landlord"
   claimAmount         Float // amount being claimed in NGN
   reason              String
@@ -1167,7 +1167,7 @@ model DepositClaim {
   escrowHold EscrowHold @relation(fields: [escrowHoldId], references: [id])
 
   @@index([escrowHoldId])
-  @@index([claimantCognitoId])
+  @@index([claimantAuthId])
   @@index([status])
 }
 
@@ -1183,7 +1183,7 @@ model MoveInInvoice {
   id                Int           @id @default(autoincrement())
   leaseId           Int?
   applicationId     Int?
-  tenantCognitoId   String
+  tenantAuthId   String
   rentAmount        Float
   agencyFee         Float?
   legalFee          Float?
@@ -1199,14 +1199,14 @@ model MoveInInvoice {
   application Application? @relation(fields: [applicationId], references: [id])
   payouts     Payout[]
 
-  @@index([tenantCognitoId])
+  @@index([tenantAuthId])
   @@index([applicationId])
   @@index([status])
 }
 
 model VerificationAppeal {
   id           Int          @id @default(autoincrement())
-  cognitoId    String
+  authId    String
   userType     String // "tenant" | "manager"
   reason       String
   documentUrls String[]
@@ -1216,7 +1216,7 @@ model VerificationAppeal {
   createdAt    DateTime     @default(now())
   reviewedAt   DateTime?
 
-  @@index([cognitoId])
+  @@index([authId])
   @@index([status])
 }
 
@@ -1230,7 +1230,7 @@ model SupportTicket {
   category            TicketCategory
   priority            TicketPriority @default(Medium)
   status              TicketStatus   @default(Open)
-  creatorCognitoId    String
+  creatorAuthId    String
   creatorType         String // "tenant" | "manager" | "landlord"
   assignedAdminId     Int?
   propertyId          Int?
@@ -1250,7 +1250,7 @@ model SupportTicket {
   property      Property?     @relation(fields: [propertyId], references: [id])
   replies       TicketReply[]
 
-  @@index([creatorCognitoId])
+  @@index([creatorAuthId])
   @@index([status])
   @@index([assignedAdminId])
   @@index([category])
@@ -1261,7 +1261,7 @@ model SupportTicket {
 model TicketReply {
   id              Int      @id @default(autoincrement())
   ticketId        Int
-  senderCognitoId String
+  senderAuthId String
   senderType      String // "tenant" | "manager" | "landlord" | "admin"
   senderName      String
   content         String
@@ -1416,7 +1416,7 @@ model RevenueLedger {
 
 model UserMfa {
   id                  Int       @id @default(autoincrement())
-  userCognitoId       String    @unique
+  userAuthId       String    @unique
   userType            String // "tenant" | "manager" | "landlord" | "admin"
   totpSecretEncrypted String // AES-GCM-encrypted base32 TOTP seed
   totpSecretIv        String // AES-GCM IV (base64)
@@ -1432,12 +1432,12 @@ model UserMfa {
 // (sensitive operations require re-verification within last N minutes).
 model MfaVerification {
   id              BigInt   @id @default(autoincrement())
-  userCognitoId   String
+  userAuthId   String
   verifiedAt      DateTime @default(now())
   verificationFor String? // optional context label, e.g. "refund.process"
   ipAddress       String?
 
-  @@index([userCognitoId, verifiedAt])
+  @@index([userAuthId, verifiedAt])
 }
 
 // ─── ADMIN GOVERNANCE ───────────────────────────────────────
@@ -1454,16 +1454,16 @@ model AdminInvitation {
   id               Int                   @id @default(autoincrement())
   email            String
   role             AdminRole
-  invitedBy        String // cognitoId of inviting SuperAdmin
+  invitedBy        String // authId of inviting SuperAdmin
   inviteTokenHash  String                @unique // SHA256 hash of the token (token itself never stored)
   ipAllowlist      String[] // optional, empty = no restriction
   expiresAt        DateTime // 24h from creation
   acceptedAt       DateTime?
-  cognitoId        String? // populated when invitee creates account
+  authId        String? // populated when invitee creates account
   status           AdminInvitationStatus @default(Pending)
-  activatedBy      String? // cognitoId of first SuperAdmin activator
+  activatedBy      String? // authId of first SuperAdmin activator
   activatedAt      DateTime?
-  secondApprovalBy String? // cognitoId of second SuperAdmin (4-eyes)
+  secondApprovalBy String? // authId of second SuperAdmin (4-eyes)
   secondApprovalAt DateTime?
   revokedBy        String?
   revokedAt        DateTime?
@@ -1488,10 +1488,10 @@ model FourEyesApproval {
   action          String // "refund.process", "admin.create", "platform_setting.change", etc.
   payload         Json // serialized parameters of the action (so executor can re-run it)
   amountKobo      BigInt? // money amount, if applicable, for filtering
-  proposedBy      String // cognitoId
+  proposedBy      String // authId
   proposedAt      DateTime       @default(now())
   proposalReason  String?
-  approvedBy      String? // cognitoId of second admin
+  approvedBy      String? // authId of second admin
   approvedAt      DateTime?
   rejectedBy      String?
   rejectedAt      DateTime?
@@ -1511,10 +1511,10 @@ model FourEyesApproval {
 
 model AccountDeletion {
   id           Int       @id @default(autoincrement())
-  cognitoId    String
+  authId    String
   userType     String // "tenant" | "manager" | "landlord"
   status       String    @default("Scheduled") // "Scheduled" | "Anonymized" | "Cancelled"
-  requestedBy  String // cognitoId of requester (self or admin)
+  requestedBy  String // authId of requester (self or admin)
   reason       String?
   scheduledFor DateTime
   anonymizedAt DateTime?
@@ -1522,19 +1522,19 @@ model AccountDeletion {
   metadata     Json?
   createdAt    DateTime  @default(now())
 
-  @@index([cognitoId])
+  @@index([authId])
   @@index([status])
   @@index([scheduledFor])
 }
 
 // ─── ADMIN SESSION HARDENING (§11 / §13 phase 2) ────────────
-// Tracks the SHA-256 hash of each admin's Cognito ID token so we can enforce
+// Tracks the SHA-256 hash of each admin's access token so we can enforce
 // 15-min idle / 8h absolute / 1-concurrent session limits independent of
-// Cognito's built-in token expiry. On every admin login the prior Active
+// the auth provider's own token expiry. On every admin login the prior Active
 // session for that admin is marked Superseded.
 model AdminSession {
   id             Int       @id @default(autoincrement())
-  adminCognitoId String
+  adminAuthId String
   tokenHash      String    @unique
   status         String    @default("Active") // "Active" | "Superseded" | "IdleExpired" | "AbsoluteExpired" | "LoggedOut"
   createdAt      DateTime  @default(now())
@@ -1542,5 +1542,5 @@ model AdminSession {
   endedAt        DateTime?
   endReason      String?
 
-  @@index([adminCognitoId, status])
+  @@index([adminAuthId, status])
 }

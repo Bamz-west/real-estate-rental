@@ -20,9 +20,9 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 
     // Connect socket and listen for real-time events
     useEffect(() => {
-        if (!authUser?.cognitoInfo?.userId) return;
+        if (!authUser?.authInfo?.userId) return;
 
-        const socket = connectSocket(authUser.cognitoInfo.userId);
+        const socket = connectSocket(authUser.authInfo.userId);
 
         // Any server push to this user means their notification feed changed —
         // invalidate so BOTH the bell badge and the dropdown list refetch
@@ -175,7 +175,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
             }
             disconnectSocket();
         };
-    }, [authUser?.cognitoInfo?.userId]);
+    }, [authUser?.authInfo?.userId]);
 
     useEffect(() => {
         if (!authUser || hasRedirected.current) return;

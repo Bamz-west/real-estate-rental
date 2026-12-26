@@ -44,12 +44,12 @@ export async function exportPayoutsCsv(req: Request, res: Response): Promise<voi
       orderBy: { createdAt: "asc" },
     });
     const header = [
-      "id", "createdAt", "status", "recipientType", "recipientCognitoId", "feeType",
+      "id", "createdAt", "status", "recipientType", "recipientAuthId", "feeType",
       "amountNaira", "paymentId", "bookingId", "moveInInvoiceId", "paystackTransferRef",
       "retryCount", "failureReason", "holdUntil", "lastAttemptAt",
     ];
     const data: CsvCell[][] = rows.map((r) => [
-      r.id, r.createdAt, r.status, r.recipientType, r.recipientCognitoId, r.feeType,
+      r.id, r.createdAt, r.status, r.recipientType, r.recipientAuthId, r.feeType,
       r.amount, r.paymentId, r.bookingId, r.moveInInvoiceId, r.paystackTransferRef,
       r.retryCount, r.failureReason, r.holdUntil, r.lastAttemptAt,
     ]);
@@ -70,12 +70,12 @@ export async function exportRefundsCsv(req: Request, res: Response): Promise<voi
       orderBy: { createdAt: "asc" },
     });
     const header = [
-      "id", "createdAt", "status", "tenantCognitoId", "amountNaira", "reason",
+      "id", "createdAt", "status", "tenantAuthId", "amountNaira", "reason",
       "leaseId", "bookingId", "paymentId", "paystackRefundRef", "approvedBy",
       "processedAt", "notes",
     ];
     const data: CsvCell[][] = rows.map((r) => [
-      r.id, r.createdAt, r.status, r.tenantCognitoId, r.amount, r.reason,
+      r.id, r.createdAt, r.status, r.tenantAuthId, r.amount, r.reason,
       r.leaseId, r.bookingId, r.paymentId, r.paystackRefundRef, r.approvedBy,
       r.processedAt, r.notes,
     ]);
@@ -99,12 +99,12 @@ export async function exportEscrowCsv(req: Request, res: Response): Promise<void
       orderBy: { createdAt: "asc" },
     });
     const header = [
-      "id", "createdAt", "status", "type", "tenantCognitoId", "tenantName", "tenantEmail",
+      "id", "createdAt", "status", "type", "tenantAuthId", "tenantName", "tenantEmail",
       "property", "amountNaira", "releasedAmountNaira", "deductionAmountNaira", "deductionReason",
       "leaseId", "bookingId", "releasedAt", "claimWindowEndsAt", "counterDisputeWindowEndsAt",
     ];
     const data: CsvCell[][] = rows.map((e) => [
-      e.id, e.createdAt, e.status, e.type, e.tenantCognitoId,
+      e.id, e.createdAt, e.status, e.type, e.tenantAuthId,
       e.lease?.tenant?.name, e.lease?.tenant?.email, e.lease?.property?.name,
       e.amount, e.releasedAmount, e.deductionAmount, e.deductionReason,
       e.leaseId, e.bookingId, e.releasedAt, e.claimWindowEndsAt, e.counterDisputeWindowEndsAt,
@@ -126,12 +126,12 @@ export async function exportDepositClaimsCsv(req: Request, res: Response): Promi
       orderBy: { createdAt: "asc" },
     });
     const header = [
-      "id", "createdAt", "status", "escrowHoldId", "claimantCognitoId", "claimantRole",
+      "id", "createdAt", "status", "escrowHoldId", "claimantAuthId", "claimantRole",
       "claimAmountNaira", "reason", "adjudicatorAdminId", "adjudicationReason",
       "adjudicatedSplit", "adjudicatedAt", "tenantDisputeReason", "tenantDisputedAt",
     ];
     const data: CsvCell[][] = rows.map((c) => [
-      c.id, c.createdAt, c.status, c.escrowHoldId, c.claimantCognitoId, c.claimantRole,
+      c.id, c.createdAt, c.status, c.escrowHoldId, c.claimantAuthId, c.claimantRole,
       c.claimAmount, c.reason, c.adjudicatorAdminId, c.adjudicationReason,
       c.adjudicatedSplit ? JSON.stringify(c.adjudicatedSplit) : "", c.adjudicatedAt,
       c.tenantDisputeReason, c.tenantDisputedAt,

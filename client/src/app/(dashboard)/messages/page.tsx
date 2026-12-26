@@ -46,7 +46,7 @@ const MessagesContent = () => {
   const [sendMessage] = useSendMessageMutation();
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const cognitoId = authUser?.cognitoInfo?.userId;
+  const authId = authUser?.authInfo?.userId;
   const userRole = (authUser?.userRole as string) || "";
   const isTenant = userRole === "tenant";
 
@@ -57,11 +57,11 @@ const MessagesContent = () => {
 
   // Fetch tenant's applications/leases to derive contactable managers
   const { data: tenantApplications = [] } = useGetApplicationsQuery(
-    { userId: cognitoId, userType: "tenant" },
-    { skip: !isTenant || !cognitoId }
+    { userId: authId, userType: "tenant" },
+    { skip: !isTenant || !authId }
   );
   const { data: tenantLeases = [] } = useGetTenantLeasesQuery(undefined, {
-    skip: !isTenant || !cognitoId,
+    skip: !isTenant || !authId,
   });
 
   // Build a unique list of {propertyId, propertyName, managerName} eligible to message
@@ -122,7 +122,7 @@ const MessagesContent = () => {
     if (!conv) return;
 
     await sendMessage({
-      receiverCognitoId: conv.otherParticipantId,
+      receiverAuthId: conv.otherParticipantId,
       content: newMessage,
       propertyId: conv.propertyId || undefined,
     });
@@ -236,7 +236,7 @@ const MessagesContent = () => {
             {/* Messages */}
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
               {messages.map((msg: any) => {
-                const isMine = msg.senderCognitoId === cognitoId;
+                const isMine = msg.senderAuthId === authId;
                 return (
                   <div key={msg.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
                     <div

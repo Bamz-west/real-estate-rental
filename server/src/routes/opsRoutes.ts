@@ -45,12 +45,12 @@ router.get("/search", getOpsSearch);
 // reassign their own book). Must precede the parameterized landlord routes.
 router.get("/agents", requireAdminRole(["SuperAdmin", "Admin"]), getOpsAgents);
 router.put(
-  "/landlords/:cognitoId/assignment",
+  "/landlords/:authId/assignment",
   requireAdminRole(["SuperAdmin", "Admin"]),
   assignOpsLandlord
 );
 router.get("/landlords", getOpsLandlords);
-router.get("/landlords/:cognitoId", getOpsLandlord);
+router.get("/landlords/:authId", getOpsLandlord);
 router.get("/properties", getOpsProperties);
 router.get("/properties/:id", getOpsProperty);
 router.get("/applications", getOpsApplications);

@@ -25,7 +25,7 @@ const ApplicationsContent = () => {
         isError,
         refetch
     } = useGetApplicationsQuery({
-        userId: authUser?.cognitoInfo.userId,
+        userId: authUser?.authInfo.userId,
         userType: "tenant"
     });
 

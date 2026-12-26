@@ -34,7 +34,7 @@ export const requestRefund = async (
   res: Response
 ): Promise<void> => {
   try {
-    const tenantCognitoId = req.user!.id;
+    const tenantAuthId = req.user!.id;
     const { leaseId, bookingId, paymentId, reason, notes } = req.body;
 
     if (!leaseId && !bookingId && !paymentId) {
@@ -54,7 +54,7 @@ export const requestRefund = async (
         include: { property: true },
       });
 
-      if (!booking || booking.tenantCognitoId !== tenantCognitoId) {
+      if (!booking || booking.tenantAuthId !== tenantAuthId) {
         res.status(404).json({ message: "Booking not found" });
         return;
       }
@@ -84,7 +84,7 @@ export const requestRefund = async (
         where: { id: Number(leaseId) },
       });
 
-      if (!lease || lease.tenantCognitoId !== tenantCognitoId) {
+      if (!lease || lease.tenantAuthId !== tenantAuthId) {
         res.status(404).json({ message: "Lease not found" });
         return;
       }
@@ -134,7 +134,7 @@ export const requestRefund = async (
         include: { lease: true },
       });
 
-      if (!payment || payment.lease.tenantCognitoId !== tenantCognitoId) {
+      if (!payment || payment.lease.tenantAuthId !== tenantAuthId) {
         res.status(404).json({ message: "Payment not found" });
         return;
       }
@@ -150,7 +150,7 @@ export const requestRefund = async (
     // Check for existing pending refund
     const existing = await prisma.refund.findFirst({
       where: {
-        tenantCognitoId,
+        tenantAuthId,
         status: { in: ["Pending", "Approved", "Processing"] },
         ...(bookingId && { bookingId: Number(bookingId) }),
         ...(leaseId && { leaseId: Number(leaseId) }),
@@ -165,7 +165,7 @@ export const requestRefund = async (
 
     const refund = await prisma.refund.create({
       data: {
-        tenantCognitoId,
+        tenantAuthId,
         amount,
         reason: refundReason,
         notes: notes || null,
@@ -189,10 +189,10 @@ export const getMyRefunds = async (
   res: Response
 ): Promise<void> => {
   try {
-    const tenantCognitoId = req.user!.id;
+    const tenantAuthId = req.user!.id;
 
     const refunds = await prisma.refund.findMany({
-      where: { tenantCognitoId },
+      where: { tenantAuthId },
       include: {
         lease: { include: { property: { select: { name: true } } } },
         booking: { include: { property: { select: { name: true } } } },
@@ -241,7 +241,7 @@ export const reviewRefund = async (
   try {
     const { id } = req.params;
     const { action, notes, adjustedAmount } = req.body;
-    const adminCognitoId = req.user!.id;
+    const adminAuthId = req.user!.id;
 
     const refund = await prisma.refund.findUnique({
       where: { id: Number(id) },
@@ -285,7 +285,7 @@ export const reviewRefund = async (
         where: { id: Number(id) },
         data: {
           status: "Approved",
-          approvedBy: adminCognitoId,
+          approvedBy: adminAuthId,
           notes: notes || null,
           amount: finalAmount,
         },
@@ -295,7 +295,7 @@ export const reviewRefund = async (
         where: { id: Number(id) },
         data: {
           status: "Rejected",
-          approvedBy: adminCognitoId,
+          approvedBy: adminAuthId,
           notes: notes || null,
         },
       });
@@ -316,7 +316,7 @@ export const reviewRefund = async (
     const statusText = action === "approve" ? "approved" : "rejected";
     const propertyName = updated?.lease?.property?.name || updated?.booking?.property?.name || "your property";
     await tripleNotify({
-      userCognitoId: refund.tenantCognitoId,
+      userAuthId: refund.tenantAuthId,
       userType: "tenant",
       type: "RefundProcessed",
       title: `Refund ${statusText.charAt(0).toUpperCase() + statusText.slice(1)}`,

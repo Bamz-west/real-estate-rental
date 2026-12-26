@@ -205,7 +205,7 @@ export const getAgentDirectory = async (req: Request, res: Response): Promise<vo
     const managers = await prisma.manager.findMany({
       where,
       select: {
-        cognitoId: true,
+        authId: true,
         name: true,
         profileImageUrl: true,
         isVerified: true,
@@ -236,7 +236,7 @@ export const getAgentDirectory = async (req: Request, res: Response): Promise<vo
       const neighborhoods = [...new Set(m.managedProperties.map((p) => p.neighborhood).filter(Boolean))];
 
       return {
-        cognitoId: m.cognitoId,
+        authId: m.authId,
         name: m.name,
         profileImageUrl: m.profileImageUrl,
         isVerified: m.isVerified,
@@ -256,19 +256,19 @@ export const getAgentDirectory = async (req: Request, res: Response): Promise<vo
 };
 
 /**
- * GET /analytics/agents/:cognitoId — Public
+ * GET /analytics/agents/:authId — Public
  * Single agent profile: identity, verification, aggregate rating, and their
  * Live listings (same shape the featured-properties endpoint returns so the
  * client can reuse the property Card).
  */
 export const getAgentProfile = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { cognitoId } = req.params;
+    const { authId } = req.params;
 
     const manager = await prisma.manager.findUnique({
-      where: { cognitoId },
+      where: { authId },
       select: {
-        cognitoId: true,
+        authId: true,
         name: true,
         profileImageUrl: true,
         isVerified: true,
@@ -286,7 +286,7 @@ export const getAgentProfile = async (req: Request, res: Response): Promise<void
     }
 
     const properties = await prisma.property.findMany({
-      where: { managerCognitoId: cognitoId, status: "Live" },
+      where: { managerAuthId: authId, status: "Live" },
       include: { location: true },
       orderBy: [{ averageRating: "desc" }, { postedDate: "desc" }],
       take: 60,

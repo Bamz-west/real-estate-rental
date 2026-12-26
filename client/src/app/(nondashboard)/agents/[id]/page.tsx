@@ -12,8 +12,8 @@ const monthYear = (d: string | Date) =>
 
 const AgentProfilePage = () => {
   const params = useParams();
-  const cognitoId = String(params.id);
-  const { data, isLoading, isError } = useGetAgentProfileQuery(cognitoId);
+  const authId = String(params.id);
+  const { data, isLoading, isError } = useGetAgentProfileQuery(authId);
 
   if (isLoading) {
     return (

@@ -55,13 +55,13 @@ function Stat({ label, value, icon: Icon }: { label: string; value: React.ReactN
 export default function LandlordPropertyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: authUser } = useGetAuthUserQuery();
-  const cognitoId = authUser?.cognitoInfo?.userId;
+  const authId = authUser?.authInfo?.userId;
   const { data, isLoading, isError } = useGetLandlordPropertyOverviewQuery(
-    { cognitoId: cognitoId!, propertyId: Number(id) },
-    { skip: !cognitoId }
+    { authId: authId!, propertyId: Number(id) },
+    { skip: !authId }
   );
 
-  if (isLoading || !cognitoId) {
+  if (isLoading || !authId) {
     return (
       <div className="p-8">
         <div className="animate-pulse space-y-4">

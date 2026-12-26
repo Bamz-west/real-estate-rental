@@ -1,24 +1,24 @@
 import { Server as HttpServer } from "http";
 import { Server as SocketServer, Socket } from "socket.io";
-import { CognitoJwtVerifier } from "aws-jwt-verify";
+import { verifyAccessToken } from "./supabaseAuth";
 import { prisma } from "./prisma";
 
 let io: SocketServer | null = null;
 
-// Maps cognitoId → Set of socketIds
+// Maps authId → Set of socketIds
 const userSockets = new Map<string, Set<string>>();
 
 // Roles allowed into the shared ops console room (mirrors /admin/ops access).
 const OPS_ROLES = ["SuperAdmin", "Admin", "PropertyOps"];
 
 // Join role-based rooms for admin/ops staff so platform events can reach their
-// dashboards. emitToUser only targets the cognitoIds of event *participants*
+// dashboards. emitToUser only targets the authIds of event *participants*
 // (tenant/manager/landlord); admins are never the participant, which is why
 // the ops/finance/ownership consoles previously only updated on manual refresh.
-async function joinAdminRooms(socket: Socket, cognitoId: string): Promise<void> {
+async function joinAdminRooms(socket: Socket, authId: string): Promise<void> {
   try {
     const admin = await prisma.admin.findUnique({
-      where: { cognitoId },
+      where: { authId },
       select: { role: true, isActive: true },
     });
     if (!admin || !admin.isActive) return;
@@ -30,26 +30,6 @@ async function joinAdminRooms(socket: Socket, cognitoId: string): Promise<void> 
   }
 }
 
-let verifier: ReturnType<typeof CognitoJwtVerifier.create> | null = null;
-function getVerifier() {
-  if (!verifier) {
-    // Accept tokens from both the user-facing and admin Cognito app clients so
-    // an admin connecting to realtime isn't rejected (mirrors authMiddleware).
-    const userClientId = process.env.COGNITO_CLIENT_ID!;
-    const adminClientId = process.env.ADMIN_COGNITO_CLIENT_ID;
-    const clientId: string | string[] =
-      adminClientId && adminClientId !== userClientId
-        ? [userClientId, adminClientId]
-        : userClientId;
-    verifier = CognitoJwtVerifier.create({
-      userPoolId: process.env.COGNITO_USER_POOL_ID!,
-      tokenUse: "id",
-      clientId,
-    });
-  }
-  return verifier;
-}
-
 const isDevBypassSocket = (handshakeAuth: any, headers: Record<string, any>): string | null => {
   if (process.env.NODE_ENV !== "development") return null;
   if (process.env.DEV_AUTH_BYPASS !== "true") return null;
@@ -59,7 +39,7 @@ const isDevBypassSocket = (handshakeAuth: any, headers: Record<string, any>): st
     handshakeAuth?.devAuthSecret ||
     headers["x-dev-auth-secret"];
   if (providedSecret !== secret) return null;
-  const devUserId = handshakeAuth?.cognitoId || headers["x-dev-user-id"];
+  const devUserId = handshakeAuth?.authId || headers["x-dev-user-id"];
   return typeof devUserId === "string" ? devUserId : null;
 };
 
@@ -75,9 +55,9 @@ export function initSocket(httpServer: HttpServer) {
     },
   });
 
-  // Authenticate every incoming connection by verifying the Cognito ID token
+  // Authenticate every incoming connection by verifying the Supabase access token
   // attached as socket.handshake.auth.token. Reject connections that do not
-  // carry a valid token — NEVER trust a client-supplied cognitoId.
+  // carry a valid token — NEVER trust a client-supplied authId.
   io.use(async (socket, next) => {
     try {
       const auth = (socket.handshake.auth || {}) as Record<string, any>;
@@ -85,7 +65,7 @@ export function initSocket(httpServer: HttpServer) {
 
       const devUserId = isDevBypassSocket(auth, headers);
       if (devUserId) {
-        (socket.data as any).cognitoId = devUserId;
+        (socket.data as any).authId = devUserId;
         return next();
       }
 
@@ -99,12 +79,8 @@ export function initSocket(httpServer: HttpServer) {
         return next(new Error("Unauthorized: missing token"));
       }
 
-      const payload = await getVerifier().verify(token);
-      const cognitoId = payload.sub;
-      if (!cognitoId) {
-        return next(new Error("Unauthorized: token missing sub"));
-      }
-      (socket.data as any).cognitoId = cognitoId;
+      const { id: authId } = await verifyAccessToken(token);
+      (socket.data as any).authId = authId;
       next();
     } catch (err) {
       next(new Error("Unauthorized: invalid token"));
@@ -112,25 +88,25 @@ export function initSocket(httpServer: HttpServer) {
   });
 
   io.on("connection", (socket) => {
-    const cognitoId = (socket.data as any).cognitoId as string | undefined;
-    if (!cognitoId) {
+    const authId = (socket.data as any).authId as string | undefined;
+    if (!authId) {
       socket.disconnect(true);
       return;
     }
 
-    if (!userSockets.has(cognitoId)) {
-      userSockets.set(cognitoId, new Set());
+    if (!userSockets.has(authId)) {
+      userSockets.set(authId, new Set());
     }
-    userSockets.get(cognitoId)!.add(socket.id);
+    userSockets.get(authId)!.add(socket.id);
 
     // Fire-and-forget: admin/ops staff also join role rooms for platform events.
-    void joinAdminRooms(socket, cognitoId);
+    void joinAdminRooms(socket, authId);
 
     socket.on("disconnect", () => {
-      const sockets = userSockets.get(cognitoId);
+      const sockets = userSockets.get(authId);
       if (sockets) {
         sockets.delete(socket.id);
-        if (sockets.size === 0) userSockets.delete(cognitoId);
+        if (sockets.size === 0) userSockets.delete(authId);
       }
     });
   });
@@ -139,9 +115,9 @@ export function initSocket(httpServer: HttpServer) {
   return io;
 }
 
-export function emitToUser(cognitoId: string, event: string, data: any) {
+export function emitToUser(authId: string, event: string, data: any) {
   if (!io) return;
-  const sockets = userSockets.get(cognitoId);
+  const sockets = userSockets.get(authId);
   if (sockets) {
     for (const socketId of sockets) {
       io.to(socketId).emit(event, data);
@@ -178,7 +154,7 @@ export function emitToRole(role: string, event: string, data: any) {
 // decide whether an event also warrants an email — e.g. we only email a new
 // chat message to recipients who aren't actively connected, so online users
 // aren't spammed with an email for every message.
-export function isUserOnline(cognitoId: string): boolean {
-  const sockets = userSockets.get(cognitoId);
+export function isUserOnline(authId: string): boolean {
+  const sockets = userSockets.get(authId);
   return !!sockets && sockets.size > 0;
 }

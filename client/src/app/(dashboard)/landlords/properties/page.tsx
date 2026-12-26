@@ -8,10 +8,10 @@ import Link from "next/link";
 
 const LandlordPropertiesPage = () => {
   const { data: authUser } = useGetAuthUserQuery();
-  const cognitoId = authUser?.cognitoInfo?.userId;
+  const authId = authUser?.authInfo?.userId;
   const { data: properties, isLoading } = useGetLandlordPropertiesQuery(
-    cognitoId!,
-    { skip: !cognitoId }
+    authId!,
+    { skip: !authId }
   );
 
   if (isLoading) {

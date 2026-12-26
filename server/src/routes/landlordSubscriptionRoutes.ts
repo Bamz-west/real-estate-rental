@@ -23,6 +23,6 @@ router.post("/cancel", authMiddleware(["landlord"]), cancelLandlordSubscription)
 
 // Admin auth
 router.get("/admin/analytics", authMiddleware(["admin"]), getLandlordSubscriptionAnalytics);
-router.put("/admin/:landlordCognitoId", authMiddleware(["admin"]), adminUpdateLandlordSubscription);
+router.put("/admin/:landlordAuthId", authMiddleware(["admin"]), adminUpdateLandlordSubscription);
 
 export default router;

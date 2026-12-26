@@ -35,7 +35,7 @@ export async function listAuditLog(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId: callerId } });
+    const admin = await prisma.admin.findUnique({ where: { authId: callerId } });
     if (!admin || !admin.isActive) {
       res.status(403).json({ message: "Admin access required" });
       return;
@@ -121,7 +121,7 @@ export async function getEntityAuditHistory(req: Request, res: Response): Promis
       return;
     }
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId: callerId } });
+    const admin = await prisma.admin.findUnique({ where: { authId: callerId } });
     if (!admin || !admin.isActive) {
       res.status(403).json({ message: "Admin access required" });
       return;
@@ -164,7 +164,7 @@ export async function verifyAuditIntegrity(req: Request, res: Response): Promise
       return;
     }
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId: callerId } });
+    const admin = await prisma.admin.findUnique({ where: { authId: callerId } });
     if (!admin || !admin.isActive || admin.role !== "SuperAdmin") {
       res.status(403).json({ message: "SuperAdmin only" });
       return;
@@ -202,7 +202,7 @@ export async function exportAuditLog(req: Request, res: Response): Promise<void>
       return;
     }
 
-    const admin = await prisma.admin.findUnique({ where: { cognitoId: callerId } });
+    const admin = await prisma.admin.findUnique({ where: { authId: callerId } });
     if (!admin || !admin.isActive) {
       res.status(403).json({ message: "Admin access required" });
       return;

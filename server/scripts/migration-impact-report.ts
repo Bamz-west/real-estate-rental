@@ -4,14 +4,14 @@
  *   npx ts-node scripts/migration-impact-report.ts
  *
  * Categories:
- *   A. SELF-MANAGED  (managerCognitoId == landlordCognitoId) — primary target.
+ *   A. SELF-MANAGED  (managerAuthId == landlordAuthId) — primary target.
  *   B. THIRD-PARTY AGENT (landlord set, manager != landlord, manager != Havyn) —
  *      a policy decision: grandfather the agent, or also move to Havyn?
  *   C. INDEPENDENT AGENT (no landlord) — NOT migrated.
  *   D. Already Havyn-managed — nothing to do.
  */
 import { prisma } from "../src/lib/prisma";
-import { HAVYN_AGENT_COGNITO_ID } from "../src/lib/havynAgent";
+import { HAVYN_AGENT_AUTH_ID } from "../src/lib/havynAgent";
 
 process.on("unhandledRejection", () => {});
 const line = () => console.log("─".repeat(72));
@@ -21,15 +21,15 @@ async function main() {
 
   const all = await prisma.property.findMany({
     where: { status: { not: "Removed" } },
-    select: { id: true, name: true, managerCognitoId: true, landlordCognitoId: true },
+    select: { id: true, name: true, managerAuthId: true, landlordAuthId: true },
   });
 
-  const selfManaged = all.filter((p) => p.landlordCognitoId && p.managerCognitoId === p.landlordCognitoId);
+  const selfManaged = all.filter((p) => p.landlordAuthId && p.managerAuthId === p.landlordAuthId);
   const thirdParty = all.filter(
-    (p) => p.landlordCognitoId && p.managerCognitoId !== p.landlordCognitoId && p.managerCognitoId !== HAVYN_AGENT_COGNITO_ID
+    (p) => p.landlordAuthId && p.managerAuthId !== p.landlordAuthId && p.managerAuthId !== HAVYN_AGENT_AUTH_ID
   );
-  const independentAgent = all.filter((p) => !p.landlordCognitoId);
-  const alreadyHavyn = all.filter((p) => p.managerCognitoId === HAVYN_AGENT_COGNITO_ID);
+  const independentAgent = all.filter((p) => !p.landlordAuthId);
+  const alreadyHavyn = all.filter((p) => p.managerAuthId === HAVYN_AGENT_AUTH_ID);
 
   console.log("CATEGORIES");
   line();
@@ -67,14 +67,14 @@ async function main() {
     // Payout configs that pin the agent fee to the (self-managing) landlord —
     // these MUST be cleared so the agency fee routes to Havyn post-migration.
     const payoutConfigs = await prisma.propertyPayoutConfig.findMany({
-      where: { propertyId: { in: ids }, agentFeeRecipientCognitoId: { not: null } },
-      select: { propertyId: true, agentFeeRecipientCognitoId: true },
+      where: { propertyId: { in: ids }, agentFeeRecipientAuthId: { not: null } },
+      select: { propertyId: true, agentFeeRecipientAuthId: true },
     });
 
     console.log("A. SELF-MANAGED — EXPOSURE");
     line();
     console.log(`Properties: ${selfManaged.length}`);
-    console.log(`Distinct landlords (shadow Manager rows that orphan): ${new Set(selfManaged.map((p) => p.landlordCognitoId)).size}`);
+    console.log(`Distinct landlords (shadow Manager rows that orphan): ${new Set(selfManaged.map((p) => p.landlordAuthId)).size}`);
     console.log(`Leases by status:`);
     leases.forEach((l) => console.log(`   ${l.leaseStatus}: ${l._count}`));
     console.log(`>>> ACTIVE leases (signatures already captured on lease; safe): ${active}`);
@@ -85,14 +85,14 @@ async function main() {
     console.log(`PropertyPayoutConfig rows pinning agent fee to landlord (must clear): ${payoutConfigs.length}`);
     console.log("");
     console.log("Sample (first 10):");
-    selfManaged.slice(0, 10).forEach((p) => console.log(`   #${p.id} "${p.name}" landlord=${p.landlordCognitoId}`));
+    selfManaged.slice(0, 10).forEach((p) => console.log(`   #${p.id} "${p.name}" landlord=${p.landlordAuthId}`));
   }
 
   console.log("");
   console.log("WHAT MIGRATION WOULD DO (per self-managed property):");
   line();
-  console.log("  • set managerCognitoId = HAVYN_AGENT (keep landlordCognitoId)");
-  console.log("  • clear PropertyPayoutConfig.agentFeeRecipientCognitoId (→ agency fee to Havyn)");
+  console.log("  • set managerAuthId = HAVYN_AGENT (keep landlordAuthId)");
+  console.log("  • clear PropertyPayoutConfig.agentFeeRecipientAuthId (→ agency fee to Havyn)");
   console.log("  • leave the orphaned landlord shadow-Manager row in place (referenced by");
   console.log("    historical lease signatures via name snapshot; harmless)");
   console.log("  • the landlord loses the manager view, keeps the read-only 'Managed by Havyn' view");

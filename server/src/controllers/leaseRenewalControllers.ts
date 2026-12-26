@@ -17,24 +17,24 @@ const RENEWAL_GRACE_AFTER_DAYS = 14;
 /**
  * Resolve the property manager or self-managing landlord for notifications.
  */
-async function resolvePropertyOwner(property: { managerCognitoId: string; landlordCognitoId: string | null }) {
+async function resolvePropertyOwner(property: { managerAuthId: string; landlordAuthId: string | null }) {
   // Try manager first
   const manager = await prisma.manager.findUnique({
-    where: { cognitoId: property.managerCognitoId },
-    select: { cognitoId: true, name: true, email: true },
+    where: { authId: property.managerAuthId },
+    select: { authId: true, name: true, email: true },
   });
   if (manager) {
-    return { id: manager.cognitoId, type: "manager" as const, name: manager.name, email: manager.email };
+    return { id: manager.authId, type: "manager" as const, name: manager.name, email: manager.email };
   }
 
   // Fall back to landlord (self-managing)
-  if (property.landlordCognitoId) {
+  if (property.landlordAuthId) {
     const landlord = await prisma.landlord.findUnique({
-      where: { cognitoId: property.landlordCognitoId },
-      select: { cognitoId: true, name: true, email: true },
+      where: { authId: property.landlordAuthId },
+      select: { authId: true, name: true, email: true },
     });
     if (landlord) {
-      return { id: landlord.cognitoId, type: "landlord" as const, name: landlord.name, email: landlord.email };
+      return { id: landlord.authId, type: "landlord" as const, name: landlord.name, email: landlord.email };
     }
   }
 
@@ -44,14 +44,14 @@ async function resolvePropertyOwner(property: { managerCognitoId: string; landlo
 export const requestRenewal = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
 
     const lease = await prisma.lease.findUnique({
       where: { id: Number(id) },
       include: { property: true, tenant: true },
     });
     if (!lease) { res.status(404).json({ message: "Lease not found" }); return; }
-    if (lease.tenantCognitoId !== cognitoId) { res.status(403).json({ message: "Not your lease" }); return; }
+    if (lease.tenantAuthId !== authId) { res.status(403).json({ message: "Not your lease" }); return; }
     if (lease.renewalStatus === "Requested") { res.status(400).json({ message: "Renewal already requested" }); return; }
 
     // Renewal window: open from 60 days before lease end until 14 days after.
@@ -94,7 +94,7 @@ export const requestRenewal = async (req: Request, res: Response): Promise<void>
 
     if (owner) {
       await tripleNotify({
-        userCognitoId: owner.id,
+        userAuthId: owner.id,
         userType: owner.type,
         type: "RenewalRequested",
         title: "Lease Renewal Requested",
@@ -122,7 +122,7 @@ export const processRenewal = async (req: Request, res: Response): Promise<void>
   try {
     const { id } = req.params;
     const { action, newRent, durationMonths } = req.body; // action: "approve" | "reject"
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
 
     const lease = await prisma.lease.findUnique({
       where: { id: Number(id) },
@@ -133,8 +133,8 @@ export const processRenewal = async (req: Request, res: Response): Promise<void>
 
     // Allow manager, self-managing landlord, or platform admin (ops console
     // processes renewals for Havyn-managed properties via PUT /ops/renewals/:id).
-    const isManager = lease.property.managerCognitoId === cognitoId;
-    const isLandlord = lease.property.landlordCognitoId === cognitoId;
+    const isManager = lease.property.managerAuthId === authId;
+    const isLandlord = lease.property.landlordAuthId === authId;
     const isAdmin = req.user?.role === "admin";
     if (!isManager && !isLandlord && !isAdmin) { res.status(403).json({ message: "Not your property" }); return; }
     if (lease.renewalStatus !== "Requested") { res.status(400).json({ message: "No pending renewal request" }); return; }
@@ -146,7 +146,7 @@ export const processRenewal = async (req: Request, res: Response): Promise<void>
       });
 
       await tripleNotify({
-        userCognitoId: lease.tenantCognitoId,
+        userAuthId: lease.tenantAuthId,
         userType: "tenant",
         type: "RenewalProcessed",
         title: "Renewal Rejected",
@@ -210,7 +210,7 @@ export const processRenewal = async (req: Request, res: Response): Promise<void>
           unitNumber: lease.unitNumber,
           leaseStatus: "Pending",
           propertyId: lease.propertyId,
-          tenantCognitoId: lease.tenantCognitoId,
+          tenantAuthId: lease.tenantAuthId,
           lawyerStampUrl: stampSnapshotUrl,
         },
       });
@@ -233,7 +233,7 @@ export const processRenewal = async (req: Request, res: Response): Promise<void>
       const renewalInvoice = await tx.moveInInvoice.create({
         data: {
           leaseId: created.id,
-          tenantCognitoId: lease.tenantCognitoId,
+          tenantAuthId: lease.tenantAuthId,
           rentAmount: firstPeriodRent,
           agencyFee,
           legalFee: null,
@@ -247,7 +247,7 @@ export const processRenewal = async (req: Request, res: Response): Promise<void>
     });
 
     await tripleNotify({
-      userCognitoId: lease.tenantCognitoId,
+      userAuthId: lease.tenantAuthId,
       userType: "tenant",
       type: "RenewalProcessed",
       title: "Renewal Approved — Payment Required",
@@ -272,13 +272,13 @@ export const processRenewal = async (req: Request, res: Response): Promise<void>
 
 export const getRenewalRequests = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
 
     const leases = await prisma.lease.findMany({
       where: {
         OR: [
-          { property: { managerCognitoId: cognitoId } },
-          { property: { landlordCognitoId: cognitoId } },
+          { property: { managerAuthId: authId } },
+          { property: { landlordAuthId: authId } },
         ],
         renewalStatus: "Requested",
       },

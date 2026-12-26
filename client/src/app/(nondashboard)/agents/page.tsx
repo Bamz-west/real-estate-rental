@@ -85,8 +85,8 @@ const AgentDirectoryPage = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {agents.map((agent: any) => (
               <Link
-                key={agent.cognitoId}
-                href={`/agents/${encodeURIComponent(agent.cognitoId)}`}
+                key={agent.authId}
+                href={`/agents/${encodeURIComponent(agent.authId)}`}
                 className="group bg-card border border-border rounded-xl p-5 hover:border-primary-300 hover:shadow-sm transition-all"
               >
                 <div className="flex items-start gap-4">

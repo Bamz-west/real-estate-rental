@@ -1,7 +1,7 @@
 import { prisma } from "./prisma";
 
 // ─── DSAR / "EXPORT MY DATA" (NDPR / GDPR data portability) ───
-// Assembles every record tied to a user's cognitoId into a single structured
+// Assembles every record tied to a user's authId into a single structured
 // bundle. Read-only. Designed so a data subject (or an admin acting on their
 // behalf) can download a complete, portable copy of their personal data.
 //
@@ -11,12 +11,12 @@ import { prisma } from "./prisma";
 export type ExportUserType = "tenant" | "manager" | "landlord";
 
 export async function buildUserDataExport(
-  cognitoId: string,
+  authId: string,
   userType: ExportUserType
 ): Promise<Record<string, unknown>> {
   const common = {
     exportedAt: new Date().toISOString(),
-    subject: { cognitoId, userType },
+    subject: { authId, userType },
     notice:
       "This file contains the personal data Havyn holds that is associated with your account. " +
       "Financial and audit records required for legal/accounting retention may persist after account deletion.",
@@ -24,15 +24,15 @@ export async function buildUserDataExport(
 
   // Records that key off the user regardless of role.
   const [notifications, supportTickets, auditTouchpoints] = await Promise.all([
-    prisma.notification.findMany({ where: { userCognitoId: cognitoId }, orderBy: { createdAt: "desc" } }),
+    prisma.notification.findMany({ where: { userAuthId: authId }, orderBy: { createdAt: "desc" } }),
     prisma.supportTicket.findMany({
-      where: { creatorCognitoId: cognitoId },
+      where: { creatorAuthId: authId },
       include: { replies: true },
       orderBy: { createdAt: "desc" },
     }),
     // Audit rows where THIS user was the actor (their own actions only).
     prisma.auditLog.findMany({
-      where: { actorId: cognitoId },
+      where: { actorId: authId },
       orderBy: { id: "desc" },
       take: 1000,
       select: { id: true, eventTime: true, action: true, entityType: true, entityId: true },
@@ -44,17 +44,17 @@ export async function buildUserDataExport(
   if (userType === "tenant") {
     const [profile, applications, leases, bookings, reviews, maintenance, refunds, savedSearches] =
       await Promise.all([
-        prisma.tenant.findUnique({ where: { cognitoId } }),
-        prisma.application.findMany({ where: { tenantCognitoId: cognitoId } }),
+        prisma.tenant.findUnique({ where: { authId } }),
+        prisma.application.findMany({ where: { tenantAuthId: authId } }),
         prisma.lease.findMany({
-          where: { tenantCognitoId: cognitoId },
+          where: { tenantAuthId: authId },
           include: { payments: true, property: { select: { name: true } } },
         }),
-        prisma.booking.findMany({ where: { tenantCognitoId: cognitoId } }),
-        prisma.review.findMany({ where: { tenantCognitoId: cognitoId } }),
-        prisma.maintenanceRequest.findMany({ where: { tenantCognitoId: cognitoId } }),
-        prisma.refund.findMany({ where: { tenantCognitoId: cognitoId } }),
-        prisma.savedSearch.findMany({ where: { tenantCognitoId: cognitoId } }),
+        prisma.booking.findMany({ where: { tenantAuthId: authId } }),
+        prisma.review.findMany({ where: { tenantAuthId: authId } }),
+        prisma.maintenanceRequest.findMany({ where: { tenantAuthId: authId } }),
+        prisma.refund.findMany({ where: { tenantAuthId: authId } }),
+        prisma.savedSearch.findMany({ where: { tenantAuthId: authId } }),
       ]);
 
     return {
@@ -75,10 +75,10 @@ export async function buildUserDataExport(
 
   if (userType === "manager") {
     const [profile, properties, subscriptions, payoutAccounts] = await Promise.all([
-      prisma.manager.findUnique({ where: { cognitoId } }),
-      prisma.property.findMany({ where: { managerCognitoId: cognitoId }, select: { id: true, name: true, postedDate: true } }),
-      prisma.subscription.findMany({ where: { managerCognitoId: cognitoId } }),
-      prisma.payoutAccount.findMany({ where: { cognitoId } }),
+      prisma.manager.findUnique({ where: { authId } }),
+      prisma.property.findMany({ where: { managerAuthId: authId }, select: { id: true, name: true, postedDate: true } }),
+      prisma.subscription.findMany({ where: { managerAuthId: authId } }),
+      prisma.payoutAccount.findMany({ where: { authId } }),
     ]);
     return {
       ...common,
@@ -94,11 +94,11 @@ export async function buildUserDataExport(
 
   // landlord
   const [profile, properties, subscriptions, payoutAccounts, ownershipVerifications] = await Promise.all([
-    prisma.landlord.findUnique({ where: { cognitoId } }),
-    prisma.property.findMany({ where: { landlordCognitoId: cognitoId }, select: { id: true, name: true, postedDate: true } }),
-    prisma.landlordSubscription.findMany({ where: { landlordCognitoId: cognitoId } }),
-    prisma.payoutAccount.findMany({ where: { cognitoId } }),
-    prisma.ownershipVerification.findMany({ where: { landlordCognitoId: cognitoId } }),
+    prisma.landlord.findUnique({ where: { authId } }),
+    prisma.property.findMany({ where: { landlordAuthId: authId }, select: { id: true, name: true, postedDate: true } }),
+    prisma.landlordSubscription.findMany({ where: { landlordAuthId: authId } }),
+    prisma.payoutAccount.findMany({ where: { authId } }),
+    prisma.ownershipVerification.findMany({ where: { landlordAuthId: authId } }),
   ]);
   return {
     ...common,

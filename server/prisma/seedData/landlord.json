@@ -1,6 +1,6 @@
 [
   {
-    "cognitoId": "lnd-cog-001",
+    "authId": "lnd-001",
     "name": "Chief Babatunde Ajayi",
     "email": "babatunde@havyn.ng",
     "phoneNumber": "08031234567",
@@ -10,7 +10,7 @@
     "ninVerified": true
   },
   {
-    "cognitoId": "lnd-cog-002",
+    "authId": "lnd-002",
     "name": "Alhaja Funmilayo Dosunmu",
     "email": "funmilayo@havyn.ng",
     "phoneNumber": "08029876543",

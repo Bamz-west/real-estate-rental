@@ -6,9 +6,9 @@ import { isHavynAgent } from "../lib/havynAgent";
 export const downloadLeasePdf = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
 
-    if (!cognitoId) {
+    if (!authId) {
       res.status(401).json({ message: "Unauthorized" });
       return;
     }
@@ -34,11 +34,11 @@ export const downloadLeasePdf = async (req: Request, res: Response): Promise<voi
     // Allow tenant, manager, or landlord of the property to download. Havyn
     // ops (admin) may download any lease on a Havyn-managed property — they act
     // as the managing agent.
-    const isTenant = lease.tenantCognitoId === cognitoId;
-    const isManager = lease.property.managerCognitoId === cognitoId;
-    const isLandlord = lease.property.landlordCognitoId === cognitoId;
+    const isTenant = lease.tenantAuthId === authId;
+    const isManager = lease.property.managerAuthId === authId;
+    const isLandlord = lease.property.landlordAuthId === authId;
     const isHavynOps =
-      req.user?.role === "admin" && isHavynAgent(lease.property.managerCognitoId);
+      req.user?.role === "admin" && isHavynAgent(lease.property.managerAuthId);
 
     if (!isTenant && !isManager && !isLandlord && !isHavynOps) {
       res.status(403).json({ message: "You do not have access to this lease" });
@@ -50,9 +50,9 @@ export const downloadLeasePdf = async (req: Request, res: Response): Promise<voi
 
     if (lease.property.manager) {
       signerInfo = lease.property.manager;
-    } else if (lease.property.landlordCognitoId) {
+    } else if (lease.property.landlordAuthId) {
       const landlord = await prisma.landlord.findUnique({
-        where: { cognitoId: lease.property.landlordCognitoId },
+        where: { authId: lease.property.landlordAuthId },
       });
       if (landlord) {
         signerInfo = { name: landlord.name, email: landlord.email, phoneNumber: landlord.phoneNumber, agencyName: null };

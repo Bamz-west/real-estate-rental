@@ -44,7 +44,7 @@ export async function handleBookingPaymentSuccess(
       await tx.escrowHold.create({
         data: {
           bookingId,
-          tenantCognitoId: booking.tenantCognitoId,
+          tenantAuthId: booking.tenantAuthId,
           amount: booking.cautionDeposit,
           type: "CautionDeposit",
           status: "Held",
@@ -61,7 +61,7 @@ export async function handleBookingPaymentSuccess(
 
   // Notify tenant.
   await tripleNotify({
-    userCognitoId: booking.tenantCognitoId,
+    userAuthId: booking.tenantAuthId,
     userType: "tenant",
     type: "BookingConfirmed",
     title: instant ? "Booking Confirmed" : "Payment Received",
@@ -76,7 +76,7 @@ export async function handleBookingPaymentSuccess(
   // Notify host (manager).
   if (property.manager) {
     await tripleNotify({
-      userCognitoId: property.managerCognitoId,
+      userAuthId: property.managerAuthId,
       userType: "manager",
       type: "BookingConfirmed",
       title: instant ? "New Confirmed Booking" : "New Booking Request (Paid)",

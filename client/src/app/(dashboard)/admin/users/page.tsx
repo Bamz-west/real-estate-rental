@@ -47,19 +47,19 @@ const AdminUsers = () => {
     ...(pendingData?.managers ?? []),
   ].filter((u: any) => u.verificationStatus === "pending");
 
-  const handleVerify = async (cognitoId: string, userType: string, action: "verify" | "unverify") => {
-    const note = action === "unverify" ? rejectionNotes[cognitoId] : undefined;
-    await verifyUser({ cognitoId, userType, action, note });
+  const handleVerify = async (authId: string, userType: string, action: "verify" | "unverify") => {
+    const note = action === "unverify" ? rejectionNotes[authId] : undefined;
+    await verifyUser({ authId, userType, action, note });
     if (note) {
-      setRejectionNotes((prev) => { const next = { ...prev }; delete next[cognitoId]; return next; });
+      setRejectionNotes((prev) => { const next = { ...prev }; delete next[authId]; return next; });
     }
   };
 
-  const toggleSelect = (cognitoId: string) => {
+  const toggleSelect = (authId: string) => {
     setSelectedUsers((prev) => {
       const next = new Set(prev);
-      if (next.has(cognitoId)) next.delete(cognitoId);
-      else next.add(cognitoId);
+      if (next.has(authId)) next.delete(authId);
+      else next.add(authId);
       return next;
     });
   };
@@ -68,14 +68,14 @@ const AdminUsers = () => {
     if (selectedUsers.size === pendingUsers.length) {
       setSelectedUsers(new Set());
     } else {
-      setSelectedUsers(new Set(pendingUsers.map((u: any) => u.cognitoId)));
+      setSelectedUsers(new Set(pendingUsers.map((u: any) => u.authId)));
     }
   };
 
   const handleBatchVerify = async (action: "verify" | "unverify") => {
     const users = pendingUsers
-      .filter((u: any) => selectedUsers.has(u.cognitoId))
-      .map((u: any) => ({ cognitoId: u.cognitoId, userType: u.userType }));
+      .filter((u: any) => selectedUsers.has(u.authId))
+      .map((u: any) => ({ authId: u.authId, userType: u.userType }));
     await batchVerify({ users, action });
     setSelectedUsers(new Set());
   };
@@ -198,7 +198,7 @@ const AdminUsers = () => {
                   <tbody className="divide-y divide-border/50">
                     {allUsers.map((user: any, i: number) => (
                       <motion.tr
-                        key={user.cognitoId}
+                        key={user.authId}
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ delay: i * 0.03 }}
@@ -263,7 +263,7 @@ const AdminUsers = () => {
                               size="sm"
                               variant="outline"
                               className="text-xs h-8 text-red-600 border-red-200 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-950/30"
-                              onClick={() => handleVerify(user.cognitoId, user.userType, "unverify")}
+                              onClick={() => handleVerify(user.authId, user.userType, "unverify")}
                             >
                               <XCircle className="w-3.5 h-3.5 mr-1" />
                               Revoke
@@ -272,7 +272,7 @@ const AdminUsers = () => {
                             <Button
                               size="sm"
                               className="text-xs h-8 bg-emerald-600 text-white hover:bg-emerald-700"
-                              onClick={() => handleVerify(user.cognitoId, user.userType, "verify")}
+                              onClick={() => handleVerify(user.authId, user.userType, "verify")}
                             >
                               <CheckCircle className="w-3.5 h-3.5 mr-1" />
                               Verify
@@ -333,12 +333,12 @@ const AdminUsers = () => {
                 </div>
               )}
               {pendingUsers.map((user: any) => (
-                <div key={user.cognitoId} className="p-5 flex items-center justify-between gap-4">
+                <div key={user.authId} className="p-5 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-4 flex-1 min-w-0">
                     <input
                       type="checkbox"
-                      checked={selectedUsers.has(user.cognitoId)}
-                      onChange={() => toggleSelect(user.cognitoId)}
+                      checked={selectedUsers.has(user.authId)}
+                      onChange={() => toggleSelect(user.authId)}
                       className="rounded flex-shrink-0"
                     />
                     <Avatar className="h-11 w-11 flex-shrink-0">
@@ -390,7 +390,7 @@ const AdminUsers = () => {
                       <Button
                         size="sm"
                         className="text-xs h-9 bg-emerald-600 text-white hover:bg-emerald-700"
-                        onClick={() => handleVerify(user.cognitoId, user.userType, "verify")}
+                        onClick={() => handleVerify(user.authId, user.userType, "verify")}
                       >
                         <CheckCircle className="w-3.5 h-3.5 mr-1" />
                         Approve
@@ -399,7 +399,7 @@ const AdminUsers = () => {
                         size="sm"
                         variant="outline"
                         className="text-xs h-9 text-red-600 border-red-200 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-950/30"
-                        onClick={() => handleVerify(user.cognitoId, user.userType, "unverify")}
+                        onClick={() => handleVerify(user.authId, user.userType, "unverify")}
                       >
                         <XCircle className="w-3.5 h-3.5 mr-1" />
                         Reject
@@ -407,8 +407,8 @@ const AdminUsers = () => {
                     </div>
                     <Textarea
                       placeholder="Rejection reason (optional)..."
-                      value={rejectionNotes[user.cognitoId] || ""}
-                      onChange={(e) => setRejectionNotes((prev) => ({ ...prev, [user.cognitoId]: e.target.value }))}
+                      value={rejectionNotes[user.authId] || ""}
+                      onChange={(e) => setRejectionNotes((prev) => ({ ...prev, [user.authId]: e.target.value }))}
                       className="text-xs h-16 resize-none rounded-lg"
                     />
                   </div>

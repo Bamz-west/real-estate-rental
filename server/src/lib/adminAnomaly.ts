@@ -19,11 +19,11 @@ async function notifyAllSuperAdmins(args: {
 }): Promise<void> {
   const supers = await prisma.admin.findMany({
     where: { role: "SuperAdmin", isActive: true },
-    select: { cognitoId: true },
+    select: { authId: true },
   });
   for (const a of supers) {
     await tripleNotify({
-      userCognitoId: a.cognitoId,
+      userAuthId: a.authId,
       userType: "admin",
       type: "SystemAlert",
       title: args.title,
@@ -42,13 +42,13 @@ async function notifyAllSuperAdmins(args: {
 // Designed to be called AFTER the originating refund.processed audit row is
 // recorded — that way the threshold is inclusive of the action that triggered
 // the check.
-export async function checkAdminRefundBurst(adminCognitoId: string): Promise<void> {
+export async function checkAdminRefundBurst(adminAuthId: string): Promise<void> {
   try {
     const since = new Date(Date.now() - REFUND_BURST_WINDOW_MS);
     const count = await prisma.auditLog.count({
       where: {
         action: "refund.processed",
-        actorId: adminCognitoId,
+        actorId: adminAuthId,
         eventTime: { gte: since },
       },
     });
@@ -62,7 +62,7 @@ export async function checkAdminRefundBurst(adminCognitoId: string): Promise<voi
     const recentAlert = await prisma.auditLog.findFirst({
       where: {
         action: "anomaly.refund_admin_burst",
-        entityId: adminCognitoId,
+        entityId: adminAuthId,
         eventTime: { gte: dedupeSince },
       },
       select: { id: true },
@@ -70,12 +70,12 @@ export async function checkAdminRefundBurst(adminCognitoId: string): Promise<voi
     if (recentAlert) return;
 
     const admin = await prisma.admin.findUnique({
-      where: { cognitoId: adminCognitoId },
+      where: { authId: adminAuthId },
       select: { name: true, email: true, role: true },
     });
 
     const metadata = {
-      adminCognitoId,
+      adminAuthId,
       adminEmail: admin?.email,
       adminName: admin?.name,
       adminRole: admin?.role,
@@ -87,14 +87,14 @@ export async function checkAdminRefundBurst(adminCognitoId: string): Promise<voi
     await safeRecordAudit({
       action: "anomaly.refund_admin_burst",
       entityType: "Admin",
-      entityId: adminCognitoId,
+      entityId: adminAuthId,
       metadata,
       actor: { actorType: "System", actorId: "anomaly-detector" },
     });
 
     await notifyAllSuperAdmins({
       title: "Refund burst detected",
-      message: `${admin?.name || adminCognitoId} processed ${count} refunds in the last hour (threshold: ${REFUND_BURST_THRESHOLD}).`,
+      message: `${admin?.name || adminAuthId} processed ${count} refunds in the last hour (threshold: ${REFUND_BURST_THRESHOLD}).`,
       metadata,
     });
   } catch (err) {

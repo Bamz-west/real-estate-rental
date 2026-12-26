@@ -9,7 +9,7 @@ export const getPropertyReviews = async (req: Request, res: Response): Promise<v
       where: { propertyId: Number(propertyId) },
       include: {
         tenant: {
-          select: { name: true, cognitoId: true },
+          select: { name: true, authId: true },
         },
       },
       orderBy: { createdAt: "desc" },
@@ -25,9 +25,9 @@ export const createReview = async (req: Request, res: Response): Promise<void> =
   try {
     const { propertyId } = req.params;
     const { rating, comment } = req.body;
-    const tenantCognitoId = req.user?.id;
+    const tenantAuthId = req.user?.id;
 
-    if (!tenantCognitoId) {
+    if (!tenantAuthId) {
       res.status(401).json({ message: "Unauthorized" });
       return;
     }
@@ -41,7 +41,7 @@ export const createReview = async (req: Request, res: Response): Promise<void> =
     const lease = await prisma.lease.findFirst({
       where: {
         propertyId: Number(propertyId),
-        tenantCognitoId,
+        tenantAuthId,
       },
     });
 
@@ -50,12 +50,12 @@ export const createReview = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
-    // Check for existing review (unique constraint: propertyId + tenantCognitoId)
+    // Check for existing review (unique constraint: propertyId + tenantAuthId)
     const existingReview = await prisma.review.findUnique({
       where: {
-        propertyId_tenantCognitoId: {
+        propertyId_tenantAuthId: {
           propertyId: Number(propertyId),
-          tenantCognitoId,
+          tenantAuthId,
         },
       },
     });
@@ -72,11 +72,11 @@ export const createReview = async (req: Request, res: Response): Promise<void> =
           rating,
           comment: comment || null,
           propertyId: Number(propertyId),
-          tenantCognitoId,
+          tenantAuthId,
         },
         include: {
           tenant: {
-            select: { name: true, cognitoId: true },
+            select: { name: true, authId: true },
           },
         },
       });
@@ -109,7 +109,7 @@ export const updateReview = async (req: Request, res: Response): Promise<void> =
   try {
     const { id } = req.params;
     const { rating, comment } = req.body;
-    const tenantCognitoId = req.user?.id;
+    const tenantAuthId = req.user?.id;
 
     const existingReview = await prisma.review.findUnique({
       where: { id: Number(id) },
@@ -120,7 +120,7 @@ export const updateReview = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
-    if (existingReview.tenantCognitoId !== tenantCognitoId) {
+    if (existingReview.tenantAuthId !== tenantAuthId) {
       res.status(403).json({ message: "You can only edit your own reviews" });
       return;
     }
@@ -134,7 +134,7 @@ export const updateReview = async (req: Request, res: Response): Promise<void> =
         },
         include: {
           tenant: {
-            select: { name: true, cognitoId: true },
+            select: { name: true, authId: true },
           },
         },
       });
@@ -166,7 +166,7 @@ export const updateReview = async (req: Request, res: Response): Promise<void> =
 export const deleteReview = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
-    const tenantCognitoId = req.user?.id;
+    const tenantAuthId = req.user?.id;
 
     const review = await prisma.review.findUnique({
       where: { id: Number(id) },
@@ -177,7 +177,7 @@ export const deleteReview = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
-    if (review.tenantCognitoId !== tenantCognitoId) {
+    if (review.tenantAuthId !== tenantAuthId) {
       res.status(403).json({ message: "You can only delete your own reviews" });
       return;
     }

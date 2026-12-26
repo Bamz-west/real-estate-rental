@@ -12,7 +12,7 @@ import {
   getUserByEmail,
   removeUserFromGroup,
   addUserToGroup,
-} from "../lib/cognitoAdmin";
+} from "../lib/authAdmin";
 import { sendAdminInvitation } from "../lib/email";
 
 // ─── ADMIN GOVERNANCE ───────────────────────────────────────
@@ -42,7 +42,7 @@ export async function listAdmins(_req: Request, res: Response): Promise<void> {
       orderBy: [{ isActive: "desc" }, { createdAt: "desc" }],
       select: {
         id: true,
-        cognitoId: true,
+        authId: true,
         name: true,
         email: true,
         role: true,
@@ -56,21 +56,21 @@ export async function listAdmins(_req: Request, res: Response): Promise<void> {
   }
 }
 
-// PUT /admin/admins/:cognitoId/deactivate
+// PUT /admin/admins/:authId/deactivate
 export async function deactivateAdmin(req: Request, res: Response): Promise<void> {
   try {
     const callerId = req.user?.id;
-    const { cognitoId } = req.params;
+    const { authId } = req.params;
     if (!callerId) {
       res.status(401).json({ message: "Unauthorized" });
       return;
     }
-    if (cognitoId === callerId) {
+    if (authId === callerId) {
       res.status(400).json({ message: "You cannot deactivate yourself" });
       return;
     }
 
-    const target = await prisma.admin.findUnique({ where: { cognitoId } });
+    const target = await prisma.admin.findUnique({ where: { authId } });
     if (!target) {
       res.status(404).json({ message: "Admin not found" });
       return;
@@ -80,7 +80,7 @@ export async function deactivateAdmin(req: Request, res: Response): Promise<void
     // re-running the bootstrap script.
     if (target.role === "SuperAdmin" && target.isActive) {
       const otherActiveSuper = await prisma.admin.count({
-        where: { role: "SuperAdmin", isActive: true, NOT: { cognitoId } },
+        where: { role: "SuperAdmin", isActive: true, NOT: { authId } },
       });
       if (otherActiveSuper === 0) {
         res.status(409).json({ message: "Refusing to deactivate the last active SuperAdmin" });
@@ -95,7 +95,7 @@ export async function deactivateAdmin(req: Request, res: Response): Promise<void
     // same transaction so an admin can re-triage / reassign it.
     const { updated, releasedCount } = await prisma.$transaction(async (tx) => {
       const updated = await tx.admin.update({
-        where: { cognitoId },
+        where: { authId },
         data: { isActive: false },
       });
       const released = await tx.landlord.updateMany({
@@ -105,13 +105,13 @@ export async function deactivateAdmin(req: Request, res: Response): Promise<void
       return { updated, releasedCount: released.count };
     });
 
-    // Best-effort Cognito sync — disable + force sign-out so an active session
+    // Best-effort auth sync — ban + force sign-out so an active session
     // can't keep using stale JWTs until expiry.
     try {
       await disableUser(target.email);
       await globalSignOut(target.email);
     } catch (err) {
-      console.warn(`[admin] cognito disable failed for ${target.email}:`, err);
+      console.warn(`[admin] auth disable failed for ${target.email}:`, err);
     }
 
     await recordAudit({
@@ -129,25 +129,25 @@ export async function deactivateAdmin(req: Request, res: Response): Promise<void
   }
 }
 
-// PUT /admin/admins/:cognitoId/reactivate
+// PUT /admin/admins/:authId/reactivate
 export async function reactivateAdmin(req: Request, res: Response): Promise<void> {
   try {
-    const { cognitoId } = req.params;
-    const target = await prisma.admin.findUnique({ where: { cognitoId } });
+    const { authId } = req.params;
+    const target = await prisma.admin.findUnique({ where: { authId } });
     if (!target) {
       res.status(404).json({ message: "Admin not found" });
       return;
     }
 
     const updated = await prisma.admin.update({
-      where: { cognitoId },
+      where: { authId },
       data: { isActive: true },
     });
 
     try {
       await enableUser(target.email);
     } catch (err) {
-      console.warn(`[admin] cognito enable failed for ${target.email}:`, err);
+      console.warn(`[admin] auth enable failed for ${target.email}:`, err);
     }
 
     await recordAudit({
@@ -164,11 +164,11 @@ export async function reactivateAdmin(req: Request, res: Response): Promise<void
   }
 }
 
-// PUT /admin/admins/:cognitoId/role { role }
+// PUT /admin/admins/:authId/role { role }
 export async function changeAdminRole(req: Request, res: Response): Promise<void> {
   try {
     const callerId = req.user?.id;
-    const { cognitoId } = req.params;
+    const { authId } = req.params;
     const { role } = req.body as { role?: AdminRole };
     if (!callerId) {
       res.status(401).json({ message: "Unauthorized" });
@@ -178,12 +178,12 @@ export async function changeAdminRole(req: Request, res: Response): Promise<void
       res.status(400).json({ message: `Invalid role. Must be one of: ${VALID_ROLES.join(", ")}` });
       return;
     }
-    if (cognitoId === callerId) {
+    if (authId === callerId) {
       res.status(400).json({ message: "You cannot change your own role" });
       return;
     }
 
-    const target = await prisma.admin.findUnique({ where: { cognitoId } });
+    const target = await prisma.admin.findUnique({ where: { authId } });
     if (!target) {
       res.status(404).json({ message: "Admin not found" });
       return;
@@ -197,7 +197,7 @@ export async function changeAdminRole(req: Request, res: Response): Promise<void
     // out of existence.
     if (target.role === "SuperAdmin" && role !== "SuperAdmin") {
       const otherActiveSuper = await prisma.admin.count({
-        where: { role: "SuperAdmin", isActive: true, NOT: { cognitoId } },
+        where: { role: "SuperAdmin", isActive: true, NOT: { authId } },
       });
       if (otherActiveSuper === 0) {
         res.status(409).json({ message: "Refusing to downgrade the last active SuperAdmin" });
@@ -207,16 +207,16 @@ export async function changeAdminRole(req: Request, res: Response): Promise<void
 
     const previousRole = target.role;
     const updated = await prisma.admin.update({
-      where: { cognitoId },
+      where: { authId },
       data: { role },
     });
 
-    // Sync Cognito group membership so the JWT-derived group claim matches.
+    // Mirror the tier into app_metadata.admin_role (informational; tiers are enforced from the Admin table).
     try {
       await removeUserFromGroup({ email: target.email, group: previousRole });
       await addUserToGroup({ email: target.email, group: role });
     } catch (err) {
-      console.warn(`[admin] cognito group swap failed for ${target.email}:`, err);
+      console.warn(`[admin] auth role sync failed for ${target.email}:`, err);
     }
 
     await recordAudit({
@@ -404,7 +404,7 @@ export async function revokeInvitation(req: Request, res: Response): Promise<voi
 }
 
 // POST /admin/invitations/accept { token, name, password }
-// Public/unauthed — token is the secret. Creates Cognito user + Admin row in
+// Public/unauthed — token is the secret. Creates the auth user + Admin row in
 // PendingActivation state. A second SuperAdmin must call /activate to flip
 // isActive=true (4-eyes).
 export async function acceptInvitation(req: Request, res: Response): Promise<void> {
@@ -453,12 +453,12 @@ export async function acceptInvitation(req: Request, res: Response): Promise<voi
       }
     }
 
-    // Idempotency: if the Cognito user already exists from a previous attempt
+    // Idempotency: if the auth user already exists from a previous attempt
     // that crashed mid-flow, reuse it instead of failing on UsernameExists.
-    let cognitoSub: string;
+    let authUserId: string;
     const existing = await getUserByEmail(invite.email);
     if (existing) {
-      cognitoSub = existing.sub;
+      authUserId = existing.sub;
       try {
         await setUserPassword({ email: invite.email, password, permanent: true });
       } catch (err) {
@@ -471,17 +471,17 @@ export async function acceptInvitation(req: Request, res: Response): Promise<voi
         role: invite.role,
         temporaryPassword: password,
       });
-      cognitoSub = created.cognitoSub;
+      authUserId = created.authUserId;
       // Promote the temp password to a permanent one immediately.
       await setUserPassword({ email: invite.email, password, permanent: true });
     }
 
     // Create the Admin row as inactive — second SuperAdmin must activate.
     const admin = await prisma.admin.upsert({
-      where: { cognitoId: cognitoSub },
+      where: { authId: authUserId },
       update: { name, role: invite.role, isActive: false },
       create: {
-        cognitoId: cognitoSub,
+        authId: authUserId,
         name,
         email: invite.email,
         role: invite.role,
@@ -493,7 +493,7 @@ export async function acceptInvitation(req: Request, res: Response): Promise<voi
       where: { id: invite.id },
       data: {
         acceptedAt: new Date(),
-        cognitoId: cognitoSub,
+        authId: authUserId,
         status: "PendingActivation",
       },
     });
@@ -502,7 +502,7 @@ export async function acceptInvitation(req: Request, res: Response): Promise<voi
       action: "admin_invitation.accepted",
       entityType: "AdminInvitation",
       entityId: invite.id,
-      after: { cognitoId: cognitoSub, status: "PendingActivation" },
+      after: { authId: authUserId, status: "PendingActivation" },
     });
 
     res.json({
@@ -542,8 +542,8 @@ export async function activateInvitation(req: Request, res: Response): Promise<v
       res.status(409).json({ message: `Invitation is ${invite.status}, not PendingActivation` });
       return;
     }
-    if (!invite.cognitoId) {
-      res.status(409).json({ message: "Invitation has no associated cognitoId" });
+    if (!invite.authId) {
+      res.status(409).json({ message: "Invitation has no associated authId" });
       return;
     }
     if (invite.invitedBy === callerId) {
@@ -555,7 +555,7 @@ export async function activateInvitation(req: Request, res: Response): Promise<v
 
     await prisma.$transaction([
       prisma.admin.update({
-        where: { cognitoId: invite.cognitoId },
+        where: { authId: invite.authId },
         data: { isActive: true },
       }),
       prisma.adminInvitation.update({

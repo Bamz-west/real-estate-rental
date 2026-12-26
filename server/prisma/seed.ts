@@ -57,22 +57,26 @@ async function resetSequence(modelName: string) {
 // Models that have an id field for sequence reset
 const modelsWithId = [
   "Location", "Manager", "Landlord", "Property", "Tenant", "Lease", "Application",
-  "Payment", "Admin", "Review", "Report", "Conversation", "Message",
+  "Payment", "Review", "Report", "Conversation", "Message",
   "MaintenanceRequest", "Notification", "Subscription",
-  "UserMfa", "PlatformSetting", "PropertyPayoutConfig"
+  "PlatformSetting", "PropertyPayoutConfig"
 ];
 
 async function deleteAllData() {
-  // Delete in reverse dependency order
+  // Delete in reverse dependency order.
+  //
+  // Admin accounts and everything tied to them are deliberately NOT cleared:
+  // admin, adminAction, adminInvitation, adminSession, fourEyesApproval,
+  // userMfa, mfaVerification and auditLog (a hash chain). Admins are real
+  // Supabase users created by scripts/bootstrap-super-admin.ts, so re-running
+  // the seed must never delete them or their MFA enrollment.
   const deleteOrder = [
-    "mfaVerification", "userMfa",
-    "fourEyesApproval", "adminInvitation",
-    "revenueLedger", "auditLog",
+    "revenueLedger",
     "depositClaim", "propertyPayoutConfig",
     "payout", "moveInInvoice", "escrowHold", "paymentSplit", "payoutAccount",
     "refund", "subscription", "verificationAppeal", "savedSearch", "propertyView",
     "notification", "maintenanceRequest", "message", "conversation",
-    "review", "report", "adminAction", "admin",
+    "review", "report",
     "booking", "payment", "application", "lease",
     "ownershipVerification",
     "property", "tenant", "landlord", "manager", "location",
@@ -115,7 +119,6 @@ async function main() {
     "lease.json",
     "application.json",
     "payment.json",
-    "admin.json",
     "review.json",
     "report.json",
     "conversation.json",
@@ -124,7 +127,6 @@ async function main() {
     "maintenanceRequest.json",
     "platformSetting.json",
     "propertyPayoutConfig.json",
-    "userMfa.json",
   ];
 
   console.log("🧹 Clearing existing data...");
@@ -172,10 +174,10 @@ async function main() {
   // properties). Mirrors lib/havynAgent.ts HAVYN_AGENT_PROFILE.
   console.log("\n🏢 Ensuring Havyn managing-agent record...");
   await prisma.manager.upsert({
-    where: { cognitoId: process.env.HAVYN_AGENT_COGNITO_ID || "HAVYN_AGENT" },
+    where: { authId: process.env.HAVYN_AGENT_AUTH_ID || "HAVYN_AGENT" },
     update: {},
     create: {
-      cognitoId: process.env.HAVYN_AGENT_COGNITO_ID || "HAVYN_AGENT",
+      authId: process.env.HAVYN_AGENT_AUTH_ID || "HAVYN_AGENT",
       name: "Havyn Property Management",
       email: process.env.HAVYN_AGENT_EMAIL || "agency@havyn.ng",
       phoneNumber: process.env.HAVYN_AGENT_PHONE || "+2340000000000",
@@ -188,12 +190,12 @@ async function main() {
 
   // Seed Free subscriptions for all managers
   console.log("\n📋 Seeding Free subscriptions for managers...");
-  const managers = await prisma.manager.findMany({ select: { cognitoId: true } });
+  const managers = await prisma.manager.findMany({ select: { authId: true } });
   const farFuture = new Date("2099-12-31");
   for (const mgr of managers) {
     await prisma.subscription.create({
       data: {
-        managerCognitoId: mgr.cognitoId,
+        managerAuthId: mgr.authId,
         plan: "Free",
         status: "Active",
         startDate: new Date(),
@@ -202,25 +204,6 @@ async function main() {
     });
   }
   console.log(`✅ Created Free subscriptions for ${managers.length} managers`);
-
-  // ─── DEV MFA FRESHNESS ──────────────────────────────────────
-  // requireFreshMfa() reads MfaVerification rows in the last N minutes. The
-  // dev-login flow has no real TOTP step, so for E2E testing we synthesize a
-  // verification per seeded admin so step-up-MFA-gated routes (refunds,
-  // 4-eyes approvals, lawyer-stamp upload, etc.) succeed locally without
-  // needing an authenticator app.
-  console.log("\n🔐 Seeding fresh MFA verifications for dev admins...");
-  const admins = await prisma.admin.findMany({ select: { cognitoId: true } });
-  for (const a of admins) {
-    await prisma.mfaVerification.create({
-      data: {
-        userCognitoId: a.cognitoId,
-        verifiedAt: new Date(),
-        verificationFor: "seed.dev_bootstrap",
-      },
-    });
-  }
-  console.log(`✅ Created MFA verifications for ${admins.length} admins`);
 
   console.log("\n✨ Seed complete!");
 }

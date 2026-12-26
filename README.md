@@ -4,7 +4,7 @@ Nigerian rental + property-management platform. Tenants find and rent homes;
 agents/managers and landlords list and manage them; admins operate the platform
 (moderation, finance, support, governance).
 
-- **client/** — Next.js 15 (App Router), Redux Toolkit Query, Tailwind, Amplify/Cognito auth.
+- **client/** — Next.js 15 (App Router), Redux Toolkit Query, Tailwind, Supabase Auth.
 - **server/** — Express 5 + Prisma + PostgreSQL (PostGIS), Paystack payments/payouts,
   Smile Identity KYC, Socket.IO realtime, S3 media, SES email.
 
@@ -35,7 +35,7 @@ npm run dev                 # http://localhost:3000
 
 ### Dev auth bypass (local only)
 Set `DEV_AUTH_BYPASS=true` (server) and `NEXT_PUBLIC_DEV_AUTH_BYPASS=true`
-(client) to use `/dev-login` instead of Cognito. This is **hard-disabled in
+(client) to use `/dev-login` instead of real sign-in. This is **hard-disabled in
 production** — the server refuses to boot if `NODE_ENV=production` and
 `DEV_AUTH_BYPASS=true` (see `server/src/lib/envCheck.ts`).
 
@@ -59,16 +59,21 @@ lint + build on every push/PR to `main`/`dev`.
   tracking are per-process. Before scaling past one instance, move rate-limit +
   cache to Redis and add the Socket.IO Redis adapter. (Tracked as a follow-up.)
 - **Required prod env (server refuses to boot without these):** `DATABASE_URL`,
-  `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `ALLOWED_ORIGINS`,
-  `PAYSTACK_SECRET_KEY`. Recommended: `ADMIN_ALLOWED_ORIGINS`,
-  `ADMIN_COGNITO_CLIENT_ID`, `SMILE_PARTNER_ID`, `SES_WEBHOOK_SECRET`.
+  `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `ALLOWED_ORIGINS`,
+  `PAYSTACK_SECRET_KEY`. Recommended: `ADMIN_ALLOWED_ORIGINS`, `ADMIN_APP_URL`,
+  `SMILE_PARTNER_ID`. Full list: `DEPLOYMENT.md` §17.
+- **Deploying:** `DEPLOYMENT.md` (Vercel + Render + Supabase + R2 + Brevo).
+  Database/auth setup: `SUPABASE_SETUP.md`.
 
 ## Security must-dos before onboarding real users
 
-1. **Lock the Cognito `custom:role` attribute to read-only** for the user-facing
-   app client. Authorization keys off this claim; if users can write it they can
-   self-assign roles. The server adds cross-role exclusivity as a backstop
-   (`server/src/lib/roleGuard.ts`), but the Cognito setting is the primary control.
+1. **Run `server/supabase/auth-setup.sql`** on every Supabase project.
+   Authorization keys off `app_metadata.role`, which only the server can
+   write. The trigger in that file sets it at sign-up (tenant/manager/landlord
+   only), and the file also blocks Supabase's public REST API from reading
+   the app tables. The server never reads roles from user-editable
+   `user_metadata`; `server/src/lib/roleGuard.ts` adds cross-role exclusivity
+   as a backstop.
 2. Enforce the **Content-Security-Policy** (currently shipped Report-Only in
    `client/next.config.ts`) once violation reports are clean.
 3. Keep `ADMIN_ALLOWED_ORIGINS` set in production so admin-origin enforcement is active.

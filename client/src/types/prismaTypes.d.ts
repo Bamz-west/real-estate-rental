@@ -6495,8 +6495,8 @@ export namespace Prisma {
     promotedUntil: Date | null
     fraudScore: number | null
     locationId: number | null
-    managerCognitoId: string | null
-    landlordCognitoId: string | null
+    managerAuthId: string | null
+    landlordAuthId: string | null
     agentCommission: number | null
     managementAgreementUrl: string | null
   }
@@ -6550,8 +6550,8 @@ export namespace Prisma {
     promotedUntil: Date | null
     fraudScore: number | null
     locationId: number | null
-    managerCognitoId: string | null
-    landlordCognitoId: string | null
+    managerAuthId: string | null
+    landlordAuthId: string | null
     agentCommission: number | null
     managementAgreementUrl: string | null
   }
@@ -6610,8 +6610,8 @@ export namespace Prisma {
     fraudFlags: number
     documentUrls: number
     locationId: number
-    managerCognitoId: number
-    landlordCognitoId: number
+    managerAuthId: number
+    landlordAuthId: number
     agentCommission: number
     managementAgreementUrl: number
     customLeaseClauses: number
@@ -6727,8 +6727,8 @@ export namespace Prisma {
     promotedUntil?: true
     fraudScore?: true
     locationId?: true
-    managerCognitoId?: true
-    landlordCognitoId?: true
+    managerAuthId?: true
+    landlordAuthId?: true
     agentCommission?: true
     managementAgreementUrl?: true
   }
@@ -6782,8 +6782,8 @@ export namespace Prisma {
     promotedUntil?: true
     fraudScore?: true
     locationId?: true
-    managerCognitoId?: true
-    landlordCognitoId?: true
+    managerAuthId?: true
+    landlordAuthId?: true
     agentCommission?: true
     managementAgreementUrl?: true
   }
@@ -6842,8 +6842,8 @@ export namespace Prisma {
     fraudFlags?: true
     documentUrls?: true
     locationId?: true
-    managerCognitoId?: true
-    landlordCognitoId?: true
+    managerAuthId?: true
+    landlordAuthId?: true
     agentCommission?: true
     managementAgreementUrl?: true
     customLeaseClauses?: true
@@ -6991,8 +6991,8 @@ export namespace Prisma {
     fraudFlags: string[]
     documentUrls: string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId: string | null
+    managerAuthId: string
+    landlordAuthId: string | null
     agentCommission: number | null
     managementAgreementUrl: string | null
     customLeaseClauses: JsonValue | null
@@ -7072,8 +7072,8 @@ export namespace Prisma {
     fraudFlags?: boolean
     documentUrls?: boolean
     locationId?: boolean
-    managerCognitoId?: boolean
-    landlordCognitoId?: boolean
+    managerAuthId?: boolean
+    landlordAuthId?: boolean
     agentCommission?: boolean
     managementAgreementUrl?: boolean
     customLeaseClauses?: boolean
@@ -7153,8 +7153,8 @@ export namespace Prisma {
     fraudFlags?: boolean
     documentUrls?: boolean
     locationId?: boolean
-    managerCognitoId?: boolean
-    landlordCognitoId?: boolean
+    managerAuthId?: boolean
+    landlordAuthId?: boolean
     agentCommission?: boolean
     managementAgreementUrl?: boolean
     customLeaseClauses?: boolean
@@ -7218,8 +7218,8 @@ export namespace Prisma {
     fraudFlags?: boolean
     documentUrls?: boolean
     locationId?: boolean
-    managerCognitoId?: boolean
-    landlordCognitoId?: boolean
+    managerAuthId?: boolean
+    landlordAuthId?: boolean
     agentCommission?: boolean
     managementAgreementUrl?: boolean
     customLeaseClauses?: boolean
@@ -7283,15 +7283,15 @@ export namespace Prisma {
     fraudFlags?: boolean
     documentUrls?: boolean
     locationId?: boolean
-    managerCognitoId?: boolean
-    landlordCognitoId?: boolean
+    managerAuthId?: boolean
+    landlordAuthId?: boolean
     agentCommission?: boolean
     managementAgreementUrl?: boolean
     customLeaseClauses?: boolean
     excludedClauseKeys?: boolean
   }
 
-  export type PropertyOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "description" | "pricePerMonth" | "pricePerAnnum" | "securityDeposit" | "applicationFee" | "serviceFee" | "agencyFee" | "agencyFeePct" | "legalFee" | "photoUrls" | "amenities" | "highlights" | "isPetsAllowed" | "isParkingIncluded" | "isFurnished" | "isServiced" | "beds" | "baths" | "squareFeet" | "areaInSqm" | "propertyType" | "neighborhood" | "postedDate" | "averageRating" | "numberOfReviews" | "status" | "verifiedAt" | "verifiedBy" | "ownershipVerifiedAt" | "rejectionReason" | "totalUnits" | "listingMode" | "nightlyPrice" | "minNights" | "maxNights" | "cleaningFee" | "cautionDeposit" | "instantBook" | "checkInTime" | "checkOutTime" | "houseRules" | "cancellationPolicy" | "paymentFrequency" | "securityDepositMonths" | "videoTourUrl" | "virtualTourUrl" | "promotedUntil" | "fraudScore" | "fraudFlags" | "documentUrls" | "locationId" | "managerCognitoId" | "landlordCognitoId" | "agentCommission" | "managementAgreementUrl" | "customLeaseClauses" | "excludedClauseKeys", ExtArgs["result"]["property"]>
+  export type PropertyOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "description" | "pricePerMonth" | "pricePerAnnum" | "securityDeposit" | "applicationFee" | "serviceFee" | "agencyFee" | "agencyFeePct" | "legalFee" | "photoUrls" | "amenities" | "highlights" | "isPetsAllowed" | "isParkingIncluded" | "isFurnished" | "isServiced" | "beds" | "baths" | "squareFeet" | "areaInSqm" | "propertyType" | "neighborhood" | "postedDate" | "averageRating" | "numberOfReviews" | "status" | "verifiedAt" | "verifiedBy" | "ownershipVerifiedAt" | "rejectionReason" | "totalUnits" | "listingMode" | "nightlyPrice" | "minNights" | "maxNights" | "cleaningFee" | "cautionDeposit" | "instantBook" | "checkInTime" | "checkOutTime" | "houseRules" | "cancellationPolicy" | "paymentFrequency" | "securityDepositMonths" | "videoTourUrl" | "virtualTourUrl" | "promotedUntil" | "fraudScore" | "fraudFlags" | "documentUrls" | "locationId" | "managerAuthId" | "landlordAuthId" | "agentCommission" | "managementAgreementUrl" | "customLeaseClauses" | "excludedClauseKeys", ExtArgs["result"]["property"]>
   export type PropertyInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     location?: boolean | LocationDefaultArgs<ExtArgs>
     manager?: boolean | ManagerDefaultArgs<ExtArgs>
@@ -7400,8 +7400,8 @@ export namespace Prisma {
       fraudFlags: string[]
       documentUrls: string[]
       locationId: number
-      managerCognitoId: string
-      landlordCognitoId: string | null
+      managerAuthId: string
+      landlordAuthId: string | null
       agentCommission: number | null
       managementAgreementUrl: string | null
       customLeaseClauses: Prisma.JsonValue | null
@@ -7900,8 +7900,8 @@ export namespace Prisma {
     readonly fraudFlags: FieldRef<"Property", 'String[]'>
     readonly documentUrls: FieldRef<"Property", 'String[]'>
     readonly locationId: FieldRef<"Property", 'Int'>
-    readonly managerCognitoId: FieldRef<"Property", 'String'>
-    readonly landlordCognitoId: FieldRef<"Property", 'String'>
+    readonly managerAuthId: FieldRef<"Property", 'String'>
+    readonly landlordAuthId: FieldRef<"Property", 'String'>
     readonly agentCommission: FieldRef<"Property", 'Float'>
     readonly managementAgreementUrl: FieldRef<"Property", 'String'>
     readonly customLeaseClauses: FieldRef<"Property", 'Json'>
@@ -8715,7 +8715,7 @@ export namespace Prisma {
 
   export type ManagerMinAggregateOutputType = {
     id: number | null
-    cognitoId: string | null
+    authId: string | null
     name: string | null
     email: string | null
     phoneNumber: string | null
@@ -8746,7 +8746,7 @@ export namespace Prisma {
 
   export type ManagerMaxAggregateOutputType = {
     id: number | null
-    cognitoId: string | null
+    authId: string | null
     name: string | null
     email: string | null
     phoneNumber: string | null
@@ -8777,7 +8777,7 @@ export namespace Prisma {
 
   export type ManagerCountAggregateOutputType = {
     id: number
-    cognitoId: number
+    authId: number
     name: number
     email: number
     phoneNumber: number
@@ -8822,7 +8822,7 @@ export namespace Prisma {
 
   export type ManagerMinAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     name?: true
     email?: true
     phoneNumber?: true
@@ -8853,7 +8853,7 @@ export namespace Prisma {
 
   export type ManagerMaxAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     name?: true
     email?: true
     phoneNumber?: true
@@ -8884,7 +8884,7 @@ export namespace Prisma {
 
   export type ManagerCountAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     name?: true
     email?: true
     phoneNumber?: true
@@ -9002,7 +9002,7 @@ export namespace Prisma {
 
   export type ManagerGroupByOutputType = {
     id: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -9052,7 +9052,7 @@ export namespace Prisma {
 
   export type ManagerSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -9086,7 +9086,7 @@ export namespace Prisma {
 
   export type ManagerSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -9117,7 +9117,7 @@ export namespace Prisma {
 
   export type ManagerSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -9148,7 +9148,7 @@ export namespace Prisma {
 
   export type ManagerSelectScalar = {
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -9177,7 +9177,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type ManagerOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "cognitoId" | "name" | "email" | "phoneNumber" | "profileImageUrl" | "isVerified" | "mfaEnrollmentDeadline" | "agencyName" | "agencyLicense" | "agencyLogoUrl" | "agencyBrandColor" | "verificationDocUrl" | "verificationStatus" | "verificationNote" | "verificationAttempts" | "lastVerificationAt" | "verifiedAt" | "smileJobId" | "smileUserId" | "smileResultCode" | "smileResultText" | "smileConfidence" | "signatureUrl" | "deletedAt" | "deletionReason" | "deletionScheduledAt" | "createdAt", ExtArgs["result"]["manager"]>
+  export type ManagerOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authId" | "name" | "email" | "phoneNumber" | "profileImageUrl" | "isVerified" | "mfaEnrollmentDeadline" | "agencyName" | "agencyLicense" | "agencyLogoUrl" | "agencyBrandColor" | "verificationDocUrl" | "verificationStatus" | "verificationNote" | "verificationAttempts" | "lastVerificationAt" | "verifiedAt" | "smileJobId" | "smileUserId" | "smileResultCode" | "smileResultText" | "smileConfidence" | "signatureUrl" | "deletedAt" | "deletionReason" | "deletionScheduledAt" | "createdAt", ExtArgs["result"]["manager"]>
   export type ManagerInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     managedProperties?: boolean | Manager$managedPropertiesArgs<ExtArgs>
     subscriptions?: boolean | Manager$subscriptionsArgs<ExtArgs>
@@ -9194,7 +9194,7 @@ export namespace Prisma {
     }
     scalars: $Extensions.GetPayloadResult<{
       id: number
-      cognitoId: string
+      authId: string
       name: string
       email: string
       phoneNumber: string
@@ -9647,7 +9647,7 @@ export namespace Prisma {
    */
   interface ManagerFieldRefs {
     readonly id: FieldRef<"Manager", 'Int'>
-    readonly cognitoId: FieldRef<"Manager", 'String'>
+    readonly authId: FieldRef<"Manager", 'String'>
     readonly name: FieldRef<"Manager", 'String'>
     readonly email: FieldRef<"Manager", 'String'>
     readonly phoneNumber: FieldRef<"Manager", 'String'>
@@ -10156,7 +10156,7 @@ export namespace Prisma {
 
   export type TenantMinAggregateOutputType = {
     id: number | null
-    cognitoId: string | null
+    authId: string | null
     name: string | null
     email: string | null
     phoneNumber: string | null
@@ -10185,7 +10185,7 @@ export namespace Prisma {
 
   export type TenantMaxAggregateOutputType = {
     id: number | null
-    cognitoId: string | null
+    authId: string | null
     name: string | null
     email: string | null
     phoneNumber: string | null
@@ -10214,7 +10214,7 @@ export namespace Prisma {
 
   export type TenantCountAggregateOutputType = {
     id: number
-    cognitoId: number
+    authId: number
     name: number
     email: number
     phoneNumber: number
@@ -10259,7 +10259,7 @@ export namespace Prisma {
 
   export type TenantMinAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     name?: true
     email?: true
     phoneNumber?: true
@@ -10288,7 +10288,7 @@ export namespace Prisma {
 
   export type TenantMaxAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     name?: true
     email?: true
     phoneNumber?: true
@@ -10317,7 +10317,7 @@ export namespace Prisma {
 
   export type TenantCountAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     name?: true
     email?: true
     phoneNumber?: true
@@ -10433,7 +10433,7 @@ export namespace Prisma {
 
   export type TenantGroupByOutputType = {
     id: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -10481,7 +10481,7 @@ export namespace Prisma {
 
   export type TenantSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -10520,7 +10520,7 @@ export namespace Prisma {
 
   export type TenantSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -10549,7 +10549,7 @@ export namespace Prisma {
 
   export type TenantSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -10578,7 +10578,7 @@ export namespace Prisma {
 
   export type TenantSelectScalar = {
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -10605,7 +10605,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type TenantOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "cognitoId" | "name" | "email" | "phoneNumber" | "profileImageUrl" | "currentAddress" | "isVerified" | "ninVerified" | "rentScore" | "verificationDocUrl" | "verificationStatus" | "verificationNote" | "verificationAttempts" | "lastVerificationAt" | "verifiedAt" | "smileJobId" | "smileUserId" | "smileResultCode" | "smileResultText" | "smileConfidence" | "signatureUrl" | "deletedAt" | "deletionReason" | "deletionScheduledAt" | "createdAt", ExtArgs["result"]["tenant"]>
+  export type TenantOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authId" | "name" | "email" | "phoneNumber" | "profileImageUrl" | "currentAddress" | "isVerified" | "ninVerified" | "rentScore" | "verificationDocUrl" | "verificationStatus" | "verificationNote" | "verificationAttempts" | "lastVerificationAt" | "verifiedAt" | "smileJobId" | "smileUserId" | "smileResultCode" | "smileResultText" | "smileConfidence" | "signatureUrl" | "deletedAt" | "deletionReason" | "deletionScheduledAt" | "createdAt", ExtArgs["result"]["tenant"]>
   export type TenantInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     properties?: boolean | Tenant$propertiesArgs<ExtArgs>
     favorites?: boolean | Tenant$favoritesArgs<ExtArgs>
@@ -10636,7 +10636,7 @@ export namespace Prisma {
     }
     scalars: $Extensions.GetPayloadResult<{
       id: number
-      cognitoId: string
+      authId: string
       name: string
       email: string
       phoneNumber: string
@@ -11094,7 +11094,7 @@ export namespace Prisma {
    */
   interface TenantFieldRefs {
     readonly id: FieldRef<"Tenant", 'Int'>
-    readonly cognitoId: FieldRef<"Tenant", 'String'>
+    readonly authId: FieldRef<"Tenant", 'String'>
     readonly name: FieldRef<"Tenant", 'String'>
     readonly email: FieldRef<"Tenant", 'String'>
     readonly phoneNumber: FieldRef<"Tenant", 'String'>
@@ -11769,7 +11769,7 @@ export namespace Prisma {
 
   export type LandlordMinAggregateOutputType = {
     id: number | null
-    cognitoId: string | null
+    authId: string | null
     name: string | null
     email: string | null
     phoneNumber: string | null
@@ -11799,7 +11799,7 @@ export namespace Prisma {
 
   export type LandlordMaxAggregateOutputType = {
     id: number | null
-    cognitoId: string | null
+    authId: string | null
     name: string | null
     email: string | null
     phoneNumber: string | null
@@ -11829,7 +11829,7 @@ export namespace Prisma {
 
   export type LandlordCountAggregateOutputType = {
     id: number
-    cognitoId: number
+    authId: number
     name: number
     email: number
     phoneNumber: number
@@ -11875,7 +11875,7 @@ export namespace Prisma {
 
   export type LandlordMinAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     name?: true
     email?: true
     phoneNumber?: true
@@ -11905,7 +11905,7 @@ export namespace Prisma {
 
   export type LandlordMaxAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     name?: true
     email?: true
     phoneNumber?: true
@@ -11935,7 +11935,7 @@ export namespace Prisma {
 
   export type LandlordCountAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     name?: true
     email?: true
     phoneNumber?: true
@@ -12052,7 +12052,7 @@ export namespace Prisma {
 
   export type LandlordGroupByOutputType = {
     id: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -12101,7 +12101,7 @@ export namespace Prisma {
 
   export type LandlordSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -12136,7 +12136,7 @@ export namespace Prisma {
 
   export type LandlordSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -12167,7 +12167,7 @@ export namespace Prisma {
 
   export type LandlordSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -12198,7 +12198,7 @@ export namespace Prisma {
 
   export type LandlordSelectScalar = {
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -12226,7 +12226,7 @@ export namespace Prisma {
     assignedOpsAgentId?: boolean
   }
 
-  export type LandlordOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "cognitoId" | "name" | "email" | "phoneNumber" | "profileImageUrl" | "isVerified" | "mfaEnrollmentDeadline" | "verificationStatus" | "verificationNote" | "verificationAttempts" | "lastVerificationAt" | "verifiedAt" | "nin" | "ninVerified" | "verificationDocUrl" | "smileJobId" | "smileUserId" | "smileResultCode" | "smileResultText" | "smileConfidence" | "signatureUrl" | "deletedAt" | "deletionReason" | "deletionScheduledAt" | "createdAt" | "assignedOpsAgentId", ExtArgs["result"]["landlord"]>
+  export type LandlordOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authId" | "name" | "email" | "phoneNumber" | "profileImageUrl" | "isVerified" | "mfaEnrollmentDeadline" | "verificationStatus" | "verificationNote" | "verificationAttempts" | "lastVerificationAt" | "verifiedAt" | "nin" | "ninVerified" | "verificationDocUrl" | "smileJobId" | "smileUserId" | "smileResultCode" | "smileResultText" | "smileConfidence" | "signatureUrl" | "deletedAt" | "deletionReason" | "deletionScheduledAt" | "createdAt" | "assignedOpsAgentId", ExtArgs["result"]["landlord"]>
   export type LandlordInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     properties?: boolean | Landlord$propertiesArgs<ExtArgs>
     ownershipVerifications?: boolean | Landlord$ownershipVerificationsArgs<ExtArgs>
@@ -12251,7 +12251,7 @@ export namespace Prisma {
     }
     scalars: $Extensions.GetPayloadResult<{
       id: number
-      cognitoId: string
+      authId: string
       name: string
       email: string
       phoneNumber: string
@@ -12705,7 +12705,7 @@ export namespace Prisma {
    */
   interface LandlordFieldRefs {
     readonly id: FieldRef<"Landlord", 'Int'>
-    readonly cognitoId: FieldRef<"Landlord", 'String'>
+    readonly authId: FieldRef<"Landlord", 'String'>
     readonly name: FieldRef<"Landlord", 'String'>
     readonly email: FieldRef<"Landlord", 'String'>
     readonly phoneNumber: FieldRef<"Landlord", 'String'>
@@ -13261,9 +13261,9 @@ export namespace Prisma {
   export type OwnershipVerificationMinAggregateOutputType = {
     id: number | null
     propertyId: number | null
-    submittedByCognitoId: string | null
+    submittedByAuthId: string | null
     submitterRole: string | null
-    landlordCognitoId: string | null
+    landlordAuthId: string | null
     documentType: $Enums.OwnershipDocType | null
     documentUrl: string | null
     status: $Enums.OwnershipStatus | null
@@ -13276,9 +13276,9 @@ export namespace Prisma {
   export type OwnershipVerificationMaxAggregateOutputType = {
     id: number | null
     propertyId: number | null
-    submittedByCognitoId: string | null
+    submittedByAuthId: string | null
     submitterRole: string | null
-    landlordCognitoId: string | null
+    landlordAuthId: string | null
     documentType: $Enums.OwnershipDocType | null
     documentUrl: string | null
     status: $Enums.OwnershipStatus | null
@@ -13291,9 +13291,9 @@ export namespace Prisma {
   export type OwnershipVerificationCountAggregateOutputType = {
     id: number
     propertyId: number
-    submittedByCognitoId: number
+    submittedByAuthId: number
     submitterRole: number
-    landlordCognitoId: number
+    landlordAuthId: number
     documentType: number
     documentUrl: number
     status: number
@@ -13318,9 +13318,9 @@ export namespace Prisma {
   export type OwnershipVerificationMinAggregateInputType = {
     id?: true
     propertyId?: true
-    submittedByCognitoId?: true
+    submittedByAuthId?: true
     submitterRole?: true
-    landlordCognitoId?: true
+    landlordAuthId?: true
     documentType?: true
     documentUrl?: true
     status?: true
@@ -13333,9 +13333,9 @@ export namespace Prisma {
   export type OwnershipVerificationMaxAggregateInputType = {
     id?: true
     propertyId?: true
-    submittedByCognitoId?: true
+    submittedByAuthId?: true
     submitterRole?: true
-    landlordCognitoId?: true
+    landlordAuthId?: true
     documentType?: true
     documentUrl?: true
     status?: true
@@ -13348,9 +13348,9 @@ export namespace Prisma {
   export type OwnershipVerificationCountAggregateInputType = {
     id?: true
     propertyId?: true
-    submittedByCognitoId?: true
+    submittedByAuthId?: true
     submitterRole?: true
-    landlordCognitoId?: true
+    landlordAuthId?: true
     documentType?: true
     documentUrl?: true
     status?: true
@@ -13450,9 +13450,9 @@ export namespace Prisma {
   export type OwnershipVerificationGroupByOutputType = {
     id: number
     propertyId: number
-    submittedByCognitoId: string
+    submittedByAuthId: string
     submitterRole: string
-    landlordCognitoId: string | null
+    landlordAuthId: string | null
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status: $Enums.OwnershipStatus
@@ -13484,9 +13484,9 @@ export namespace Prisma {
   export type OwnershipVerificationSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     propertyId?: boolean
-    submittedByCognitoId?: boolean
+    submittedByAuthId?: boolean
     submitterRole?: boolean
-    landlordCognitoId?: boolean
+    landlordAuthId?: boolean
     documentType?: boolean
     documentUrl?: boolean
     status?: boolean
@@ -13501,9 +13501,9 @@ export namespace Prisma {
   export type OwnershipVerificationSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     propertyId?: boolean
-    submittedByCognitoId?: boolean
+    submittedByAuthId?: boolean
     submitterRole?: boolean
-    landlordCognitoId?: boolean
+    landlordAuthId?: boolean
     documentType?: boolean
     documentUrl?: boolean
     status?: boolean
@@ -13518,9 +13518,9 @@ export namespace Prisma {
   export type OwnershipVerificationSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     propertyId?: boolean
-    submittedByCognitoId?: boolean
+    submittedByAuthId?: boolean
     submitterRole?: boolean
-    landlordCognitoId?: boolean
+    landlordAuthId?: boolean
     documentType?: boolean
     documentUrl?: boolean
     status?: boolean
@@ -13535,9 +13535,9 @@ export namespace Prisma {
   export type OwnershipVerificationSelectScalar = {
     id?: boolean
     propertyId?: boolean
-    submittedByCognitoId?: boolean
+    submittedByAuthId?: boolean
     submitterRole?: boolean
-    landlordCognitoId?: boolean
+    landlordAuthId?: boolean
     documentType?: boolean
     documentUrl?: boolean
     status?: boolean
@@ -13547,7 +13547,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type OwnershipVerificationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "propertyId" | "submittedByCognitoId" | "submitterRole" | "landlordCognitoId" | "documentType" | "documentUrl" | "status" | "reviewedBy" | "reviewNotes" | "reviewedAt" | "createdAt", ExtArgs["result"]["ownershipVerification"]>
+  export type OwnershipVerificationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "propertyId" | "submittedByAuthId" | "submitterRole" | "landlordAuthId" | "documentType" | "documentUrl" | "status" | "reviewedBy" | "reviewNotes" | "reviewedAt" | "createdAt", ExtArgs["result"]["ownershipVerification"]>
   export type OwnershipVerificationInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     property?: boolean | PropertyDefaultArgs<ExtArgs>
     landlord?: boolean | OwnershipVerification$landlordArgs<ExtArgs>
@@ -13570,9 +13570,9 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: number
       propertyId: number
-      submittedByCognitoId: string
+      submittedByAuthId: string
       submitterRole: string
-      landlordCognitoId: string | null
+      landlordAuthId: string | null
       documentType: $Enums.OwnershipDocType
       documentUrl: string
       status: $Enums.OwnershipStatus
@@ -14007,9 +14007,9 @@ export namespace Prisma {
   interface OwnershipVerificationFieldRefs {
     readonly id: FieldRef<"OwnershipVerification", 'Int'>
     readonly propertyId: FieldRef<"OwnershipVerification", 'Int'>
-    readonly submittedByCognitoId: FieldRef<"OwnershipVerification", 'String'>
+    readonly submittedByAuthId: FieldRef<"OwnershipVerification", 'String'>
     readonly submitterRole: FieldRef<"OwnershipVerification", 'String'>
-    readonly landlordCognitoId: FieldRef<"OwnershipVerification", 'String'>
+    readonly landlordAuthId: FieldRef<"OwnershipVerification", 'String'>
     readonly documentType: FieldRef<"OwnershipVerification", 'OwnershipDocType'>
     readonly documentUrl: FieldRef<"OwnershipVerification", 'String'>
     readonly status: FieldRef<"OwnershipVerification", 'OwnershipStatus'>
@@ -15440,7 +15440,7 @@ export namespace Prisma {
     applicationDate: Date | null
     status: $Enums.ApplicationStatus | null
     propertyId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     name: string | null
     email: string | null
     phoneNumber: string | null
@@ -15470,7 +15470,7 @@ export namespace Prisma {
     applicationDate: Date | null
     status: $Enums.ApplicationStatus | null
     propertyId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     name: string | null
     email: string | null
     phoneNumber: string | null
@@ -15500,7 +15500,7 @@ export namespace Prisma {
     applicationDate: number
     status: number
     propertyId: number
-    tenantCognitoId: number
+    tenantAuthId: number
     name: number
     email: number
     phoneNumber: number
@@ -15550,7 +15550,7 @@ export namespace Prisma {
     applicationDate?: true
     status?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     name?: true
     email?: true
     phoneNumber?: true
@@ -15580,7 +15580,7 @@ export namespace Prisma {
     applicationDate?: true
     status?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     name?: true
     email?: true
     phoneNumber?: true
@@ -15610,7 +15610,7 @@ export namespace Prisma {
     applicationDate?: true
     status?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     name?: true
     email?: true
     phoneNumber?: true
@@ -15727,7 +15727,7 @@ export namespace Prisma {
     applicationDate: Date
     status: $Enums.ApplicationStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     name: string
     email: string
     phoneNumber: string
@@ -15776,7 +15776,7 @@ export namespace Prisma {
     applicationDate?: boolean
     status?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -15811,7 +15811,7 @@ export namespace Prisma {
     applicationDate?: boolean
     status?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -15844,7 +15844,7 @@ export namespace Prisma {
     applicationDate?: boolean
     status?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -15877,7 +15877,7 @@ export namespace Prisma {
     applicationDate?: boolean
     status?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     name?: boolean
     email?: boolean
     phoneNumber?: boolean
@@ -15902,7 +15902,7 @@ export namespace Prisma {
     leaseId?: boolean
   }
 
-  export type ApplicationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "applicationDate" | "status" | "propertyId" | "tenantCognitoId" | "name" | "email" | "phoneNumber" | "message" | "employmentStatus" | "employerName" | "maritalStatus" | "monthlyIncome" | "moveInDate" | "numberOfOccupants" | "hasPets" | "petDetails" | "currentAddress" | "preferredLeaseTerm" | "unitsRequested" | "unitNumber" | "rejectionReason" | "resubmissionCount" | "applicationFeePaid" | "applicationFeeRef" | "viewedAt" | "leaseId", ExtArgs["result"]["application"]>
+  export type ApplicationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "applicationDate" | "status" | "propertyId" | "tenantAuthId" | "name" | "email" | "phoneNumber" | "message" | "employmentStatus" | "employerName" | "maritalStatus" | "monthlyIncome" | "moveInDate" | "numberOfOccupants" | "hasPets" | "petDetails" | "currentAddress" | "preferredLeaseTerm" | "unitsRequested" | "unitNumber" | "rejectionReason" | "resubmissionCount" | "applicationFeePaid" | "applicationFeeRef" | "viewedAt" | "leaseId", ExtArgs["result"]["application"]>
   export type ApplicationInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     property?: boolean | PropertyDefaultArgs<ExtArgs>
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
@@ -15934,7 +15934,7 @@ export namespace Prisma {
       applicationDate: Date
       status: $Enums.ApplicationStatus
       propertyId: number
-      tenantCognitoId: string
+      tenantAuthId: string
       name: string
       email: string
       phoneNumber: string
@@ -16388,7 +16388,7 @@ export namespace Prisma {
     readonly applicationDate: FieldRef<"Application", 'DateTime'>
     readonly status: FieldRef<"Application", 'ApplicationStatus'>
     readonly propertyId: FieldRef<"Application", 'Int'>
-    readonly tenantCognitoId: FieldRef<"Application", 'String'>
+    readonly tenantAuthId: FieldRef<"Application", 'String'>
     readonly name: FieldRef<"Application", 'String'>
     readonly email: FieldRef<"Application", 'String'>
     readonly phoneNumber: FieldRef<"Application", 'String'>
@@ -16909,7 +16909,7 @@ export namespace Prisma {
     unitNumber: string | null
     leaseStatus: $Enums.LeaseStatus | null
     propertyId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     renewalStatus: string | null
     renewalRent: number | null
     renewalNote: string | null
@@ -16941,7 +16941,7 @@ export namespace Prisma {
     unitNumber: string | null
     leaseStatus: $Enums.LeaseStatus | null
     propertyId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     renewalStatus: string | null
     renewalRent: number | null
     renewalNote: string | null
@@ -16973,7 +16973,7 @@ export namespace Prisma {
     unitNumber: number
     leaseStatus: number
     propertyId: number
-    tenantCognitoId: number
+    tenantAuthId: number
     renewalStatus: number
     renewalRent: number
     renewalNote: number
@@ -17026,7 +17026,7 @@ export namespace Prisma {
     unitNumber?: true
     leaseStatus?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     renewalStatus?: true
     renewalRent?: true
     renewalNote?: true
@@ -17058,7 +17058,7 @@ export namespace Prisma {
     unitNumber?: true
     leaseStatus?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     renewalStatus?: true
     renewalRent?: true
     renewalNote?: true
@@ -17090,7 +17090,7 @@ export namespace Prisma {
     unitNumber?: true
     leaseStatus?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     renewalStatus?: true
     renewalRent?: true
     renewalNote?: true
@@ -17210,7 +17210,7 @@ export namespace Prisma {
     unitNumber: string | null
     leaseStatus: $Enums.LeaseStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     renewalStatus: string | null
     renewalRent: number | null
     renewalNote: string | null
@@ -17262,7 +17262,7 @@ export namespace Prisma {
     unitNumber?: boolean
     leaseStatus?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     renewalStatus?: boolean
     renewalRent?: boolean
     renewalNote?: boolean
@@ -17304,7 +17304,7 @@ export namespace Prisma {
     unitNumber?: boolean
     leaseStatus?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     renewalStatus?: boolean
     renewalRent?: boolean
     renewalNote?: boolean
@@ -17339,7 +17339,7 @@ export namespace Prisma {
     unitNumber?: boolean
     leaseStatus?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     renewalStatus?: boolean
     renewalRent?: boolean
     renewalNote?: boolean
@@ -17374,7 +17374,7 @@ export namespace Prisma {
     unitNumber?: boolean
     leaseStatus?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     renewalStatus?: boolean
     renewalRent?: boolean
     renewalNote?: boolean
@@ -17396,7 +17396,7 @@ export namespace Prisma {
     terminationNote?: boolean
   }
 
-  export type LeaseOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "startDate" | "endDate" | "rent" | "deposit" | "unitsLeased" | "unitNumbers" | "unitNumber" | "leaseStatus" | "propertyId" | "tenantCognitoId" | "renewalStatus" | "renewalRent" | "renewalNote" | "acceptedAt" | "acceptedIp" | "acceptedByName" | "managerSignedAt" | "managerSignedIp" | "managerSignedByName" | "tenantSignatureUrl" | "managerSignatureUrl" | "lawyerStampUrl" | "clausesSnapshot" | "terminationStatus" | "terminationReason" | "terminationRequestedAt" | "terminationEffectiveDate" | "terminatedAt" | "terminationNote", ExtArgs["result"]["lease"]>
+  export type LeaseOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "startDate" | "endDate" | "rent" | "deposit" | "unitsLeased" | "unitNumbers" | "unitNumber" | "leaseStatus" | "propertyId" | "tenantAuthId" | "renewalStatus" | "renewalRent" | "renewalNote" | "acceptedAt" | "acceptedIp" | "acceptedByName" | "managerSignedAt" | "managerSignedIp" | "managerSignedByName" | "tenantSignatureUrl" | "managerSignatureUrl" | "lawyerStampUrl" | "clausesSnapshot" | "terminationStatus" | "terminationReason" | "terminationRequestedAt" | "terminationEffectiveDate" | "terminatedAt" | "terminationNote", ExtArgs["result"]["lease"]>
   export type LeaseInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     property?: boolean | PropertyDefaultArgs<ExtArgs>
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
@@ -17440,7 +17440,7 @@ export namespace Prisma {
       unitNumber: string | null
       leaseStatus: $Enums.LeaseStatus
       propertyId: number
-      tenantCognitoId: string
+      tenantAuthId: string
       renewalStatus: string | null
       renewalRent: number | null
       renewalNote: string | null
@@ -17901,7 +17901,7 @@ export namespace Prisma {
     readonly unitNumber: FieldRef<"Lease", 'String'>
     readonly leaseStatus: FieldRef<"Lease", 'LeaseStatus'>
     readonly propertyId: FieldRef<"Lease", 'Int'>
-    readonly tenantCognitoId: FieldRef<"Lease", 'String'>
+    readonly tenantAuthId: FieldRef<"Lease", 'String'>
     readonly renewalStatus: FieldRef<"Lease", 'String'>
     readonly renewalRent: FieldRef<"Lease", 'Float'>
     readonly renewalNote: FieldRef<"Lease", 'String'>
@@ -20869,7 +20869,7 @@ export namespace Prisma {
   export type BookingMinAggregateOutputType = {
     id: number | null
     propertyId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     checkIn: Date | null
     checkOut: Date | null
     nights: number | null
@@ -20892,7 +20892,7 @@ export namespace Prisma {
   export type BookingMaxAggregateOutputType = {
     id: number | null
     propertyId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     checkIn: Date | null
     checkOut: Date | null
     nights: number | null
@@ -20915,7 +20915,7 @@ export namespace Prisma {
   export type BookingCountAggregateOutputType = {
     id: number
     propertyId: number
-    tenantCognitoId: number
+    tenantAuthId: number
     checkIn: number
     checkOut: number
     nights: number
@@ -20966,7 +20966,7 @@ export namespace Prisma {
   export type BookingMinAggregateInputType = {
     id?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     checkIn?: true
     checkOut?: true
     nights?: true
@@ -20989,7 +20989,7 @@ export namespace Prisma {
   export type BookingMaxAggregateInputType = {
     id?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     checkIn?: true
     checkOut?: true
     nights?: true
@@ -21012,7 +21012,7 @@ export namespace Prisma {
   export type BookingCountAggregateInputType = {
     id?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     checkIn?: true
     checkOut?: true
     nights?: true
@@ -21122,7 +21122,7 @@ export namespace Prisma {
   export type BookingGroupByOutputType = {
     id: number
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     checkIn: Date
     checkOut: Date
     nights: number
@@ -21164,7 +21164,7 @@ export namespace Prisma {
   export type BookingSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     checkIn?: boolean
     checkOut?: boolean
     nights?: boolean
@@ -21193,7 +21193,7 @@ export namespace Prisma {
   export type BookingSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     checkIn?: boolean
     checkOut?: boolean
     nights?: boolean
@@ -21218,7 +21218,7 @@ export namespace Prisma {
   export type BookingSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     checkIn?: boolean
     checkOut?: boolean
     nights?: boolean
@@ -21243,7 +21243,7 @@ export namespace Prisma {
   export type BookingSelectScalar = {
     id?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     checkIn?: boolean
     checkOut?: boolean
     nights?: boolean
@@ -21263,7 +21263,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type BookingOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "propertyId" | "tenantCognitoId" | "checkIn" | "checkOut" | "nights" | "guests" | "unitsBooked" | "nightlyRate" | "cleaningFee" | "cautionDeposit" | "totalAmount" | "status" | "paidAt" | "paymentReference" | "cancellationReason" | "cancelledAt" | "refundAmount" | "createdAt" | "updatedAt", ExtArgs["result"]["booking"]>
+  export type BookingOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "propertyId" | "tenantAuthId" | "checkIn" | "checkOut" | "nights" | "guests" | "unitsBooked" | "nightlyRate" | "cleaningFee" | "cautionDeposit" | "totalAmount" | "status" | "paidAt" | "paymentReference" | "cancellationReason" | "cancelledAt" | "refundAmount" | "createdAt" | "updatedAt", ExtArgs["result"]["booking"]>
   export type BookingInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     property?: boolean | PropertyDefaultArgs<ExtArgs>
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
@@ -21293,7 +21293,7 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: number
       propertyId: number
-      tenantCognitoId: string
+      tenantAuthId: string
       checkIn: Date
       checkOut: Date
       nights: number
@@ -21741,7 +21741,7 @@ export namespace Prisma {
   interface BookingFieldRefs {
     readonly id: FieldRef<"Booking", 'Int'>
     readonly propertyId: FieldRef<"Booking", 'Int'>
-    readonly tenantCognitoId: FieldRef<"Booking", 'String'>
+    readonly tenantAuthId: FieldRef<"Booking", 'String'>
     readonly checkIn: FieldRef<"Booking", 'DateTime'>
     readonly checkOut: FieldRef<"Booking", 'DateTime'>
     readonly nights: FieldRef<"Booking", 'Int'>
@@ -22278,7 +22278,7 @@ export namespace Prisma {
     leaseId: number | null
     bookingId: number | null
     paymentId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     amount: number | null
     reason: $Enums.RefundReason | null
     status: $Enums.RefundStatus | null
@@ -22295,7 +22295,7 @@ export namespace Prisma {
     leaseId: number | null
     bookingId: number | null
     paymentId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     amount: number | null
     reason: $Enums.RefundReason | null
     status: $Enums.RefundStatus | null
@@ -22312,7 +22312,7 @@ export namespace Prisma {
     leaseId: number
     bookingId: number
     paymentId: number
-    tenantCognitoId: number
+    tenantAuthId: number
     amount: number
     reason: number
     status: number
@@ -22347,7 +22347,7 @@ export namespace Prisma {
     leaseId?: true
     bookingId?: true
     paymentId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     amount?: true
     reason?: true
     status?: true
@@ -22364,7 +22364,7 @@ export namespace Prisma {
     leaseId?: true
     bookingId?: true
     paymentId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     amount?: true
     reason?: true
     status?: true
@@ -22381,7 +22381,7 @@ export namespace Prisma {
     leaseId?: true
     bookingId?: true
     paymentId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     amount?: true
     reason?: true
     status?: true
@@ -22485,7 +22485,7 @@ export namespace Prisma {
     leaseId: number | null
     bookingId: number | null
     paymentId: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     reason: $Enums.RefundReason
     status: $Enums.RefundStatus
@@ -22521,7 +22521,7 @@ export namespace Prisma {
     leaseId?: boolean
     bookingId?: boolean
     paymentId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     amount?: boolean
     reason?: boolean
     status?: boolean
@@ -22541,7 +22541,7 @@ export namespace Prisma {
     leaseId?: boolean
     bookingId?: boolean
     paymentId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     amount?: boolean
     reason?: boolean
     status?: boolean
@@ -22561,7 +22561,7 @@ export namespace Prisma {
     leaseId?: boolean
     bookingId?: boolean
     paymentId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     amount?: boolean
     reason?: boolean
     status?: boolean
@@ -22581,7 +22581,7 @@ export namespace Prisma {
     leaseId?: boolean
     bookingId?: boolean
     paymentId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     amount?: boolean
     reason?: boolean
     status?: boolean
@@ -22593,7 +22593,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type RefundOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "leaseId" | "bookingId" | "paymentId" | "tenantCognitoId" | "amount" | "reason" | "status" | "paystackRefundRef" | "approvedBy" | "notes" | "processedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["refund"]>
+  export type RefundOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "leaseId" | "bookingId" | "paymentId" | "tenantAuthId" | "amount" | "reason" | "status" | "paystackRefundRef" | "approvedBy" | "notes" | "processedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["refund"]>
   export type RefundInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     lease?: boolean | Refund$leaseArgs<ExtArgs>
     booking?: boolean | Refund$bookingArgs<ExtArgs>
@@ -22622,7 +22622,7 @@ export namespace Prisma {
       leaseId: number | null
       bookingId: number | null
       paymentId: number | null
-      tenantCognitoId: string
+      tenantAuthId: string
       amount: number
       reason: $Enums.RefundReason
       status: $Enums.RefundStatus
@@ -23062,7 +23062,7 @@ export namespace Prisma {
     readonly leaseId: FieldRef<"Refund", 'Int'>
     readonly bookingId: FieldRef<"Refund", 'Int'>
     readonly paymentId: FieldRef<"Refund", 'Int'>
-    readonly tenantCognitoId: FieldRef<"Refund", 'String'>
+    readonly tenantAuthId: FieldRef<"Refund", 'String'>
     readonly amount: FieldRef<"Refund", 'Float'>
     readonly reason: FieldRef<"Refund", 'RefundReason'>
     readonly status: FieldRef<"Refund", 'RefundStatus'>
@@ -23565,7 +23565,7 @@ export namespace Prisma {
 
   export type AdminMinAggregateOutputType = {
     id: number | null
-    cognitoId: string | null
+    authId: string | null
     name: string | null
     email: string | null
     role: $Enums.AdminRole | null
@@ -23575,7 +23575,7 @@ export namespace Prisma {
 
   export type AdminMaxAggregateOutputType = {
     id: number | null
-    cognitoId: string | null
+    authId: string | null
     name: string | null
     email: string | null
     role: $Enums.AdminRole | null
@@ -23585,7 +23585,7 @@ export namespace Prisma {
 
   export type AdminCountAggregateOutputType = {
     id: number
-    cognitoId: number
+    authId: number
     name: number
     email: number
     role: number
@@ -23605,7 +23605,7 @@ export namespace Prisma {
 
   export type AdminMinAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     name?: true
     email?: true
     role?: true
@@ -23615,7 +23615,7 @@ export namespace Prisma {
 
   export type AdminMaxAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     name?: true
     email?: true
     role?: true
@@ -23625,7 +23625,7 @@ export namespace Prisma {
 
   export type AdminCountAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     name?: true
     email?: true
     role?: true
@@ -23722,7 +23722,7 @@ export namespace Prisma {
 
   export type AdminGroupByOutputType = {
     id: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     role: $Enums.AdminRole
@@ -23751,7 +23751,7 @@ export namespace Prisma {
 
   export type AdminSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     role?: boolean
@@ -23766,7 +23766,7 @@ export namespace Prisma {
 
   export type AdminSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     role?: boolean
@@ -23776,7 +23776,7 @@ export namespace Prisma {
 
   export type AdminSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     role?: boolean
@@ -23786,7 +23786,7 @@ export namespace Prisma {
 
   export type AdminSelectScalar = {
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     name?: boolean
     email?: boolean
     role?: boolean
@@ -23794,7 +23794,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type AdminOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "cognitoId" | "name" | "email" | "role" | "isActive" | "createdAt", ExtArgs["result"]["admin"]>
+  export type AdminOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authId" | "name" | "email" | "role" | "isActive" | "createdAt", ExtArgs["result"]["admin"]>
   export type AdminInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     actions?: boolean | Admin$actionsArgs<ExtArgs>
     reports?: boolean | Admin$reportsArgs<ExtArgs>
@@ -23815,7 +23815,7 @@ export namespace Prisma {
     }
     scalars: $Extensions.GetPayloadResult<{
       id: number
-      cognitoId: string
+      authId: string
       name: string
       email: string
       role: $Enums.AdminRole
@@ -24249,7 +24249,7 @@ export namespace Prisma {
    */
   interface AdminFieldRefs {
     readonly id: FieldRef<"Admin", 'Int'>
-    readonly cognitoId: FieldRef<"Admin", 'String'>
+    readonly authId: FieldRef<"Admin", 'String'>
     readonly name: FieldRef<"Admin", 'String'>
     readonly email: FieldRef<"Admin", 'String'>
     readonly role: FieldRef<"Admin", 'AdminRole'>
@@ -27158,7 +27158,7 @@ export namespace Prisma {
     rating: number | null
     comment: string | null
     propertyId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     createdAt: Date | null
   }
 
@@ -27167,7 +27167,7 @@ export namespace Prisma {
     rating: number | null
     comment: string | null
     propertyId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     createdAt: Date | null
   }
 
@@ -27176,7 +27176,7 @@ export namespace Prisma {
     rating: number
     comment: number
     propertyId: number
-    tenantCognitoId: number
+    tenantAuthId: number
     createdAt: number
     _all: number
   }
@@ -27199,7 +27199,7 @@ export namespace Prisma {
     rating?: true
     comment?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     createdAt?: true
   }
 
@@ -27208,7 +27208,7 @@ export namespace Prisma {
     rating?: true
     comment?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     createdAt?: true
   }
 
@@ -27217,7 +27217,7 @@ export namespace Prisma {
     rating?: true
     comment?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     createdAt?: true
     _all?: true
   }
@@ -27313,7 +27313,7 @@ export namespace Prisma {
     rating: number
     comment: string | null
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     createdAt: Date
     _count: ReviewCountAggregateOutputType | null
     _avg: ReviewAvgAggregateOutputType | null
@@ -27341,7 +27341,7 @@ export namespace Prisma {
     rating?: boolean
     comment?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     createdAt?: boolean
     property?: boolean | PropertyDefaultArgs<ExtArgs>
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
@@ -27352,7 +27352,7 @@ export namespace Prisma {
     rating?: boolean
     comment?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     createdAt?: boolean
     property?: boolean | PropertyDefaultArgs<ExtArgs>
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
@@ -27363,7 +27363,7 @@ export namespace Prisma {
     rating?: boolean
     comment?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     createdAt?: boolean
     property?: boolean | PropertyDefaultArgs<ExtArgs>
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
@@ -27374,11 +27374,11 @@ export namespace Prisma {
     rating?: boolean
     comment?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     createdAt?: boolean
   }
 
-  export type ReviewOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "rating" | "comment" | "propertyId" | "tenantCognitoId" | "createdAt", ExtArgs["result"]["review"]>
+  export type ReviewOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "rating" | "comment" | "propertyId" | "tenantAuthId" | "createdAt", ExtArgs["result"]["review"]>
   export type ReviewInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     property?: boolean | PropertyDefaultArgs<ExtArgs>
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
@@ -27403,7 +27403,7 @@ export namespace Prisma {
       rating: number
       comment: string | null
       propertyId: number
-      tenantCognitoId: string
+      tenantAuthId: string
       createdAt: Date
     }, ExtArgs["result"]["review"]>
     composites: {}
@@ -27834,7 +27834,7 @@ export namespace Prisma {
     readonly rating: FieldRef<"Review", 'Int'>
     readonly comment: FieldRef<"Review", 'String'>
     readonly propertyId: FieldRef<"Review", 'Int'>
-    readonly tenantCognitoId: FieldRef<"Review", 'String'>
+    readonly tenantAuthId: FieldRef<"Review", 'String'>
     readonly createdAt: FieldRef<"Review", 'DateTime'>
   }
     
@@ -29446,7 +29446,7 @@ export namespace Prisma {
   export type MessageMinAggregateOutputType = {
     id: number | null
     conversationId: number | null
-    senderCognitoId: string | null
+    senderAuthId: string | null
     content: string | null
     isRead: boolean | null
     createdAt: Date | null
@@ -29455,7 +29455,7 @@ export namespace Prisma {
   export type MessageMaxAggregateOutputType = {
     id: number | null
     conversationId: number | null
-    senderCognitoId: string | null
+    senderAuthId: string | null
     content: string | null
     isRead: boolean | null
     createdAt: Date | null
@@ -29464,7 +29464,7 @@ export namespace Prisma {
   export type MessageCountAggregateOutputType = {
     id: number
     conversationId: number
-    senderCognitoId: number
+    senderAuthId: number
     content: number
     isRead: number
     createdAt: number
@@ -29485,7 +29485,7 @@ export namespace Prisma {
   export type MessageMinAggregateInputType = {
     id?: true
     conversationId?: true
-    senderCognitoId?: true
+    senderAuthId?: true
     content?: true
     isRead?: true
     createdAt?: true
@@ -29494,7 +29494,7 @@ export namespace Prisma {
   export type MessageMaxAggregateInputType = {
     id?: true
     conversationId?: true
-    senderCognitoId?: true
+    senderAuthId?: true
     content?: true
     isRead?: true
     createdAt?: true
@@ -29503,7 +29503,7 @@ export namespace Prisma {
   export type MessageCountAggregateInputType = {
     id?: true
     conversationId?: true
-    senderCognitoId?: true
+    senderAuthId?: true
     content?: true
     isRead?: true
     createdAt?: true
@@ -29599,7 +29599,7 @@ export namespace Prisma {
   export type MessageGroupByOutputType = {
     id: number
     conversationId: number
-    senderCognitoId: string
+    senderAuthId: string
     content: string
     isRead: boolean
     createdAt: Date
@@ -29627,7 +29627,7 @@ export namespace Prisma {
   export type MessageSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     conversationId?: boolean
-    senderCognitoId?: boolean
+    senderAuthId?: boolean
     content?: boolean
     isRead?: boolean
     createdAt?: boolean
@@ -29637,7 +29637,7 @@ export namespace Prisma {
   export type MessageSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     conversationId?: boolean
-    senderCognitoId?: boolean
+    senderAuthId?: boolean
     content?: boolean
     isRead?: boolean
     createdAt?: boolean
@@ -29647,7 +29647,7 @@ export namespace Prisma {
   export type MessageSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     conversationId?: boolean
-    senderCognitoId?: boolean
+    senderAuthId?: boolean
     content?: boolean
     isRead?: boolean
     createdAt?: boolean
@@ -29657,13 +29657,13 @@ export namespace Prisma {
   export type MessageSelectScalar = {
     id?: boolean
     conversationId?: boolean
-    senderCognitoId?: boolean
+    senderAuthId?: boolean
     content?: boolean
     isRead?: boolean
     createdAt?: boolean
   }
 
-  export type MessageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "conversationId" | "senderCognitoId" | "content" | "isRead" | "createdAt", ExtArgs["result"]["message"]>
+  export type MessageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "conversationId" | "senderAuthId" | "content" | "isRead" | "createdAt", ExtArgs["result"]["message"]>
   export type MessageInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     conversation?: boolean | ConversationDefaultArgs<ExtArgs>
   }
@@ -29682,7 +29682,7 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: number
       conversationId: number
-      senderCognitoId: string
+      senderAuthId: string
       content: string
       isRead: boolean
       createdAt: Date
@@ -30112,7 +30112,7 @@ export namespace Prisma {
   interface MessageFieldRefs {
     readonly id: FieldRef<"Message", 'Int'>
     readonly conversationId: FieldRef<"Message", 'Int'>
-    readonly senderCognitoId: FieldRef<"Message", 'String'>
+    readonly senderAuthId: FieldRef<"Message", 'String'>
     readonly content: FieldRef<"Message", 'String'>
     readonly isRead: FieldRef<"Message", 'Boolean'>
     readonly createdAt: FieldRef<"Message", 'DateTime'>
@@ -30562,7 +30562,7 @@ export namespace Prisma {
     priority: $Enums.MaintenancePriority | null
     status: $Enums.MaintenanceStatus | null
     propertyId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     estimatedCost: number | null
     createdAt: Date | null
     resolvedAt: Date | null
@@ -30576,7 +30576,7 @@ export namespace Prisma {
     priority: $Enums.MaintenancePriority | null
     status: $Enums.MaintenanceStatus | null
     propertyId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     estimatedCost: number | null
     createdAt: Date | null
     resolvedAt: Date | null
@@ -30590,7 +30590,7 @@ export namespace Prisma {
     priority: number
     status: number
     propertyId: number
-    tenantCognitoId: number
+    tenantAuthId: number
     photoUrls: number
     estimatedCost: number
     createdAt: number
@@ -30619,7 +30619,7 @@ export namespace Prisma {
     priority?: true
     status?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     estimatedCost?: true
     createdAt?: true
     resolvedAt?: true
@@ -30633,7 +30633,7 @@ export namespace Prisma {
     priority?: true
     status?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     estimatedCost?: true
     createdAt?: true
     resolvedAt?: true
@@ -30647,7 +30647,7 @@ export namespace Prisma {
     priority?: true
     status?: true
     propertyId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     photoUrls?: true
     estimatedCost?: true
     createdAt?: true
@@ -30749,7 +30749,7 @@ export namespace Prisma {
     priority: $Enums.MaintenancePriority
     status: $Enums.MaintenanceStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     photoUrls: string[]
     estimatedCost: number | null
     createdAt: Date
@@ -30783,7 +30783,7 @@ export namespace Prisma {
     priority?: boolean
     status?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     photoUrls?: boolean
     estimatedCost?: boolean
     createdAt?: boolean
@@ -30800,7 +30800,7 @@ export namespace Prisma {
     priority?: boolean
     status?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     photoUrls?: boolean
     estimatedCost?: boolean
     createdAt?: boolean
@@ -30817,7 +30817,7 @@ export namespace Prisma {
     priority?: boolean
     status?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     photoUrls?: boolean
     estimatedCost?: boolean
     createdAt?: boolean
@@ -30834,14 +30834,14 @@ export namespace Prisma {
     priority?: boolean
     status?: boolean
     propertyId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     photoUrls?: boolean
     estimatedCost?: boolean
     createdAt?: boolean
     resolvedAt?: boolean
   }
 
-  export type MaintenanceRequestOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "title" | "description" | "category" | "priority" | "status" | "propertyId" | "tenantCognitoId" | "photoUrls" | "estimatedCost" | "createdAt" | "resolvedAt", ExtArgs["result"]["maintenanceRequest"]>
+  export type MaintenanceRequestOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "title" | "description" | "category" | "priority" | "status" | "propertyId" | "tenantAuthId" | "photoUrls" | "estimatedCost" | "createdAt" | "resolvedAt", ExtArgs["result"]["maintenanceRequest"]>
   export type MaintenanceRequestInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     property?: boolean | PropertyDefaultArgs<ExtArgs>
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
@@ -30869,7 +30869,7 @@ export namespace Prisma {
       priority: $Enums.MaintenancePriority
       status: $Enums.MaintenanceStatus
       propertyId: number
-      tenantCognitoId: string
+      tenantAuthId: string
       photoUrls: string[]
       estimatedCost: number | null
       createdAt: Date
@@ -31306,7 +31306,7 @@ export namespace Prisma {
     readonly priority: FieldRef<"MaintenanceRequest", 'MaintenancePriority'>
     readonly status: FieldRef<"MaintenanceRequest", 'MaintenanceStatus'>
     readonly propertyId: FieldRef<"MaintenanceRequest", 'Int'>
-    readonly tenantCognitoId: FieldRef<"MaintenanceRequest", 'String'>
+    readonly tenantAuthId: FieldRef<"MaintenanceRequest", 'String'>
     readonly photoUrls: FieldRef<"MaintenanceRequest", 'String[]'>
     readonly estimatedCost: FieldRef<"MaintenanceRequest", 'Float'>
     readonly createdAt: FieldRef<"MaintenanceRequest", 'DateTime'>
@@ -31747,8 +31747,8 @@ export namespace Prisma {
 
   export type NotificationMinAggregateOutputType = {
     id: number | null
-    tenantCognitoId: string | null
-    userCognitoId: string | null
+    tenantAuthId: string | null
+    userAuthId: string | null
     userType: string | null
     type: $Enums.NotificationType | null
     title: string | null
@@ -31759,8 +31759,8 @@ export namespace Prisma {
 
   export type NotificationMaxAggregateOutputType = {
     id: number | null
-    tenantCognitoId: string | null
-    userCognitoId: string | null
+    tenantAuthId: string | null
+    userAuthId: string | null
     userType: string | null
     type: $Enums.NotificationType | null
     title: string | null
@@ -31771,8 +31771,8 @@ export namespace Prisma {
 
   export type NotificationCountAggregateOutputType = {
     id: number
-    tenantCognitoId: number
-    userCognitoId: number
+    tenantAuthId: number
+    userAuthId: number
     userType: number
     type: number
     title: number
@@ -31794,8 +31794,8 @@ export namespace Prisma {
 
   export type NotificationMinAggregateInputType = {
     id?: true
-    tenantCognitoId?: true
-    userCognitoId?: true
+    tenantAuthId?: true
+    userAuthId?: true
     userType?: true
     type?: true
     title?: true
@@ -31806,8 +31806,8 @@ export namespace Prisma {
 
   export type NotificationMaxAggregateInputType = {
     id?: true
-    tenantCognitoId?: true
-    userCognitoId?: true
+    tenantAuthId?: true
+    userAuthId?: true
     userType?: true
     type?: true
     title?: true
@@ -31818,8 +31818,8 @@ export namespace Prisma {
 
   export type NotificationCountAggregateInputType = {
     id?: true
-    tenantCognitoId?: true
-    userCognitoId?: true
+    tenantAuthId?: true
+    userAuthId?: true
     userType?: true
     type?: true
     title?: true
@@ -31918,8 +31918,8 @@ export namespace Prisma {
 
   export type NotificationGroupByOutputType = {
     id: number
-    tenantCognitoId: string | null
-    userCognitoId: string
+    tenantAuthId: string | null
+    userAuthId: string
     userType: string
     type: $Enums.NotificationType
     title: string
@@ -31950,8 +31950,8 @@ export namespace Prisma {
 
   export type NotificationSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    tenantCognitoId?: boolean
-    userCognitoId?: boolean
+    tenantAuthId?: boolean
+    userAuthId?: boolean
     userType?: boolean
     type?: boolean
     title?: boolean
@@ -31964,8 +31964,8 @@ export namespace Prisma {
 
   export type NotificationSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    tenantCognitoId?: boolean
-    userCognitoId?: boolean
+    tenantAuthId?: boolean
+    userAuthId?: boolean
     userType?: boolean
     type?: boolean
     title?: boolean
@@ -31978,8 +31978,8 @@ export namespace Prisma {
 
   export type NotificationSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    tenantCognitoId?: boolean
-    userCognitoId?: boolean
+    tenantAuthId?: boolean
+    userAuthId?: boolean
     userType?: boolean
     type?: boolean
     title?: boolean
@@ -31992,8 +31992,8 @@ export namespace Prisma {
 
   export type NotificationSelectScalar = {
     id?: boolean
-    tenantCognitoId?: boolean
-    userCognitoId?: boolean
+    tenantAuthId?: boolean
+    userAuthId?: boolean
     userType?: boolean
     type?: boolean
     title?: boolean
@@ -32003,7 +32003,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type NotificationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tenantCognitoId" | "userCognitoId" | "userType" | "type" | "title" | "message" | "isRead" | "metadata" | "createdAt", ExtArgs["result"]["notification"]>
+  export type NotificationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tenantAuthId" | "userAuthId" | "userType" | "type" | "title" | "message" | "isRead" | "metadata" | "createdAt", ExtArgs["result"]["notification"]>
   export type NotificationInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     tenant?: boolean | Notification$tenantArgs<ExtArgs>
   }
@@ -32021,8 +32021,8 @@ export namespace Prisma {
     }
     scalars: $Extensions.GetPayloadResult<{
       id: number
-      tenantCognitoId: string | null
-      userCognitoId: string
+      tenantAuthId: string | null
+      userAuthId: string
       userType: string
       type: $Enums.NotificationType
       title: string
@@ -32455,8 +32455,8 @@ export namespace Prisma {
    */
   interface NotificationFieldRefs {
     readonly id: FieldRef<"Notification", 'Int'>
-    readonly tenantCognitoId: FieldRef<"Notification", 'String'>
-    readonly userCognitoId: FieldRef<"Notification", 'String'>
+    readonly tenantAuthId: FieldRef<"Notification", 'String'>
+    readonly userAuthId: FieldRef<"Notification", 'String'>
     readonly userType: FieldRef<"Notification", 'String'>
     readonly type: FieldRef<"Notification", 'NotificationType'>
     readonly title: FieldRef<"Notification", 'String'>
@@ -32919,7 +32919,7 @@ export namespace Prisma {
 
   export type SavedSearchMinAggregateOutputType = {
     id: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     name: string | null
     isAlertEnabled: boolean | null
     createdAt: Date | null
@@ -32927,7 +32927,7 @@ export namespace Prisma {
 
   export type SavedSearchMaxAggregateOutputType = {
     id: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     name: string | null
     isAlertEnabled: boolean | null
     createdAt: Date | null
@@ -32935,7 +32935,7 @@ export namespace Prisma {
 
   export type SavedSearchCountAggregateOutputType = {
     id: number
-    tenantCognitoId: number
+    tenantAuthId: number
     name: number
     filters: number
     isAlertEnabled: number
@@ -32954,7 +32954,7 @@ export namespace Prisma {
 
   export type SavedSearchMinAggregateInputType = {
     id?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     name?: true
     isAlertEnabled?: true
     createdAt?: true
@@ -32962,7 +32962,7 @@ export namespace Prisma {
 
   export type SavedSearchMaxAggregateInputType = {
     id?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     name?: true
     isAlertEnabled?: true
     createdAt?: true
@@ -32970,7 +32970,7 @@ export namespace Prisma {
 
   export type SavedSearchCountAggregateInputType = {
     id?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     name?: true
     filters?: true
     isAlertEnabled?: true
@@ -33066,7 +33066,7 @@ export namespace Prisma {
 
   export type SavedSearchGroupByOutputType = {
     id: number
-    tenantCognitoId: string
+    tenantAuthId: string
     name: string
     filters: JsonValue
     isAlertEnabled: boolean
@@ -33094,7 +33094,7 @@ export namespace Prisma {
 
   export type SavedSearchSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     name?: boolean
     filters?: boolean
     isAlertEnabled?: boolean
@@ -33104,7 +33104,7 @@ export namespace Prisma {
 
   export type SavedSearchSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     name?: boolean
     filters?: boolean
     isAlertEnabled?: boolean
@@ -33114,7 +33114,7 @@ export namespace Prisma {
 
   export type SavedSearchSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     name?: boolean
     filters?: boolean
     isAlertEnabled?: boolean
@@ -33124,14 +33124,14 @@ export namespace Prisma {
 
   export type SavedSearchSelectScalar = {
     id?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     name?: boolean
     filters?: boolean
     isAlertEnabled?: boolean
     createdAt?: boolean
   }
 
-  export type SavedSearchOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tenantCognitoId" | "name" | "filters" | "isAlertEnabled" | "createdAt", ExtArgs["result"]["savedSearch"]>
+  export type SavedSearchOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tenantAuthId" | "name" | "filters" | "isAlertEnabled" | "createdAt", ExtArgs["result"]["savedSearch"]>
   export type SavedSearchInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
   }
@@ -33149,7 +33149,7 @@ export namespace Prisma {
     }
     scalars: $Extensions.GetPayloadResult<{
       id: number
-      tenantCognitoId: string
+      tenantAuthId: string
       name: string
       filters: Prisma.JsonValue
       isAlertEnabled: boolean
@@ -33579,7 +33579,7 @@ export namespace Prisma {
    */
   interface SavedSearchFieldRefs {
     readonly id: FieldRef<"SavedSearch", 'Int'>
-    readonly tenantCognitoId: FieldRef<"SavedSearch", 'String'>
+    readonly tenantAuthId: FieldRef<"SavedSearch", 'String'>
     readonly name: FieldRef<"SavedSearch", 'String'>
     readonly filters: FieldRef<"SavedSearch", 'Json'>
     readonly isAlertEnabled: FieldRef<"SavedSearch", 'Boolean'>
@@ -34024,7 +34024,7 @@ export namespace Prisma {
     id: number | null
     propertyId: number | null
     viewerIp: string | null
-    viewerCognitoId: string | null
+    viewerAuthId: string | null
     createdAt: Date | null
   }
 
@@ -34032,7 +34032,7 @@ export namespace Prisma {
     id: number | null
     propertyId: number | null
     viewerIp: string | null
-    viewerCognitoId: string | null
+    viewerAuthId: string | null
     createdAt: Date | null
   }
 
@@ -34040,7 +34040,7 @@ export namespace Prisma {
     id: number
     propertyId: number
     viewerIp: number
-    viewerCognitoId: number
+    viewerAuthId: number
     createdAt: number
     _all: number
   }
@@ -34060,7 +34060,7 @@ export namespace Prisma {
     id?: true
     propertyId?: true
     viewerIp?: true
-    viewerCognitoId?: true
+    viewerAuthId?: true
     createdAt?: true
   }
 
@@ -34068,7 +34068,7 @@ export namespace Prisma {
     id?: true
     propertyId?: true
     viewerIp?: true
-    viewerCognitoId?: true
+    viewerAuthId?: true
     createdAt?: true
   }
 
@@ -34076,7 +34076,7 @@ export namespace Prisma {
     id?: true
     propertyId?: true
     viewerIp?: true
-    viewerCognitoId?: true
+    viewerAuthId?: true
     createdAt?: true
     _all?: true
   }
@@ -34171,7 +34171,7 @@ export namespace Prisma {
     id: number
     propertyId: number
     viewerIp: string | null
-    viewerCognitoId: string | null
+    viewerAuthId: string | null
     createdAt: Date
     _count: PropertyViewCountAggregateOutputType | null
     _avg: PropertyViewAvgAggregateOutputType | null
@@ -34198,7 +34198,7 @@ export namespace Prisma {
     id?: boolean
     propertyId?: boolean
     viewerIp?: boolean
-    viewerCognitoId?: boolean
+    viewerAuthId?: boolean
     createdAt?: boolean
     property?: boolean | PropertyDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["propertyView"]>
@@ -34207,7 +34207,7 @@ export namespace Prisma {
     id?: boolean
     propertyId?: boolean
     viewerIp?: boolean
-    viewerCognitoId?: boolean
+    viewerAuthId?: boolean
     createdAt?: boolean
     property?: boolean | PropertyDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["propertyView"]>
@@ -34216,7 +34216,7 @@ export namespace Prisma {
     id?: boolean
     propertyId?: boolean
     viewerIp?: boolean
-    viewerCognitoId?: boolean
+    viewerAuthId?: boolean
     createdAt?: boolean
     property?: boolean | PropertyDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["propertyView"]>
@@ -34225,11 +34225,11 @@ export namespace Prisma {
     id?: boolean
     propertyId?: boolean
     viewerIp?: boolean
-    viewerCognitoId?: boolean
+    viewerAuthId?: boolean
     createdAt?: boolean
   }
 
-  export type PropertyViewOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "propertyId" | "viewerIp" | "viewerCognitoId" | "createdAt", ExtArgs["result"]["propertyView"]>
+  export type PropertyViewOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "propertyId" | "viewerIp" | "viewerAuthId" | "createdAt", ExtArgs["result"]["propertyView"]>
   export type PropertyViewInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     property?: boolean | PropertyDefaultArgs<ExtArgs>
   }
@@ -34249,7 +34249,7 @@ export namespace Prisma {
       id: number
       propertyId: number
       viewerIp: string | null
-      viewerCognitoId: string | null
+      viewerAuthId: string | null
       createdAt: Date
     }, ExtArgs["result"]["propertyView"]>
     composites: {}
@@ -34678,7 +34678,7 @@ export namespace Prisma {
     readonly id: FieldRef<"PropertyView", 'Int'>
     readonly propertyId: FieldRef<"PropertyView", 'Int'>
     readonly viewerIp: FieldRef<"PropertyView", 'String'>
-    readonly viewerCognitoId: FieldRef<"PropertyView", 'String'>
+    readonly viewerAuthId: FieldRef<"PropertyView", 'String'>
     readonly createdAt: FieldRef<"PropertyView", 'DateTime'>
   }
     
@@ -35118,7 +35118,7 @@ export namespace Prisma {
 
   export type SubscriptionMinAggregateOutputType = {
     id: number | null
-    managerCognitoId: string | null
+    managerAuthId: string | null
     plan: $Enums.SubscriptionPlan | null
     status: $Enums.SubscriptionStatus | null
     paystackSubCode: string | null
@@ -35133,7 +35133,7 @@ export namespace Prisma {
 
   export type SubscriptionMaxAggregateOutputType = {
     id: number | null
-    managerCognitoId: string | null
+    managerAuthId: string | null
     plan: $Enums.SubscriptionPlan | null
     status: $Enums.SubscriptionStatus | null
     paystackSubCode: string | null
@@ -35148,7 +35148,7 @@ export namespace Prisma {
 
   export type SubscriptionCountAggregateOutputType = {
     id: number
-    managerCognitoId: number
+    managerAuthId: number
     plan: number
     status: number
     paystackSubCode: number
@@ -35175,7 +35175,7 @@ export namespace Prisma {
 
   export type SubscriptionMinAggregateInputType = {
     id?: true
-    managerCognitoId?: true
+    managerAuthId?: true
     plan?: true
     status?: true
     paystackSubCode?: true
@@ -35190,7 +35190,7 @@ export namespace Prisma {
 
   export type SubscriptionMaxAggregateInputType = {
     id?: true
-    managerCognitoId?: true
+    managerAuthId?: true
     plan?: true
     status?: true
     paystackSubCode?: true
@@ -35205,7 +35205,7 @@ export namespace Prisma {
 
   export type SubscriptionCountAggregateInputType = {
     id?: true
-    managerCognitoId?: true
+    managerAuthId?: true
     plan?: true
     status?: true
     paystackSubCode?: true
@@ -35307,7 +35307,7 @@ export namespace Prisma {
 
   export type SubscriptionGroupByOutputType = {
     id: number
-    managerCognitoId: string
+    managerAuthId: string
     plan: $Enums.SubscriptionPlan
     status: $Enums.SubscriptionStatus
     paystackSubCode: string | null
@@ -35341,7 +35341,7 @@ export namespace Prisma {
 
   export type SubscriptionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    managerCognitoId?: boolean
+    managerAuthId?: boolean
     plan?: boolean
     status?: boolean
     paystackSubCode?: boolean
@@ -35357,7 +35357,7 @@ export namespace Prisma {
 
   export type SubscriptionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    managerCognitoId?: boolean
+    managerAuthId?: boolean
     plan?: boolean
     status?: boolean
     paystackSubCode?: boolean
@@ -35373,7 +35373,7 @@ export namespace Prisma {
 
   export type SubscriptionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    managerCognitoId?: boolean
+    managerAuthId?: boolean
     plan?: boolean
     status?: boolean
     paystackSubCode?: boolean
@@ -35389,7 +35389,7 @@ export namespace Prisma {
 
   export type SubscriptionSelectScalar = {
     id?: boolean
-    managerCognitoId?: boolean
+    managerAuthId?: boolean
     plan?: boolean
     status?: boolean
     paystackSubCode?: boolean
@@ -35402,7 +35402,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type SubscriptionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "managerCognitoId" | "plan" | "status" | "paystackSubCode" | "paystackCustomerCode" | "paystackPlanCode" | "startDate" | "endDate" | "featuredListingsUsed" | "createdAt" | "updatedAt", ExtArgs["result"]["subscription"]>
+  export type SubscriptionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "managerAuthId" | "plan" | "status" | "paystackSubCode" | "paystackCustomerCode" | "paystackPlanCode" | "startDate" | "endDate" | "featuredListingsUsed" | "createdAt" | "updatedAt", ExtArgs["result"]["subscription"]>
   export type SubscriptionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     manager?: boolean | ManagerDefaultArgs<ExtArgs>
   }
@@ -35420,7 +35420,7 @@ export namespace Prisma {
     }
     scalars: $Extensions.GetPayloadResult<{
       id: number
-      managerCognitoId: string
+      managerAuthId: string
       plan: $Enums.SubscriptionPlan
       status: $Enums.SubscriptionStatus
       paystackSubCode: string | null
@@ -35856,7 +35856,7 @@ export namespace Prisma {
    */
   interface SubscriptionFieldRefs {
     readonly id: FieldRef<"Subscription", 'Int'>
-    readonly managerCognitoId: FieldRef<"Subscription", 'String'>
+    readonly managerAuthId: FieldRef<"Subscription", 'String'>
     readonly plan: FieldRef<"Subscription", 'SubscriptionPlan'>
     readonly status: FieldRef<"Subscription", 'SubscriptionStatus'>
     readonly paystackSubCode: FieldRef<"Subscription", 'String'>
@@ -36305,7 +36305,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionMinAggregateOutputType = {
     id: number | null
-    landlordCognitoId: string | null
+    landlordAuthId: string | null
     plan: $Enums.LandlordPlan | null
     status: $Enums.SubscriptionStatus | null
     paystackSubCode: string | null
@@ -36320,7 +36320,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionMaxAggregateOutputType = {
     id: number | null
-    landlordCognitoId: string | null
+    landlordAuthId: string | null
     plan: $Enums.LandlordPlan | null
     status: $Enums.SubscriptionStatus | null
     paystackSubCode: string | null
@@ -36335,7 +36335,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionCountAggregateOutputType = {
     id: number
-    landlordCognitoId: number
+    landlordAuthId: number
     plan: number
     status: number
     paystackSubCode: number
@@ -36362,7 +36362,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionMinAggregateInputType = {
     id?: true
-    landlordCognitoId?: true
+    landlordAuthId?: true
     plan?: true
     status?: true
     paystackSubCode?: true
@@ -36377,7 +36377,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionMaxAggregateInputType = {
     id?: true
-    landlordCognitoId?: true
+    landlordAuthId?: true
     plan?: true
     status?: true
     paystackSubCode?: true
@@ -36392,7 +36392,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionCountAggregateInputType = {
     id?: true
-    landlordCognitoId?: true
+    landlordAuthId?: true
     plan?: true
     status?: true
     paystackSubCode?: true
@@ -36494,7 +36494,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionGroupByOutputType = {
     id: number
-    landlordCognitoId: string
+    landlordAuthId: string
     plan: $Enums.LandlordPlan
     status: $Enums.SubscriptionStatus
     paystackSubCode: string | null
@@ -36528,7 +36528,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    landlordCognitoId?: boolean
+    landlordAuthId?: boolean
     plan?: boolean
     status?: boolean
     paystackSubCode?: boolean
@@ -36544,7 +36544,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    landlordCognitoId?: boolean
+    landlordAuthId?: boolean
     plan?: boolean
     status?: boolean
     paystackSubCode?: boolean
@@ -36560,7 +36560,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    landlordCognitoId?: boolean
+    landlordAuthId?: boolean
     plan?: boolean
     status?: boolean
     paystackSubCode?: boolean
@@ -36576,7 +36576,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionSelectScalar = {
     id?: boolean
-    landlordCognitoId?: boolean
+    landlordAuthId?: boolean
     plan?: boolean
     status?: boolean
     paystackSubCode?: boolean
@@ -36589,7 +36589,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type LandlordSubscriptionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "landlordCognitoId" | "plan" | "status" | "paystackSubCode" | "paystackCustomerCode" | "paystackPlanCode" | "startDate" | "endDate" | "featuredListingsUsed" | "createdAt" | "updatedAt", ExtArgs["result"]["landlordSubscription"]>
+  export type LandlordSubscriptionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "landlordAuthId" | "plan" | "status" | "paystackSubCode" | "paystackCustomerCode" | "paystackPlanCode" | "startDate" | "endDate" | "featuredListingsUsed" | "createdAt" | "updatedAt", ExtArgs["result"]["landlordSubscription"]>
   export type LandlordSubscriptionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     landlord?: boolean | LandlordDefaultArgs<ExtArgs>
   }
@@ -36607,7 +36607,7 @@ export namespace Prisma {
     }
     scalars: $Extensions.GetPayloadResult<{
       id: number
-      landlordCognitoId: string
+      landlordAuthId: string
       plan: $Enums.LandlordPlan
       status: $Enums.SubscriptionStatus
       paystackSubCode: string | null
@@ -37043,7 +37043,7 @@ export namespace Prisma {
    */
   interface LandlordSubscriptionFieldRefs {
     readonly id: FieldRef<"LandlordSubscription", 'Int'>
-    readonly landlordCognitoId: FieldRef<"LandlordSubscription", 'String'>
+    readonly landlordAuthId: FieldRef<"LandlordSubscription", 'String'>
     readonly plan: FieldRef<"LandlordSubscription", 'LandlordPlan'>
     readonly status: FieldRef<"LandlordSubscription", 'SubscriptionStatus'>
     readonly paystackSubCode: FieldRef<"LandlordSubscription", 'String'>
@@ -37490,7 +37490,7 @@ export namespace Prisma {
 
   export type PayoutAccountMinAggregateOutputType = {
     id: number | null
-    cognitoId: string | null
+    authId: string | null
     userType: string | null
     bankName: string | null
     accountNumber: string | null
@@ -37503,7 +37503,7 @@ export namespace Prisma {
 
   export type PayoutAccountMaxAggregateOutputType = {
     id: number | null
-    cognitoId: string | null
+    authId: string | null
     userType: string | null
     bankName: string | null
     accountNumber: string | null
@@ -37516,7 +37516,7 @@ export namespace Prisma {
 
   export type PayoutAccountCountAggregateOutputType = {
     id: number
-    cognitoId: number
+    authId: number
     userType: number
     bankName: number
     accountNumber: number
@@ -37539,7 +37539,7 @@ export namespace Prisma {
 
   export type PayoutAccountMinAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     userType?: true
     bankName?: true
     accountNumber?: true
@@ -37552,7 +37552,7 @@ export namespace Prisma {
 
   export type PayoutAccountMaxAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     userType?: true
     bankName?: true
     accountNumber?: true
@@ -37565,7 +37565,7 @@ export namespace Prisma {
 
   export type PayoutAccountCountAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     userType?: true
     bankName?: true
     accountNumber?: true
@@ -37665,7 +37665,7 @@ export namespace Prisma {
 
   export type PayoutAccountGroupByOutputType = {
     id: number
-    cognitoId: string
+    authId: string
     userType: string
     bankName: string
     accountNumber: string
@@ -37697,7 +37697,7 @@ export namespace Prisma {
 
   export type PayoutAccountSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     userType?: boolean
     bankName?: boolean
     accountNumber?: boolean
@@ -37710,7 +37710,7 @@ export namespace Prisma {
 
   export type PayoutAccountSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     userType?: boolean
     bankName?: boolean
     accountNumber?: boolean
@@ -37723,7 +37723,7 @@ export namespace Prisma {
 
   export type PayoutAccountSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     userType?: boolean
     bankName?: boolean
     accountNumber?: boolean
@@ -37736,7 +37736,7 @@ export namespace Prisma {
 
   export type PayoutAccountSelectScalar = {
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     userType?: boolean
     bankName?: boolean
     accountNumber?: boolean
@@ -37747,14 +37747,14 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type PayoutAccountOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "cognitoId" | "userType" | "bankName" | "accountNumber" | "accountName" | "paystackSubaccountCode" | "paystackRecipientCode" | "isVerified" | "createdAt", ExtArgs["result"]["payoutAccount"]>
+  export type PayoutAccountOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authId" | "userType" | "bankName" | "accountNumber" | "accountName" | "paystackSubaccountCode" | "paystackRecipientCode" | "isVerified" | "createdAt", ExtArgs["result"]["payoutAccount"]>
 
   export type $PayoutAccountPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "PayoutAccount"
     objects: {}
     scalars: $Extensions.GetPayloadResult<{
       id: number
-      cognitoId: string
+      authId: string
       userType: string
       bankName: string
       accountNumber: string
@@ -38187,7 +38187,7 @@ export namespace Prisma {
    */
   interface PayoutAccountFieldRefs {
     readonly id: FieldRef<"PayoutAccount", 'Int'>
-    readonly cognitoId: FieldRef<"PayoutAccount", 'String'>
+    readonly authId: FieldRef<"PayoutAccount", 'String'>
     readonly userType: FieldRef<"PayoutAccount", 'String'>
     readonly bankName: FieldRef<"PayoutAccount", 'String'>
     readonly accountNumber: FieldRef<"PayoutAccount", 'String'>
@@ -39731,7 +39731,7 @@ export namespace Prisma {
     paymentId: number | null
     bookingId: number | null
     moveInInvoiceId: number | null
-    recipientCognitoId: string | null
+    recipientAuthId: string | null
     recipientType: string | null
     amount: number | null
     feeType: string | null
@@ -39749,7 +39749,7 @@ export namespace Prisma {
     paymentId: number | null
     bookingId: number | null
     moveInInvoiceId: number | null
-    recipientCognitoId: string | null
+    recipientAuthId: string | null
     recipientType: string | null
     amount: number | null
     feeType: string | null
@@ -39767,7 +39767,7 @@ export namespace Prisma {
     paymentId: number
     bookingId: number
     moveInInvoiceId: number
-    recipientCognitoId: number
+    recipientAuthId: number
     recipientType: number
     amount: number
     feeType: number
@@ -39805,7 +39805,7 @@ export namespace Prisma {
     paymentId?: true
     bookingId?: true
     moveInInvoiceId?: true
-    recipientCognitoId?: true
+    recipientAuthId?: true
     recipientType?: true
     amount?: true
     feeType?: true
@@ -39823,7 +39823,7 @@ export namespace Prisma {
     paymentId?: true
     bookingId?: true
     moveInInvoiceId?: true
-    recipientCognitoId?: true
+    recipientAuthId?: true
     recipientType?: true
     amount?: true
     feeType?: true
@@ -39841,7 +39841,7 @@ export namespace Prisma {
     paymentId?: true
     bookingId?: true
     moveInInvoiceId?: true
-    recipientCognitoId?: true
+    recipientAuthId?: true
     recipientType?: true
     amount?: true
     feeType?: true
@@ -39946,7 +39946,7 @@ export namespace Prisma {
     paymentId: number | null
     bookingId: number | null
     moveInInvoiceId: number | null
-    recipientCognitoId: string
+    recipientAuthId: string
     recipientType: string
     amount: number
     feeType: string
@@ -39983,7 +39983,7 @@ export namespace Prisma {
     paymentId?: boolean
     bookingId?: boolean
     moveInInvoiceId?: boolean
-    recipientCognitoId?: boolean
+    recipientAuthId?: boolean
     recipientType?: boolean
     amount?: boolean
     feeType?: boolean
@@ -40004,7 +40004,7 @@ export namespace Prisma {
     paymentId?: boolean
     bookingId?: boolean
     moveInInvoiceId?: boolean
-    recipientCognitoId?: boolean
+    recipientAuthId?: boolean
     recipientType?: boolean
     amount?: boolean
     feeType?: boolean
@@ -40025,7 +40025,7 @@ export namespace Prisma {
     paymentId?: boolean
     bookingId?: boolean
     moveInInvoiceId?: boolean
-    recipientCognitoId?: boolean
+    recipientAuthId?: boolean
     recipientType?: boolean
     amount?: boolean
     feeType?: boolean
@@ -40046,7 +40046,7 @@ export namespace Prisma {
     paymentId?: boolean
     bookingId?: boolean
     moveInInvoiceId?: boolean
-    recipientCognitoId?: boolean
+    recipientAuthId?: boolean
     recipientType?: boolean
     amount?: boolean
     feeType?: boolean
@@ -40059,7 +40059,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type PayoutOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "paymentId" | "bookingId" | "moveInInvoiceId" | "recipientCognitoId" | "recipientType" | "amount" | "feeType" | "paystackTransferRef" | "status" | "retryCount" | "failureReason" | "lastAttemptAt" | "holdUntil" | "createdAt", ExtArgs["result"]["payout"]>
+  export type PayoutOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "paymentId" | "bookingId" | "moveInInvoiceId" | "recipientAuthId" | "recipientType" | "amount" | "feeType" | "paystackTransferRef" | "status" | "retryCount" | "failureReason" | "lastAttemptAt" | "holdUntil" | "createdAt", ExtArgs["result"]["payout"]>
   export type PayoutInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     payment?: boolean | Payout$paymentArgs<ExtArgs>
     booking?: boolean | Payout$bookingArgs<ExtArgs>
@@ -40088,7 +40088,7 @@ export namespace Prisma {
       paymentId: number | null
       bookingId: number | null
       moveInInvoiceId: number | null
-      recipientCognitoId: string
+      recipientAuthId: string
       recipientType: string
       amount: number
       feeType: string
@@ -40529,7 +40529,7 @@ export namespace Prisma {
     readonly paymentId: FieldRef<"Payout", 'Int'>
     readonly bookingId: FieldRef<"Payout", 'Int'>
     readonly moveInInvoiceId: FieldRef<"Payout", 'Int'>
-    readonly recipientCognitoId: FieldRef<"Payout", 'String'>
+    readonly recipientAuthId: FieldRef<"Payout", 'String'>
     readonly recipientType: FieldRef<"Payout", 'String'>
     readonly amount: FieldRef<"Payout", 'Float'>
     readonly feeType: FieldRef<"Payout", 'String'>
@@ -41045,7 +41045,7 @@ export namespace Prisma {
     id: number | null
     leaseId: number | null
     bookingId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     amount: number | null
     type: $Enums.EscrowType | null
     status: $Enums.EscrowStatus | null
@@ -41062,7 +41062,7 @@ export namespace Prisma {
     id: number | null
     leaseId: number | null
     bookingId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     amount: number | null
     type: $Enums.EscrowType | null
     status: $Enums.EscrowStatus | null
@@ -41079,7 +41079,7 @@ export namespace Prisma {
     id: number
     leaseId: number
     bookingId: number
-    tenantCognitoId: number
+    tenantAuthId: number
     amount: number
     type: number
     status: number
@@ -41116,7 +41116,7 @@ export namespace Prisma {
     id?: true
     leaseId?: true
     bookingId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     amount?: true
     type?: true
     status?: true
@@ -41133,7 +41133,7 @@ export namespace Prisma {
     id?: true
     leaseId?: true
     bookingId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     amount?: true
     type?: true
     status?: true
@@ -41150,7 +41150,7 @@ export namespace Prisma {
     id?: true
     leaseId?: true
     bookingId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     amount?: true
     type?: true
     status?: true
@@ -41254,7 +41254,7 @@ export namespace Prisma {
     id: number
     leaseId: number | null
     bookingId: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     type: $Enums.EscrowType
     status: $Enums.EscrowStatus
@@ -41290,7 +41290,7 @@ export namespace Prisma {
     id?: boolean
     leaseId?: boolean
     bookingId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     amount?: boolean
     type?: boolean
     status?: boolean
@@ -41311,7 +41311,7 @@ export namespace Prisma {
     id?: boolean
     leaseId?: boolean
     bookingId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     amount?: boolean
     type?: boolean
     status?: boolean
@@ -41330,7 +41330,7 @@ export namespace Prisma {
     id?: boolean
     leaseId?: boolean
     bookingId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     amount?: boolean
     type?: boolean
     status?: boolean
@@ -41349,7 +41349,7 @@ export namespace Prisma {
     id?: boolean
     leaseId?: boolean
     bookingId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     amount?: boolean
     type?: boolean
     status?: boolean
@@ -41362,7 +41362,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type EscrowHoldOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "leaseId" | "bookingId" | "tenantCognitoId" | "amount" | "type" | "status" | "releasedAmount" | "deductionAmount" | "deductionReason" | "releasedAt" | "claimWindowEndsAt" | "counterDisputeWindowEndsAt" | "createdAt", ExtArgs["result"]["escrowHold"]>
+  export type EscrowHoldOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "leaseId" | "bookingId" | "tenantAuthId" | "amount" | "type" | "status" | "releasedAmount" | "deductionAmount" | "deductionReason" | "releasedAt" | "claimWindowEndsAt" | "counterDisputeWindowEndsAt" | "createdAt", ExtArgs["result"]["escrowHold"]>
   export type EscrowHoldInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     lease?: boolean | EscrowHold$leaseArgs<ExtArgs>
     booking?: boolean | EscrowHold$bookingArgs<ExtArgs>
@@ -41389,7 +41389,7 @@ export namespace Prisma {
       id: number
       leaseId: number | null
       bookingId: number | null
-      tenantCognitoId: string
+      tenantAuthId: string
       amount: number
       type: $Enums.EscrowType
       status: $Enums.EscrowStatus
@@ -41829,7 +41829,7 @@ export namespace Prisma {
     readonly id: FieldRef<"EscrowHold", 'Int'>
     readonly leaseId: FieldRef<"EscrowHold", 'Int'>
     readonly bookingId: FieldRef<"EscrowHold", 'Int'>
-    readonly tenantCognitoId: FieldRef<"EscrowHold", 'String'>
+    readonly tenantAuthId: FieldRef<"EscrowHold", 'String'>
     readonly amount: FieldRef<"EscrowHold", 'Float'>
     readonly type: FieldRef<"EscrowHold", 'EscrowType'>
     readonly status: FieldRef<"EscrowHold", 'EscrowStatus'>
@@ -42357,7 +42357,7 @@ export namespace Prisma {
     landlordRentSharePct: number | null
     managerRentSharePct: number | null
     paystackSplitCode: string | null
-    agentFeeRecipientCognitoId: string | null
+    agentFeeRecipientAuthId: string | null
     agentFeeRecipientType: string | null
     latePenaltyHavynPct: number | null
     latePenaltyLandlordPct: number | null
@@ -42373,7 +42373,7 @@ export namespace Prisma {
     landlordRentSharePct: number | null
     managerRentSharePct: number | null
     paystackSplitCode: string | null
-    agentFeeRecipientCognitoId: string | null
+    agentFeeRecipientAuthId: string | null
     agentFeeRecipientType: string | null
     latePenaltyHavynPct: number | null
     latePenaltyLandlordPct: number | null
@@ -42389,7 +42389,7 @@ export namespace Prisma {
     landlordRentSharePct: number
     managerRentSharePct: number
     paystackSplitCode: number
-    agentFeeRecipientCognitoId: number
+    agentFeeRecipientAuthId: number
     agentFeeRecipientType: number
     latePenaltyHavynPct: number
     latePenaltyLandlordPct: number
@@ -42429,7 +42429,7 @@ export namespace Prisma {
     landlordRentSharePct?: true
     managerRentSharePct?: true
     paystackSplitCode?: true
-    agentFeeRecipientCognitoId?: true
+    agentFeeRecipientAuthId?: true
     agentFeeRecipientType?: true
     latePenaltyHavynPct?: true
     latePenaltyLandlordPct?: true
@@ -42445,7 +42445,7 @@ export namespace Prisma {
     landlordRentSharePct?: true
     managerRentSharePct?: true
     paystackSplitCode?: true
-    agentFeeRecipientCognitoId?: true
+    agentFeeRecipientAuthId?: true
     agentFeeRecipientType?: true
     latePenaltyHavynPct?: true
     latePenaltyLandlordPct?: true
@@ -42461,7 +42461,7 @@ export namespace Prisma {
     landlordRentSharePct?: true
     managerRentSharePct?: true
     paystackSplitCode?: true
-    agentFeeRecipientCognitoId?: true
+    agentFeeRecipientAuthId?: true
     agentFeeRecipientType?: true
     latePenaltyHavynPct?: true
     latePenaltyLandlordPct?: true
@@ -42564,7 +42564,7 @@ export namespace Prisma {
     landlordRentSharePct: number
     managerRentSharePct: number
     paystackSplitCode: string | null
-    agentFeeRecipientCognitoId: string | null
+    agentFeeRecipientAuthId: string | null
     agentFeeRecipientType: string | null
     latePenaltyHavynPct: number
     latePenaltyLandlordPct: number
@@ -42599,7 +42599,7 @@ export namespace Prisma {
     landlordRentSharePct?: boolean
     managerRentSharePct?: boolean
     paystackSplitCode?: boolean
-    agentFeeRecipientCognitoId?: boolean
+    agentFeeRecipientAuthId?: boolean
     agentFeeRecipientType?: boolean
     latePenaltyHavynPct?: boolean
     latePenaltyLandlordPct?: boolean
@@ -42616,7 +42616,7 @@ export namespace Prisma {
     landlordRentSharePct?: boolean
     managerRentSharePct?: boolean
     paystackSplitCode?: boolean
-    agentFeeRecipientCognitoId?: boolean
+    agentFeeRecipientAuthId?: boolean
     agentFeeRecipientType?: boolean
     latePenaltyHavynPct?: boolean
     latePenaltyLandlordPct?: boolean
@@ -42633,7 +42633,7 @@ export namespace Prisma {
     landlordRentSharePct?: boolean
     managerRentSharePct?: boolean
     paystackSplitCode?: boolean
-    agentFeeRecipientCognitoId?: boolean
+    agentFeeRecipientAuthId?: boolean
     agentFeeRecipientType?: boolean
     latePenaltyHavynPct?: boolean
     latePenaltyLandlordPct?: boolean
@@ -42650,7 +42650,7 @@ export namespace Prisma {
     landlordRentSharePct?: boolean
     managerRentSharePct?: boolean
     paystackSplitCode?: boolean
-    agentFeeRecipientCognitoId?: boolean
+    agentFeeRecipientAuthId?: boolean
     agentFeeRecipientType?: boolean
     latePenaltyHavynPct?: boolean
     latePenaltyLandlordPct?: boolean
@@ -42659,7 +42659,7 @@ export namespace Prisma {
     updatedByAdminId?: boolean
   }
 
-  export type PropertyPayoutConfigOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "propertyId" | "havynRentSharePct" | "landlordRentSharePct" | "managerRentSharePct" | "paystackSplitCode" | "agentFeeRecipientCognitoId" | "agentFeeRecipientType" | "latePenaltyHavynPct" | "latePenaltyLandlordPct" | "createdAt" | "updatedAt" | "updatedByAdminId", ExtArgs["result"]["propertyPayoutConfig"]>
+  export type PropertyPayoutConfigOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "propertyId" | "havynRentSharePct" | "landlordRentSharePct" | "managerRentSharePct" | "paystackSplitCode" | "agentFeeRecipientAuthId" | "agentFeeRecipientType" | "latePenaltyHavynPct" | "latePenaltyLandlordPct" | "createdAt" | "updatedAt" | "updatedByAdminId", ExtArgs["result"]["propertyPayoutConfig"]>
   export type PropertyPayoutConfigInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     property?: boolean | PropertyDefaultArgs<ExtArgs>
   }
@@ -42682,7 +42682,7 @@ export namespace Prisma {
       landlordRentSharePct: number
       managerRentSharePct: number
       paystackSplitCode: string | null
-      agentFeeRecipientCognitoId: string | null
+      agentFeeRecipientAuthId: string | null
       agentFeeRecipientType: string | null
       latePenaltyHavynPct: number
       latePenaltyLandlordPct: number
@@ -43119,7 +43119,7 @@ export namespace Prisma {
     readonly landlordRentSharePct: FieldRef<"PropertyPayoutConfig", 'Float'>
     readonly managerRentSharePct: FieldRef<"PropertyPayoutConfig", 'Float'>
     readonly paystackSplitCode: FieldRef<"PropertyPayoutConfig", 'String'>
-    readonly agentFeeRecipientCognitoId: FieldRef<"PropertyPayoutConfig", 'String'>
+    readonly agentFeeRecipientAuthId: FieldRef<"PropertyPayoutConfig", 'String'>
     readonly agentFeeRecipientType: FieldRef<"PropertyPayoutConfig", 'String'>
     readonly latePenaltyHavynPct: FieldRef<"PropertyPayoutConfig", 'Float'>
     readonly latePenaltyLandlordPct: FieldRef<"PropertyPayoutConfig", 'Float'>
@@ -43569,7 +43569,7 @@ export namespace Prisma {
   export type DepositClaimMinAggregateOutputType = {
     id: number | null
     escrowHoldId: number | null
-    claimantCognitoId: string | null
+    claimantAuthId: string | null
     claimantRole: string | null
     claimAmount: number | null
     reason: string | null
@@ -43585,7 +43585,7 @@ export namespace Prisma {
   export type DepositClaimMaxAggregateOutputType = {
     id: number | null
     escrowHoldId: number | null
-    claimantCognitoId: string | null
+    claimantAuthId: string | null
     claimantRole: string | null
     claimAmount: number | null
     reason: string | null
@@ -43601,7 +43601,7 @@ export namespace Prisma {
   export type DepositClaimCountAggregateOutputType = {
     id: number
     escrowHoldId: number
-    claimantCognitoId: number
+    claimantAuthId: number
     claimantRole: number
     claimAmount: number
     reason: number
@@ -43635,7 +43635,7 @@ export namespace Prisma {
   export type DepositClaimMinAggregateInputType = {
     id?: true
     escrowHoldId?: true
-    claimantCognitoId?: true
+    claimantAuthId?: true
     claimantRole?: true
     claimAmount?: true
     reason?: true
@@ -43651,7 +43651,7 @@ export namespace Prisma {
   export type DepositClaimMaxAggregateInputType = {
     id?: true
     escrowHoldId?: true
-    claimantCognitoId?: true
+    claimantAuthId?: true
     claimantRole?: true
     claimAmount?: true
     reason?: true
@@ -43667,7 +43667,7 @@ export namespace Prisma {
   export type DepositClaimCountAggregateInputType = {
     id?: true
     escrowHoldId?: true
-    claimantCognitoId?: true
+    claimantAuthId?: true
     claimantRole?: true
     claimAmount?: true
     reason?: true
@@ -43772,7 +43772,7 @@ export namespace Prisma {
   export type DepositClaimGroupByOutputType = {
     id: number
     escrowHoldId: number
-    claimantCognitoId: string
+    claimantAuthId: string
     claimantRole: string
     claimAmount: number
     reason: string
@@ -43809,7 +43809,7 @@ export namespace Prisma {
   export type DepositClaimSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     escrowHoldId?: boolean
-    claimantCognitoId?: boolean
+    claimantAuthId?: boolean
     claimantRole?: boolean
     claimAmount?: boolean
     reason?: boolean
@@ -43828,7 +43828,7 @@ export namespace Prisma {
   export type DepositClaimSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     escrowHoldId?: boolean
-    claimantCognitoId?: boolean
+    claimantAuthId?: boolean
     claimantRole?: boolean
     claimAmount?: boolean
     reason?: boolean
@@ -43847,7 +43847,7 @@ export namespace Prisma {
   export type DepositClaimSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     escrowHoldId?: boolean
-    claimantCognitoId?: boolean
+    claimantAuthId?: boolean
     claimantRole?: boolean
     claimAmount?: boolean
     reason?: boolean
@@ -43866,7 +43866,7 @@ export namespace Prisma {
   export type DepositClaimSelectScalar = {
     id?: boolean
     escrowHoldId?: boolean
-    claimantCognitoId?: boolean
+    claimantAuthId?: boolean
     claimantRole?: boolean
     claimAmount?: boolean
     reason?: boolean
@@ -43881,7 +43881,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type DepositClaimOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "escrowHoldId" | "claimantCognitoId" | "claimantRole" | "claimAmount" | "reason" | "evidenceUrls" | "status" | "adjudicatorAdminId" | "adjudicationReason" | "adjudicatedSplit" | "adjudicatedAt" | "tenantDisputeReason" | "tenantDisputedAt" | "createdAt", ExtArgs["result"]["depositClaim"]>
+  export type DepositClaimOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "escrowHoldId" | "claimantAuthId" | "claimantRole" | "claimAmount" | "reason" | "evidenceUrls" | "status" | "adjudicatorAdminId" | "adjudicationReason" | "adjudicatedSplit" | "adjudicatedAt" | "tenantDisputeReason" | "tenantDisputedAt" | "createdAt", ExtArgs["result"]["depositClaim"]>
   export type DepositClaimInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     escrowHold?: boolean | EscrowHoldDefaultArgs<ExtArgs>
   }
@@ -43900,7 +43900,7 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: number
       escrowHoldId: number
-      claimantCognitoId: string
+      claimantAuthId: string
       claimantRole: string
       claimAmount: number
       reason: string
@@ -44339,7 +44339,7 @@ export namespace Prisma {
   interface DepositClaimFieldRefs {
     readonly id: FieldRef<"DepositClaim", 'Int'>
     readonly escrowHoldId: FieldRef<"DepositClaim", 'Int'>
-    readonly claimantCognitoId: FieldRef<"DepositClaim", 'String'>
+    readonly claimantAuthId: FieldRef<"DepositClaim", 'String'>
     readonly claimantRole: FieldRef<"DepositClaim", 'String'>
     readonly claimAmount: FieldRef<"DepositClaim", 'Float'>
     readonly reason: FieldRef<"DepositClaim", 'String'>
@@ -44806,7 +44806,7 @@ export namespace Prisma {
     id: number | null
     leaseId: number | null
     applicationId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     rentAmount: number | null
     agencyFee: number | null
     legalFee: number | null
@@ -44823,7 +44823,7 @@ export namespace Prisma {
     id: number | null
     leaseId: number | null
     applicationId: number | null
-    tenantCognitoId: string | null
+    tenantAuthId: string | null
     rentAmount: number | null
     agencyFee: number | null
     legalFee: number | null
@@ -44840,7 +44840,7 @@ export namespace Prisma {
     id: number
     leaseId: number
     applicationId: number
-    tenantCognitoId: number
+    tenantAuthId: number
     rentAmount: number
     agencyFee: number
     legalFee: number
@@ -44883,7 +44883,7 @@ export namespace Prisma {
     id?: true
     leaseId?: true
     applicationId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     rentAmount?: true
     agencyFee?: true
     legalFee?: true
@@ -44900,7 +44900,7 @@ export namespace Prisma {
     id?: true
     leaseId?: true
     applicationId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     rentAmount?: true
     agencyFee?: true
     legalFee?: true
@@ -44917,7 +44917,7 @@ export namespace Prisma {
     id?: true
     leaseId?: true
     applicationId?: true
-    tenantCognitoId?: true
+    tenantAuthId?: true
     rentAmount?: true
     agencyFee?: true
     legalFee?: true
@@ -45021,7 +45021,7 @@ export namespace Prisma {
     id: number
     leaseId: number | null
     applicationId: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     rentAmount: number
     agencyFee: number | null
     legalFee: number | null
@@ -45057,7 +45057,7 @@ export namespace Prisma {
     id?: boolean
     leaseId?: boolean
     applicationId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     rentAmount?: boolean
     agencyFee?: boolean
     legalFee?: boolean
@@ -45078,7 +45078,7 @@ export namespace Prisma {
     id?: boolean
     leaseId?: boolean
     applicationId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     rentAmount?: boolean
     agencyFee?: boolean
     legalFee?: boolean
@@ -45097,7 +45097,7 @@ export namespace Prisma {
     id?: boolean
     leaseId?: boolean
     applicationId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     rentAmount?: boolean
     agencyFee?: boolean
     legalFee?: boolean
@@ -45116,7 +45116,7 @@ export namespace Prisma {
     id?: boolean
     leaseId?: boolean
     applicationId?: boolean
-    tenantCognitoId?: boolean
+    tenantAuthId?: boolean
     rentAmount?: boolean
     agencyFee?: boolean
     legalFee?: boolean
@@ -45129,7 +45129,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type MoveInInvoiceOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "leaseId" | "applicationId" | "tenantCognitoId" | "rentAmount" | "agencyFee" | "legalFee" | "serviceFee" | "securityDeposit" | "totalAmount" | "status" | "paystackReference" | "paidAt" | "createdAt", ExtArgs["result"]["moveInInvoice"]>
+  export type MoveInInvoiceOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "leaseId" | "applicationId" | "tenantAuthId" | "rentAmount" | "agencyFee" | "legalFee" | "serviceFee" | "securityDeposit" | "totalAmount" | "status" | "paystackReference" | "paidAt" | "createdAt", ExtArgs["result"]["moveInInvoice"]>
   export type MoveInInvoiceInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     lease?: boolean | MoveInInvoice$leaseArgs<ExtArgs>
     application?: boolean | MoveInInvoice$applicationArgs<ExtArgs>
@@ -45156,7 +45156,7 @@ export namespace Prisma {
       id: number
       leaseId: number | null
       applicationId: number | null
-      tenantCognitoId: string
+      tenantAuthId: string
       rentAmount: number
       agencyFee: number | null
       legalFee: number | null
@@ -45596,7 +45596,7 @@ export namespace Prisma {
     readonly id: FieldRef<"MoveInInvoice", 'Int'>
     readonly leaseId: FieldRef<"MoveInInvoice", 'Int'>
     readonly applicationId: FieldRef<"MoveInInvoice", 'Int'>
-    readonly tenantCognitoId: FieldRef<"MoveInInvoice", 'String'>
+    readonly tenantAuthId: FieldRef<"MoveInInvoice", 'String'>
     readonly rentAmount: FieldRef<"MoveInInvoice", 'Float'>
     readonly agencyFee: FieldRef<"MoveInInvoice", 'Float'>
     readonly legalFee: FieldRef<"MoveInInvoice", 'Float'>
@@ -46107,7 +46107,7 @@ export namespace Prisma {
 
   export type VerificationAppealMinAggregateOutputType = {
     id: number | null
-    cognitoId: string | null
+    authId: string | null
     userType: string | null
     reason: string | null
     status: $Enums.AppealStatus | null
@@ -46119,7 +46119,7 @@ export namespace Prisma {
 
   export type VerificationAppealMaxAggregateOutputType = {
     id: number | null
-    cognitoId: string | null
+    authId: string | null
     userType: string | null
     reason: string | null
     status: $Enums.AppealStatus | null
@@ -46131,7 +46131,7 @@ export namespace Prisma {
 
   export type VerificationAppealCountAggregateOutputType = {
     id: number
-    cognitoId: number
+    authId: number
     userType: number
     reason: number
     documentUrls: number
@@ -46156,7 +46156,7 @@ export namespace Prisma {
 
   export type VerificationAppealMinAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     userType?: true
     reason?: true
     status?: true
@@ -46168,7 +46168,7 @@ export namespace Prisma {
 
   export type VerificationAppealMaxAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     userType?: true
     reason?: true
     status?: true
@@ -46180,7 +46180,7 @@ export namespace Prisma {
 
   export type VerificationAppealCountAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     userType?: true
     reason?: true
     documentUrls?: true
@@ -46280,7 +46280,7 @@ export namespace Prisma {
 
   export type VerificationAppealGroupByOutputType = {
     id: number
-    cognitoId: string
+    authId: string
     userType: string
     reason: string
     documentUrls: string[]
@@ -46312,7 +46312,7 @@ export namespace Prisma {
 
   export type VerificationAppealSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     userType?: boolean
     reason?: boolean
     documentUrls?: boolean
@@ -46325,7 +46325,7 @@ export namespace Prisma {
 
   export type VerificationAppealSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     userType?: boolean
     reason?: boolean
     documentUrls?: boolean
@@ -46338,7 +46338,7 @@ export namespace Prisma {
 
   export type VerificationAppealSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     userType?: boolean
     reason?: boolean
     documentUrls?: boolean
@@ -46351,7 +46351,7 @@ export namespace Prisma {
 
   export type VerificationAppealSelectScalar = {
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     userType?: boolean
     reason?: boolean
     documentUrls?: boolean
@@ -46362,14 +46362,14 @@ export namespace Prisma {
     reviewedAt?: boolean
   }
 
-  export type VerificationAppealOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "cognitoId" | "userType" | "reason" | "documentUrls" | "status" | "adminNote" | "reviewedBy" | "createdAt" | "reviewedAt", ExtArgs["result"]["verificationAppeal"]>
+  export type VerificationAppealOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authId" | "userType" | "reason" | "documentUrls" | "status" | "adminNote" | "reviewedBy" | "createdAt" | "reviewedAt", ExtArgs["result"]["verificationAppeal"]>
 
   export type $VerificationAppealPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "VerificationAppeal"
     objects: {}
     scalars: $Extensions.GetPayloadResult<{
       id: number
-      cognitoId: string
+      authId: string
       userType: string
       reason: string
       documentUrls: string[]
@@ -46802,7 +46802,7 @@ export namespace Prisma {
    */
   interface VerificationAppealFieldRefs {
     readonly id: FieldRef<"VerificationAppeal", 'Int'>
-    readonly cognitoId: FieldRef<"VerificationAppeal", 'String'>
+    readonly authId: FieldRef<"VerificationAppeal", 'String'>
     readonly userType: FieldRef<"VerificationAppeal", 'String'>
     readonly reason: FieldRef<"VerificationAppeal", 'String'>
     readonly documentUrls: FieldRef<"VerificationAppeal", 'String[]'>
@@ -47213,7 +47213,7 @@ export namespace Prisma {
     category: $Enums.TicketCategory | null
     priority: $Enums.TicketPriority | null
     status: $Enums.TicketStatus | null
-    creatorCognitoId: string | null
+    creatorAuthId: string | null
     creatorType: string | null
     assignedAdminId: number | null
     propertyId: number | null
@@ -47237,7 +47237,7 @@ export namespace Prisma {
     category: $Enums.TicketCategory | null
     priority: $Enums.TicketPriority | null
     status: $Enums.TicketStatus | null
-    creatorCognitoId: string | null
+    creatorAuthId: string | null
     creatorType: string | null
     assignedAdminId: number | null
     propertyId: number | null
@@ -47261,7 +47261,7 @@ export namespace Prisma {
     category: number
     priority: number
     status: number
-    creatorCognitoId: number
+    creatorAuthId: number
     creatorType: number
     assignedAdminId: number
     propertyId: number
@@ -47304,7 +47304,7 @@ export namespace Prisma {
     category?: true
     priority?: true
     status?: true
-    creatorCognitoId?: true
+    creatorAuthId?: true
     creatorType?: true
     assignedAdminId?: true
     propertyId?: true
@@ -47328,7 +47328,7 @@ export namespace Prisma {
     category?: true
     priority?: true
     status?: true
-    creatorCognitoId?: true
+    creatorAuthId?: true
     creatorType?: true
     assignedAdminId?: true
     propertyId?: true
@@ -47352,7 +47352,7 @@ export namespace Prisma {
     category?: true
     priority?: true
     status?: true
-    creatorCognitoId?: true
+    creatorAuthId?: true
     creatorType?: true
     assignedAdminId?: true
     propertyId?: true
@@ -47464,7 +47464,7 @@ export namespace Prisma {
     category: $Enums.TicketCategory
     priority: $Enums.TicketPriority
     status: $Enums.TicketStatus
-    creatorCognitoId: string
+    creatorAuthId: string
     creatorType: string
     assignedAdminId: number | null
     propertyId: number | null
@@ -47508,7 +47508,7 @@ export namespace Prisma {
     category?: boolean
     priority?: boolean
     status?: boolean
-    creatorCognitoId?: boolean
+    creatorAuthId?: boolean
     creatorType?: boolean
     assignedAdminId?: boolean
     propertyId?: boolean
@@ -47537,7 +47537,7 @@ export namespace Prisma {
     category?: boolean
     priority?: boolean
     status?: boolean
-    creatorCognitoId?: boolean
+    creatorAuthId?: boolean
     creatorType?: boolean
     assignedAdminId?: boolean
     propertyId?: boolean
@@ -47564,7 +47564,7 @@ export namespace Prisma {
     category?: boolean
     priority?: boolean
     status?: boolean
-    creatorCognitoId?: boolean
+    creatorAuthId?: boolean
     creatorType?: boolean
     assignedAdminId?: boolean
     propertyId?: boolean
@@ -47591,7 +47591,7 @@ export namespace Prisma {
     category?: boolean
     priority?: boolean
     status?: boolean
-    creatorCognitoId?: boolean
+    creatorAuthId?: boolean
     creatorType?: boolean
     assignedAdminId?: boolean
     propertyId?: boolean
@@ -47608,7 +47608,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type SupportTicketOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "ticketNumber" | "subject" | "description" | "category" | "priority" | "status" | "creatorCognitoId" | "creatorType" | "assignedAdminId" | "propertyId" | "leaseId" | "paymentReference" | "attachmentUrls" | "satisfactionRating" | "satisfactionComment" | "slaDeadline" | "firstResponseAt" | "resolvedAt" | "closedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["supportTicket"]>
+  export type SupportTicketOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "ticketNumber" | "subject" | "description" | "category" | "priority" | "status" | "creatorAuthId" | "creatorType" | "assignedAdminId" | "propertyId" | "leaseId" | "paymentReference" | "attachmentUrls" | "satisfactionRating" | "satisfactionComment" | "slaDeadline" | "firstResponseAt" | "resolvedAt" | "closedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["supportTicket"]>
   export type SupportTicketInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     assignedAdmin?: boolean | SupportTicket$assignedAdminArgs<ExtArgs>
     property?: boolean | SupportTicket$propertyArgs<ExtArgs>
@@ -47639,7 +47639,7 @@ export namespace Prisma {
       category: $Enums.TicketCategory
       priority: $Enums.TicketPriority
       status: $Enums.TicketStatus
-      creatorCognitoId: string
+      creatorAuthId: string
       creatorType: string
       assignedAdminId: number | null
       propertyId: number | null
@@ -48087,7 +48087,7 @@ export namespace Prisma {
     readonly category: FieldRef<"SupportTicket", 'TicketCategory'>
     readonly priority: FieldRef<"SupportTicket", 'TicketPriority'>
     readonly status: FieldRef<"SupportTicket", 'TicketStatus'>
-    readonly creatorCognitoId: FieldRef<"SupportTicket", 'String'>
+    readonly creatorAuthId: FieldRef<"SupportTicket", 'String'>
     readonly creatorType: FieldRef<"SupportTicket", 'String'>
     readonly assignedAdminId: FieldRef<"SupportTicket", 'Int'>
     readonly propertyId: FieldRef<"SupportTicket", 'Int'>
@@ -48603,7 +48603,7 @@ export namespace Prisma {
   export type TicketReplyMinAggregateOutputType = {
     id: number | null
     ticketId: number | null
-    senderCognitoId: string | null
+    senderAuthId: string | null
     senderType: string | null
     senderName: string | null
     content: string | null
@@ -48614,7 +48614,7 @@ export namespace Prisma {
   export type TicketReplyMaxAggregateOutputType = {
     id: number | null
     ticketId: number | null
-    senderCognitoId: string | null
+    senderAuthId: string | null
     senderType: string | null
     senderName: string | null
     content: string | null
@@ -48625,7 +48625,7 @@ export namespace Prisma {
   export type TicketReplyCountAggregateOutputType = {
     id: number
     ticketId: number
-    senderCognitoId: number
+    senderAuthId: number
     senderType: number
     senderName: number
     content: number
@@ -48649,7 +48649,7 @@ export namespace Prisma {
   export type TicketReplyMinAggregateInputType = {
     id?: true
     ticketId?: true
-    senderCognitoId?: true
+    senderAuthId?: true
     senderType?: true
     senderName?: true
     content?: true
@@ -48660,7 +48660,7 @@ export namespace Prisma {
   export type TicketReplyMaxAggregateInputType = {
     id?: true
     ticketId?: true
-    senderCognitoId?: true
+    senderAuthId?: true
     senderType?: true
     senderName?: true
     content?: true
@@ -48671,7 +48671,7 @@ export namespace Prisma {
   export type TicketReplyCountAggregateInputType = {
     id?: true
     ticketId?: true
-    senderCognitoId?: true
+    senderAuthId?: true
     senderType?: true
     senderName?: true
     content?: true
@@ -48770,7 +48770,7 @@ export namespace Prisma {
   export type TicketReplyGroupByOutputType = {
     id: number
     ticketId: number
-    senderCognitoId: string
+    senderAuthId: string
     senderType: string
     senderName: string
     content: string
@@ -48801,7 +48801,7 @@ export namespace Prisma {
   export type TicketReplySelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     ticketId?: boolean
-    senderCognitoId?: boolean
+    senderAuthId?: boolean
     senderType?: boolean
     senderName?: boolean
     content?: boolean
@@ -48814,7 +48814,7 @@ export namespace Prisma {
   export type TicketReplySelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     ticketId?: boolean
-    senderCognitoId?: boolean
+    senderAuthId?: boolean
     senderType?: boolean
     senderName?: boolean
     content?: boolean
@@ -48827,7 +48827,7 @@ export namespace Prisma {
   export type TicketReplySelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     ticketId?: boolean
-    senderCognitoId?: boolean
+    senderAuthId?: boolean
     senderType?: boolean
     senderName?: boolean
     content?: boolean
@@ -48840,7 +48840,7 @@ export namespace Prisma {
   export type TicketReplySelectScalar = {
     id?: boolean
     ticketId?: boolean
-    senderCognitoId?: boolean
+    senderAuthId?: boolean
     senderType?: boolean
     senderName?: boolean
     content?: boolean
@@ -48849,7 +48849,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type TicketReplyOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "ticketId" | "senderCognitoId" | "senderType" | "senderName" | "content" | "attachmentUrls" | "isInternal" | "createdAt", ExtArgs["result"]["ticketReply"]>
+  export type TicketReplyOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "ticketId" | "senderAuthId" | "senderType" | "senderName" | "content" | "attachmentUrls" | "isInternal" | "createdAt", ExtArgs["result"]["ticketReply"]>
   export type TicketReplyInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     ticket?: boolean | SupportTicketDefaultArgs<ExtArgs>
   }
@@ -48868,7 +48868,7 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: number
       ticketId: number
-      senderCognitoId: string
+      senderAuthId: string
       senderType: string
       senderName: string
       content: string
@@ -49301,7 +49301,7 @@ export namespace Prisma {
   interface TicketReplyFieldRefs {
     readonly id: FieldRef<"TicketReply", 'Int'>
     readonly ticketId: FieldRef<"TicketReply", 'Int'>
-    readonly senderCognitoId: FieldRef<"TicketReply", 'String'>
+    readonly senderAuthId: FieldRef<"TicketReply", 'String'>
     readonly senderType: FieldRef<"TicketReply", 'String'>
     readonly senderName: FieldRef<"TicketReply", 'String'>
     readonly content: FieldRef<"TicketReply", 'String'>
@@ -56280,7 +56280,7 @@ export namespace Prisma {
 
   export type UserMfaMinAggregateOutputType = {
     id: number | null
-    userCognitoId: string | null
+    userAuthId: string | null
     userType: string | null
     totpSecretEncrypted: string | null
     totpSecretIv: string | null
@@ -56291,7 +56291,7 @@ export namespace Prisma {
 
   export type UserMfaMaxAggregateOutputType = {
     id: number | null
-    userCognitoId: string | null
+    userAuthId: string | null
     userType: string | null
     totpSecretEncrypted: string | null
     totpSecretIv: string | null
@@ -56302,7 +56302,7 @@ export namespace Prisma {
 
   export type UserMfaCountAggregateOutputType = {
     id: number
-    userCognitoId: number
+    userAuthId: number
     userType: number
     totpSecretEncrypted: number
     totpSecretIv: number
@@ -56324,7 +56324,7 @@ export namespace Prisma {
 
   export type UserMfaMinAggregateInputType = {
     id?: true
-    userCognitoId?: true
+    userAuthId?: true
     userType?: true
     totpSecretEncrypted?: true
     totpSecretIv?: true
@@ -56335,7 +56335,7 @@ export namespace Prisma {
 
   export type UserMfaMaxAggregateInputType = {
     id?: true
-    userCognitoId?: true
+    userAuthId?: true
     userType?: true
     totpSecretEncrypted?: true
     totpSecretIv?: true
@@ -56346,7 +56346,7 @@ export namespace Prisma {
 
   export type UserMfaCountAggregateInputType = {
     id?: true
-    userCognitoId?: true
+    userAuthId?: true
     userType?: true
     totpSecretEncrypted?: true
     totpSecretIv?: true
@@ -56445,7 +56445,7 @@ export namespace Prisma {
 
   export type UserMfaGroupByOutputType = {
     id: number
-    userCognitoId: string
+    userAuthId: string
     userType: string
     totpSecretEncrypted: string
     totpSecretIv: string
@@ -56476,7 +56476,7 @@ export namespace Prisma {
 
   export type UserMfaSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    userCognitoId?: boolean
+    userAuthId?: boolean
     userType?: boolean
     totpSecretEncrypted?: boolean
     totpSecretIv?: boolean
@@ -56488,7 +56488,7 @@ export namespace Prisma {
 
   export type UserMfaSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    userCognitoId?: boolean
+    userAuthId?: boolean
     userType?: boolean
     totpSecretEncrypted?: boolean
     totpSecretIv?: boolean
@@ -56500,7 +56500,7 @@ export namespace Prisma {
 
   export type UserMfaSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    userCognitoId?: boolean
+    userAuthId?: boolean
     userType?: boolean
     totpSecretEncrypted?: boolean
     totpSecretIv?: boolean
@@ -56512,7 +56512,7 @@ export namespace Prisma {
 
   export type UserMfaSelectScalar = {
     id?: boolean
-    userCognitoId?: boolean
+    userAuthId?: boolean
     userType?: boolean
     totpSecretEncrypted?: boolean
     totpSecretIv?: boolean
@@ -56522,14 +56522,14 @@ export namespace Prisma {
     enabled?: boolean
   }
 
-  export type UserMfaOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userCognitoId" | "userType" | "totpSecretEncrypted" | "totpSecretIv" | "backupCodesHashed" | "enrolledAt" | "lastVerifiedAt" | "enabled", ExtArgs["result"]["userMfa"]>
+  export type UserMfaOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userAuthId" | "userType" | "totpSecretEncrypted" | "totpSecretIv" | "backupCodesHashed" | "enrolledAt" | "lastVerifiedAt" | "enabled", ExtArgs["result"]["userMfa"]>
 
   export type $UserMfaPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "UserMfa"
     objects: {}
     scalars: $Extensions.GetPayloadResult<{
       id: number
-      userCognitoId: string
+      userAuthId: string
       userType: string
       totpSecretEncrypted: string
       totpSecretIv: string
@@ -56961,7 +56961,7 @@ export namespace Prisma {
    */
   interface UserMfaFieldRefs {
     readonly id: FieldRef<"UserMfa", 'Int'>
-    readonly userCognitoId: FieldRef<"UserMfa", 'String'>
+    readonly userAuthId: FieldRef<"UserMfa", 'String'>
     readonly userType: FieldRef<"UserMfa", 'String'>
     readonly totpSecretEncrypted: FieldRef<"UserMfa", 'String'>
     readonly totpSecretIv: FieldRef<"UserMfa", 'String'>
@@ -57357,7 +57357,7 @@ export namespace Prisma {
 
   export type MfaVerificationMinAggregateOutputType = {
     id: bigint | null
-    userCognitoId: string | null
+    userAuthId: string | null
     verifiedAt: Date | null
     verificationFor: string | null
     ipAddress: string | null
@@ -57365,7 +57365,7 @@ export namespace Prisma {
 
   export type MfaVerificationMaxAggregateOutputType = {
     id: bigint | null
-    userCognitoId: string | null
+    userAuthId: string | null
     verifiedAt: Date | null
     verificationFor: string | null
     ipAddress: string | null
@@ -57373,7 +57373,7 @@ export namespace Prisma {
 
   export type MfaVerificationCountAggregateOutputType = {
     id: number
-    userCognitoId: number
+    userAuthId: number
     verifiedAt: number
     verificationFor: number
     ipAddress: number
@@ -57391,7 +57391,7 @@ export namespace Prisma {
 
   export type MfaVerificationMinAggregateInputType = {
     id?: true
-    userCognitoId?: true
+    userAuthId?: true
     verifiedAt?: true
     verificationFor?: true
     ipAddress?: true
@@ -57399,7 +57399,7 @@ export namespace Prisma {
 
   export type MfaVerificationMaxAggregateInputType = {
     id?: true
-    userCognitoId?: true
+    userAuthId?: true
     verifiedAt?: true
     verificationFor?: true
     ipAddress?: true
@@ -57407,7 +57407,7 @@ export namespace Prisma {
 
   export type MfaVerificationCountAggregateInputType = {
     id?: true
-    userCognitoId?: true
+    userAuthId?: true
     verifiedAt?: true
     verificationFor?: true
     ipAddress?: true
@@ -57502,7 +57502,7 @@ export namespace Prisma {
 
   export type MfaVerificationGroupByOutputType = {
     id: bigint
-    userCognitoId: string
+    userAuthId: string
     verifiedAt: Date
     verificationFor: string | null
     ipAddress: string | null
@@ -57529,7 +57529,7 @@ export namespace Prisma {
 
   export type MfaVerificationSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    userCognitoId?: boolean
+    userAuthId?: boolean
     verifiedAt?: boolean
     verificationFor?: boolean
     ipAddress?: boolean
@@ -57537,7 +57537,7 @@ export namespace Prisma {
 
   export type MfaVerificationSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    userCognitoId?: boolean
+    userAuthId?: boolean
     verifiedAt?: boolean
     verificationFor?: boolean
     ipAddress?: boolean
@@ -57545,7 +57545,7 @@ export namespace Prisma {
 
   export type MfaVerificationSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    userCognitoId?: boolean
+    userAuthId?: boolean
     verifiedAt?: boolean
     verificationFor?: boolean
     ipAddress?: boolean
@@ -57553,20 +57553,20 @@ export namespace Prisma {
 
   export type MfaVerificationSelectScalar = {
     id?: boolean
-    userCognitoId?: boolean
+    userAuthId?: boolean
     verifiedAt?: boolean
     verificationFor?: boolean
     ipAddress?: boolean
   }
 
-  export type MfaVerificationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userCognitoId" | "verifiedAt" | "verificationFor" | "ipAddress", ExtArgs["result"]["mfaVerification"]>
+  export type MfaVerificationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userAuthId" | "verifiedAt" | "verificationFor" | "ipAddress", ExtArgs["result"]["mfaVerification"]>
 
   export type $MfaVerificationPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "MfaVerification"
     objects: {}
     scalars: $Extensions.GetPayloadResult<{
       id: bigint
-      userCognitoId: string
+      userAuthId: string
       verifiedAt: Date
       verificationFor: string | null
       ipAddress: string | null
@@ -57994,7 +57994,7 @@ export namespace Prisma {
    */
   interface MfaVerificationFieldRefs {
     readonly id: FieldRef<"MfaVerification", 'BigInt'>
-    readonly userCognitoId: FieldRef<"MfaVerification", 'String'>
+    readonly userAuthId: FieldRef<"MfaVerification", 'String'>
     readonly verifiedAt: FieldRef<"MfaVerification", 'DateTime'>
     readonly verificationFor: FieldRef<"MfaVerification", 'String'>
     readonly ipAddress: FieldRef<"MfaVerification", 'String'>
@@ -58392,7 +58392,7 @@ export namespace Prisma {
     inviteTokenHash: string | null
     expiresAt: Date | null
     acceptedAt: Date | null
-    cognitoId: string | null
+    authId: string | null
     status: $Enums.AdminInvitationStatus | null
     activatedBy: string | null
     activatedAt: Date | null
@@ -58412,7 +58412,7 @@ export namespace Prisma {
     inviteTokenHash: string | null
     expiresAt: Date | null
     acceptedAt: Date | null
-    cognitoId: string | null
+    authId: string | null
     status: $Enums.AdminInvitationStatus | null
     activatedBy: string | null
     activatedAt: Date | null
@@ -58433,7 +58433,7 @@ export namespace Prisma {
     ipAllowlist: number
     expiresAt: number
     acceptedAt: number
-    cognitoId: number
+    authId: number
     status: number
     activatedBy: number
     activatedAt: number
@@ -58463,7 +58463,7 @@ export namespace Prisma {
     inviteTokenHash?: true
     expiresAt?: true
     acceptedAt?: true
-    cognitoId?: true
+    authId?: true
     status?: true
     activatedBy?: true
     activatedAt?: true
@@ -58483,7 +58483,7 @@ export namespace Prisma {
     inviteTokenHash?: true
     expiresAt?: true
     acceptedAt?: true
-    cognitoId?: true
+    authId?: true
     status?: true
     activatedBy?: true
     activatedAt?: true
@@ -58504,7 +58504,7 @@ export namespace Prisma {
     ipAllowlist?: true
     expiresAt?: true
     acceptedAt?: true
-    cognitoId?: true
+    authId?: true
     status?: true
     activatedBy?: true
     activatedAt?: true
@@ -58612,7 +58612,7 @@ export namespace Prisma {
     ipAllowlist: string[]
     expiresAt: Date
     acceptedAt: Date | null
-    cognitoId: string | null
+    authId: string | null
     status: $Enums.AdminInvitationStatus
     activatedBy: string | null
     activatedAt: Date | null
@@ -58652,7 +58652,7 @@ export namespace Prisma {
     ipAllowlist?: boolean
     expiresAt?: boolean
     acceptedAt?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     status?: boolean
     activatedBy?: boolean
     activatedAt?: boolean
@@ -58673,7 +58673,7 @@ export namespace Prisma {
     ipAllowlist?: boolean
     expiresAt?: boolean
     acceptedAt?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     status?: boolean
     activatedBy?: boolean
     activatedAt?: boolean
@@ -58694,7 +58694,7 @@ export namespace Prisma {
     ipAllowlist?: boolean
     expiresAt?: boolean
     acceptedAt?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     status?: boolean
     activatedBy?: boolean
     activatedAt?: boolean
@@ -58715,7 +58715,7 @@ export namespace Prisma {
     ipAllowlist?: boolean
     expiresAt?: boolean
     acceptedAt?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     status?: boolean
     activatedBy?: boolean
     activatedAt?: boolean
@@ -58727,7 +58727,7 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type AdminInvitationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "role" | "invitedBy" | "inviteTokenHash" | "ipAllowlist" | "expiresAt" | "acceptedAt" | "cognitoId" | "status" | "activatedBy" | "activatedAt" | "secondApprovalBy" | "secondApprovalAt" | "revokedBy" | "revokedAt" | "revokedReason" | "createdAt", ExtArgs["result"]["adminInvitation"]>
+  export type AdminInvitationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "role" | "invitedBy" | "inviteTokenHash" | "ipAllowlist" | "expiresAt" | "acceptedAt" | "authId" | "status" | "activatedBy" | "activatedAt" | "secondApprovalBy" | "secondApprovalAt" | "revokedBy" | "revokedAt" | "revokedReason" | "createdAt", ExtArgs["result"]["adminInvitation"]>
 
   export type $AdminInvitationPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "AdminInvitation"
@@ -58741,7 +58741,7 @@ export namespace Prisma {
       ipAllowlist: string[]
       expiresAt: Date
       acceptedAt: Date | null
-      cognitoId: string | null
+      authId: string | null
       status: $Enums.AdminInvitationStatus
       activatedBy: string | null
       activatedAt: Date | null
@@ -59182,7 +59182,7 @@ export namespace Prisma {
     readonly ipAllowlist: FieldRef<"AdminInvitation", 'String[]'>
     readonly expiresAt: FieldRef<"AdminInvitation", 'DateTime'>
     readonly acceptedAt: FieldRef<"AdminInvitation", 'DateTime'>
-    readonly cognitoId: FieldRef<"AdminInvitation", 'String'>
+    readonly authId: FieldRef<"AdminInvitation", 'String'>
     readonly status: FieldRef<"AdminInvitation", 'AdminInvitationStatus'>
     readonly activatedBy: FieldRef<"AdminInvitation", 'String'>
     readonly activatedAt: FieldRef<"AdminInvitation", 'DateTime'>
@@ -60748,7 +60748,7 @@ export namespace Prisma {
 
   export type AccountDeletionMinAggregateOutputType = {
     id: number | null
-    cognitoId: string | null
+    authId: string | null
     userType: string | null
     status: string | null
     requestedBy: string | null
@@ -60761,7 +60761,7 @@ export namespace Prisma {
 
   export type AccountDeletionMaxAggregateOutputType = {
     id: number | null
-    cognitoId: string | null
+    authId: string | null
     userType: string | null
     status: string | null
     requestedBy: string | null
@@ -60774,7 +60774,7 @@ export namespace Prisma {
 
   export type AccountDeletionCountAggregateOutputType = {
     id: number
-    cognitoId: number
+    authId: number
     userType: number
     status: number
     requestedBy: number
@@ -60798,7 +60798,7 @@ export namespace Prisma {
 
   export type AccountDeletionMinAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     userType?: true
     status?: true
     requestedBy?: true
@@ -60811,7 +60811,7 @@ export namespace Prisma {
 
   export type AccountDeletionMaxAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     userType?: true
     status?: true
     requestedBy?: true
@@ -60824,7 +60824,7 @@ export namespace Prisma {
 
   export type AccountDeletionCountAggregateInputType = {
     id?: true
-    cognitoId?: true
+    authId?: true
     userType?: true
     status?: true
     requestedBy?: true
@@ -60925,7 +60925,7 @@ export namespace Prisma {
 
   export type AccountDeletionGroupByOutputType = {
     id: number
-    cognitoId: string
+    authId: string
     userType: string
     status: string
     requestedBy: string
@@ -60958,7 +60958,7 @@ export namespace Prisma {
 
   export type AccountDeletionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     userType?: boolean
     status?: boolean
     requestedBy?: boolean
@@ -60972,7 +60972,7 @@ export namespace Prisma {
 
   export type AccountDeletionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     userType?: boolean
     status?: boolean
     requestedBy?: boolean
@@ -60986,7 +60986,7 @@ export namespace Prisma {
 
   export type AccountDeletionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     userType?: boolean
     status?: boolean
     requestedBy?: boolean
@@ -61000,7 +61000,7 @@ export namespace Prisma {
 
   export type AccountDeletionSelectScalar = {
     id?: boolean
-    cognitoId?: boolean
+    authId?: boolean
     userType?: boolean
     status?: boolean
     requestedBy?: boolean
@@ -61012,14 +61012,14 @@ export namespace Prisma {
     createdAt?: boolean
   }
 
-  export type AccountDeletionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "cognitoId" | "userType" | "status" | "requestedBy" | "reason" | "scheduledFor" | "anonymizedAt" | "cancelledAt" | "metadata" | "createdAt", ExtArgs["result"]["accountDeletion"]>
+  export type AccountDeletionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "authId" | "userType" | "status" | "requestedBy" | "reason" | "scheduledFor" | "anonymizedAt" | "cancelledAt" | "metadata" | "createdAt", ExtArgs["result"]["accountDeletion"]>
 
   export type $AccountDeletionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "AccountDeletion"
     objects: {}
     scalars: $Extensions.GetPayloadResult<{
       id: number
-      cognitoId: string
+      authId: string
       userType: string
       status: string
       requestedBy: string
@@ -61453,7 +61453,7 @@ export namespace Prisma {
    */
   interface AccountDeletionFieldRefs {
     readonly id: FieldRef<"AccountDeletion", 'Int'>
-    readonly cognitoId: FieldRef<"AccountDeletion", 'String'>
+    readonly authId: FieldRef<"AccountDeletion", 'String'>
     readonly userType: FieldRef<"AccountDeletion", 'String'>
     readonly status: FieldRef<"AccountDeletion", 'String'>
     readonly requestedBy: FieldRef<"AccountDeletion", 'String'>
@@ -61851,7 +61851,7 @@ export namespace Prisma {
 
   export type AdminSessionMinAggregateOutputType = {
     id: number | null
-    adminCognitoId: string | null
+    adminAuthId: string | null
     tokenHash: string | null
     status: string | null
     createdAt: Date | null
@@ -61862,7 +61862,7 @@ export namespace Prisma {
 
   export type AdminSessionMaxAggregateOutputType = {
     id: number | null
-    adminCognitoId: string | null
+    adminAuthId: string | null
     tokenHash: string | null
     status: string | null
     createdAt: Date | null
@@ -61873,7 +61873,7 @@ export namespace Prisma {
 
   export type AdminSessionCountAggregateOutputType = {
     id: number
-    adminCognitoId: number
+    adminAuthId: number
     tokenHash: number
     status: number
     createdAt: number
@@ -61894,7 +61894,7 @@ export namespace Prisma {
 
   export type AdminSessionMinAggregateInputType = {
     id?: true
-    adminCognitoId?: true
+    adminAuthId?: true
     tokenHash?: true
     status?: true
     createdAt?: true
@@ -61905,7 +61905,7 @@ export namespace Prisma {
 
   export type AdminSessionMaxAggregateInputType = {
     id?: true
-    adminCognitoId?: true
+    adminAuthId?: true
     tokenHash?: true
     status?: true
     createdAt?: true
@@ -61916,7 +61916,7 @@ export namespace Prisma {
 
   export type AdminSessionCountAggregateInputType = {
     id?: true
-    adminCognitoId?: true
+    adminAuthId?: true
     tokenHash?: true
     status?: true
     createdAt?: true
@@ -62014,7 +62014,7 @@ export namespace Prisma {
 
   export type AdminSessionGroupByOutputType = {
     id: number
-    adminCognitoId: string
+    adminAuthId: string
     tokenHash: string
     status: string
     createdAt: Date
@@ -62044,7 +62044,7 @@ export namespace Prisma {
 
   export type AdminSessionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    adminCognitoId?: boolean
+    adminAuthId?: boolean
     tokenHash?: boolean
     status?: boolean
     createdAt?: boolean
@@ -62055,7 +62055,7 @@ export namespace Prisma {
 
   export type AdminSessionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    adminCognitoId?: boolean
+    adminAuthId?: boolean
     tokenHash?: boolean
     status?: boolean
     createdAt?: boolean
@@ -62066,7 +62066,7 @@ export namespace Prisma {
 
   export type AdminSessionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
-    adminCognitoId?: boolean
+    adminAuthId?: boolean
     tokenHash?: boolean
     status?: boolean
     createdAt?: boolean
@@ -62077,7 +62077,7 @@ export namespace Prisma {
 
   export type AdminSessionSelectScalar = {
     id?: boolean
-    adminCognitoId?: boolean
+    adminAuthId?: boolean
     tokenHash?: boolean
     status?: boolean
     createdAt?: boolean
@@ -62086,14 +62086,14 @@ export namespace Prisma {
     endReason?: boolean
   }
 
-  export type AdminSessionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "adminCognitoId" | "tokenHash" | "status" | "createdAt" | "lastActivityAt" | "endedAt" | "endReason", ExtArgs["result"]["adminSession"]>
+  export type AdminSessionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "adminAuthId" | "tokenHash" | "status" | "createdAt" | "lastActivityAt" | "endedAt" | "endReason", ExtArgs["result"]["adminSession"]>
 
   export type $AdminSessionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "AdminSession"
     objects: {}
     scalars: $Extensions.GetPayloadResult<{
       id: number
-      adminCognitoId: string
+      adminAuthId: string
       tokenHash: string
       status: string
       createdAt: Date
@@ -62524,7 +62524,7 @@ export namespace Prisma {
    */
   interface AdminSessionFieldRefs {
     readonly id: FieldRef<"AdminSession", 'Int'>
-    readonly adminCognitoId: FieldRef<"AdminSession", 'String'>
+    readonly adminAuthId: FieldRef<"AdminSession", 'String'>
     readonly tokenHash: FieldRef<"AdminSession", 'String'>
     readonly status: FieldRef<"AdminSession", 'String'>
     readonly createdAt: FieldRef<"AdminSession", 'DateTime'>
@@ -62965,8 +62965,8 @@ export namespace Prisma {
     fraudFlags: 'fraudFlags',
     documentUrls: 'documentUrls',
     locationId: 'locationId',
-    managerCognitoId: 'managerCognitoId',
-    landlordCognitoId: 'landlordCognitoId',
+    managerAuthId: 'managerAuthId',
+    landlordAuthId: 'landlordAuthId',
     agentCommission: 'agentCommission',
     managementAgreementUrl: 'managementAgreementUrl',
     customLeaseClauses: 'customLeaseClauses',
@@ -62978,7 +62978,7 @@ export namespace Prisma {
 
   export const ManagerScalarFieldEnum: {
     id: 'id',
-    cognitoId: 'cognitoId',
+    authId: 'authId',
     name: 'name',
     email: 'email',
     phoneNumber: 'phoneNumber',
@@ -63012,7 +63012,7 @@ export namespace Prisma {
 
   export const TenantScalarFieldEnum: {
     id: 'id',
-    cognitoId: 'cognitoId',
+    authId: 'authId',
     name: 'name',
     email: 'email',
     phoneNumber: 'phoneNumber',
@@ -63044,7 +63044,7 @@ export namespace Prisma {
 
   export const LandlordScalarFieldEnum: {
     id: 'id',
-    cognitoId: 'cognitoId',
+    authId: 'authId',
     name: 'name',
     email: 'email',
     phoneNumber: 'phoneNumber',
@@ -63078,9 +63078,9 @@ export namespace Prisma {
   export const OwnershipVerificationScalarFieldEnum: {
     id: 'id',
     propertyId: 'propertyId',
-    submittedByCognitoId: 'submittedByCognitoId',
+    submittedByAuthId: 'submittedByAuthId',
     submitterRole: 'submitterRole',
-    landlordCognitoId: 'landlordCognitoId',
+    landlordAuthId: 'landlordAuthId',
     documentType: 'documentType',
     documentUrl: 'documentUrl',
     status: 'status',
@@ -63110,7 +63110,7 @@ export namespace Prisma {
     applicationDate: 'applicationDate',
     status: 'status',
     propertyId: 'propertyId',
-    tenantCognitoId: 'tenantCognitoId',
+    tenantAuthId: 'tenantAuthId',
     name: 'name',
     email: 'email',
     phoneNumber: 'phoneNumber',
@@ -63149,7 +63149,7 @@ export namespace Prisma {
     unitNumber: 'unitNumber',
     leaseStatus: 'leaseStatus',
     propertyId: 'propertyId',
-    tenantCognitoId: 'tenantCognitoId',
+    tenantAuthId: 'tenantAuthId',
     renewalStatus: 'renewalStatus',
     renewalRent: 'renewalRent',
     renewalNote: 'renewalNote',
@@ -63204,7 +63204,7 @@ export namespace Prisma {
   export const BookingScalarFieldEnum: {
     id: 'id',
     propertyId: 'propertyId',
-    tenantCognitoId: 'tenantCognitoId',
+    tenantAuthId: 'tenantAuthId',
     checkIn: 'checkIn',
     checkOut: 'checkOut',
     nights: 'nights',
@@ -63232,7 +63232,7 @@ export namespace Prisma {
     leaseId: 'leaseId',
     bookingId: 'bookingId',
     paymentId: 'paymentId',
-    tenantCognitoId: 'tenantCognitoId',
+    tenantAuthId: 'tenantAuthId',
     amount: 'amount',
     reason: 'reason',
     status: 'status',
@@ -63249,7 +63249,7 @@ export namespace Prisma {
 
   export const AdminScalarFieldEnum: {
     id: 'id',
-    cognitoId: 'cognitoId',
+    authId: 'authId',
     name: 'name',
     email: 'email',
     role: 'role',
@@ -63297,7 +63297,7 @@ export namespace Prisma {
     rating: 'rating',
     comment: 'comment',
     propertyId: 'propertyId',
-    tenantCognitoId: 'tenantCognitoId',
+    tenantAuthId: 'tenantAuthId',
     createdAt: 'createdAt'
   };
 
@@ -63320,7 +63320,7 @@ export namespace Prisma {
   export const MessageScalarFieldEnum: {
     id: 'id',
     conversationId: 'conversationId',
-    senderCognitoId: 'senderCognitoId',
+    senderAuthId: 'senderAuthId',
     content: 'content',
     isRead: 'isRead',
     createdAt: 'createdAt'
@@ -63337,7 +63337,7 @@ export namespace Prisma {
     priority: 'priority',
     status: 'status',
     propertyId: 'propertyId',
-    tenantCognitoId: 'tenantCognitoId',
+    tenantAuthId: 'tenantAuthId',
     photoUrls: 'photoUrls',
     estimatedCost: 'estimatedCost',
     createdAt: 'createdAt',
@@ -63349,8 +63349,8 @@ export namespace Prisma {
 
   export const NotificationScalarFieldEnum: {
     id: 'id',
-    tenantCognitoId: 'tenantCognitoId',
-    userCognitoId: 'userCognitoId',
+    tenantAuthId: 'tenantAuthId',
+    userAuthId: 'userAuthId',
     userType: 'userType',
     type: 'type',
     title: 'title',
@@ -63365,7 +63365,7 @@ export namespace Prisma {
 
   export const SavedSearchScalarFieldEnum: {
     id: 'id',
-    tenantCognitoId: 'tenantCognitoId',
+    tenantAuthId: 'tenantAuthId',
     name: 'name',
     filters: 'filters',
     isAlertEnabled: 'isAlertEnabled',
@@ -63379,7 +63379,7 @@ export namespace Prisma {
     id: 'id',
     propertyId: 'propertyId',
     viewerIp: 'viewerIp',
-    viewerCognitoId: 'viewerCognitoId',
+    viewerAuthId: 'viewerAuthId',
     createdAt: 'createdAt'
   };
 
@@ -63388,7 +63388,7 @@ export namespace Prisma {
 
   export const SubscriptionScalarFieldEnum: {
     id: 'id',
-    managerCognitoId: 'managerCognitoId',
+    managerAuthId: 'managerAuthId',
     plan: 'plan',
     status: 'status',
     paystackSubCode: 'paystackSubCode',
@@ -63406,7 +63406,7 @@ export namespace Prisma {
 
   export const LandlordSubscriptionScalarFieldEnum: {
     id: 'id',
-    landlordCognitoId: 'landlordCognitoId',
+    landlordAuthId: 'landlordAuthId',
     plan: 'plan',
     status: 'status',
     paystackSubCode: 'paystackSubCode',
@@ -63424,7 +63424,7 @@ export namespace Prisma {
 
   export const PayoutAccountScalarFieldEnum: {
     id: 'id',
-    cognitoId: 'cognitoId',
+    authId: 'authId',
     userType: 'userType',
     bankName: 'bankName',
     accountNumber: 'accountNumber',
@@ -63456,7 +63456,7 @@ export namespace Prisma {
     paymentId: 'paymentId',
     bookingId: 'bookingId',
     moveInInvoiceId: 'moveInInvoiceId',
-    recipientCognitoId: 'recipientCognitoId',
+    recipientAuthId: 'recipientAuthId',
     recipientType: 'recipientType',
     amount: 'amount',
     feeType: 'feeType',
@@ -63476,7 +63476,7 @@ export namespace Prisma {
     id: 'id',
     leaseId: 'leaseId',
     bookingId: 'bookingId',
-    tenantCognitoId: 'tenantCognitoId',
+    tenantAuthId: 'tenantAuthId',
     amount: 'amount',
     type: 'type',
     status: 'status',
@@ -63499,7 +63499,7 @@ export namespace Prisma {
     landlordRentSharePct: 'landlordRentSharePct',
     managerRentSharePct: 'managerRentSharePct',
     paystackSplitCode: 'paystackSplitCode',
-    agentFeeRecipientCognitoId: 'agentFeeRecipientCognitoId',
+    agentFeeRecipientAuthId: 'agentFeeRecipientAuthId',
     agentFeeRecipientType: 'agentFeeRecipientType',
     latePenaltyHavynPct: 'latePenaltyHavynPct',
     latePenaltyLandlordPct: 'latePenaltyLandlordPct',
@@ -63514,7 +63514,7 @@ export namespace Prisma {
   export const DepositClaimScalarFieldEnum: {
     id: 'id',
     escrowHoldId: 'escrowHoldId',
-    claimantCognitoId: 'claimantCognitoId',
+    claimantAuthId: 'claimantAuthId',
     claimantRole: 'claimantRole',
     claimAmount: 'claimAmount',
     reason: 'reason',
@@ -63536,7 +63536,7 @@ export namespace Prisma {
     id: 'id',
     leaseId: 'leaseId',
     applicationId: 'applicationId',
-    tenantCognitoId: 'tenantCognitoId',
+    tenantAuthId: 'tenantAuthId',
     rentAmount: 'rentAmount',
     agencyFee: 'agencyFee',
     legalFee: 'legalFee',
@@ -63554,7 +63554,7 @@ export namespace Prisma {
 
   export const VerificationAppealScalarFieldEnum: {
     id: 'id',
-    cognitoId: 'cognitoId',
+    authId: 'authId',
     userType: 'userType',
     reason: 'reason',
     documentUrls: 'documentUrls',
@@ -63576,7 +63576,7 @@ export namespace Prisma {
     category: 'category',
     priority: 'priority',
     status: 'status',
-    creatorCognitoId: 'creatorCognitoId',
+    creatorAuthId: 'creatorAuthId',
     creatorType: 'creatorType',
     assignedAdminId: 'assignedAdminId',
     propertyId: 'propertyId',
@@ -63599,7 +63599,7 @@ export namespace Prisma {
   export const TicketReplyScalarFieldEnum: {
     id: 'id',
     ticketId: 'ticketId',
-    senderCognitoId: 'senderCognitoId',
+    senderAuthId: 'senderAuthId',
     senderType: 'senderType',
     senderName: 'senderName',
     content: 'content',
@@ -63705,7 +63705,7 @@ export namespace Prisma {
 
   export const UserMfaScalarFieldEnum: {
     id: 'id',
-    userCognitoId: 'userCognitoId',
+    userAuthId: 'userAuthId',
     userType: 'userType',
     totpSecretEncrypted: 'totpSecretEncrypted',
     totpSecretIv: 'totpSecretIv',
@@ -63720,7 +63720,7 @@ export namespace Prisma {
 
   export const MfaVerificationScalarFieldEnum: {
     id: 'id',
-    userCognitoId: 'userCognitoId',
+    userAuthId: 'userAuthId',
     verifiedAt: 'verifiedAt',
     verificationFor: 'verificationFor',
     ipAddress: 'ipAddress'
@@ -63738,7 +63738,7 @@ export namespace Prisma {
     ipAllowlist: 'ipAllowlist',
     expiresAt: 'expiresAt',
     acceptedAt: 'acceptedAt',
-    cognitoId: 'cognitoId',
+    authId: 'authId',
     status: 'status',
     activatedBy: 'activatedBy',
     activatedAt: 'activatedAt',
@@ -63777,7 +63777,7 @@ export namespace Prisma {
 
   export const AccountDeletionScalarFieldEnum: {
     id: 'id',
-    cognitoId: 'cognitoId',
+    authId: 'authId',
     userType: 'userType',
     status: 'status',
     requestedBy: 'requestedBy',
@@ -63794,7 +63794,7 @@ export namespace Prisma {
 
   export const AdminSessionScalarFieldEnum: {
     id: 'id',
-    adminCognitoId: 'adminCognitoId',
+    adminAuthId: 'adminAuthId',
     tokenHash: 'tokenHash',
     status: 'status',
     createdAt: 'createdAt',
@@ -64598,8 +64598,8 @@ export namespace Prisma {
     fraudFlags?: StringNullableListFilter<"Property">
     documentUrls?: StringNullableListFilter<"Property">
     locationId?: IntFilter<"Property"> | number
-    managerCognitoId?: StringFilter<"Property"> | string
-    landlordCognitoId?: StringNullableFilter<"Property"> | string | null
+    managerAuthId?: StringFilter<"Property"> | string
+    landlordAuthId?: StringNullableFilter<"Property"> | string | null
     agentCommission?: FloatNullableFilter<"Property"> | number | null
     managementAgreementUrl?: StringNullableFilter<"Property"> | string | null
     customLeaseClauses?: JsonNullableFilter<"Property">
@@ -64678,8 +64678,8 @@ export namespace Prisma {
     fraudFlags?: SortOrder
     documentUrls?: SortOrder
     locationId?: SortOrder
-    managerCognitoId?: SortOrder
-    landlordCognitoId?: SortOrderInput | SortOrder
+    managerAuthId?: SortOrder
+    landlordAuthId?: SortOrderInput | SortOrder
     agentCommission?: SortOrderInput | SortOrder
     managementAgreementUrl?: SortOrderInput | SortOrder
     customLeaseClauses?: SortOrderInput | SortOrder
@@ -64761,8 +64761,8 @@ export namespace Prisma {
     fraudFlags?: StringNullableListFilter<"Property">
     documentUrls?: StringNullableListFilter<"Property">
     locationId?: IntFilter<"Property"> | number
-    managerCognitoId?: StringFilter<"Property"> | string
-    landlordCognitoId?: StringNullableFilter<"Property"> | string | null
+    managerAuthId?: StringFilter<"Property"> | string
+    landlordAuthId?: StringNullableFilter<"Property"> | string | null
     agentCommission?: FloatNullableFilter<"Property"> | number | null
     managementAgreementUrl?: StringNullableFilter<"Property"> | string | null
     customLeaseClauses?: JsonNullableFilter<"Property">
@@ -64841,8 +64841,8 @@ export namespace Prisma {
     fraudFlags?: SortOrder
     documentUrls?: SortOrder
     locationId?: SortOrder
-    managerCognitoId?: SortOrder
-    landlordCognitoId?: SortOrderInput | SortOrder
+    managerAuthId?: SortOrder
+    landlordAuthId?: SortOrderInput | SortOrder
     agentCommission?: SortOrderInput | SortOrder
     managementAgreementUrl?: SortOrderInput | SortOrder
     customLeaseClauses?: SortOrderInput | SortOrder
@@ -64911,8 +64911,8 @@ export namespace Prisma {
     fraudFlags?: StringNullableListFilter<"Property">
     documentUrls?: StringNullableListFilter<"Property">
     locationId?: IntWithAggregatesFilter<"Property"> | number
-    managerCognitoId?: StringWithAggregatesFilter<"Property"> | string
-    landlordCognitoId?: StringNullableWithAggregatesFilter<"Property"> | string | null
+    managerAuthId?: StringWithAggregatesFilter<"Property"> | string
+    landlordAuthId?: StringNullableWithAggregatesFilter<"Property"> | string | null
     agentCommission?: FloatNullableWithAggregatesFilter<"Property"> | number | null
     managementAgreementUrl?: StringNullableWithAggregatesFilter<"Property"> | string | null
     customLeaseClauses?: JsonNullableWithAggregatesFilter<"Property">
@@ -64924,7 +64924,7 @@ export namespace Prisma {
     OR?: ManagerWhereInput[]
     NOT?: ManagerWhereInput | ManagerWhereInput[]
     id?: IntFilter<"Manager"> | number
-    cognitoId?: StringFilter<"Manager"> | string
+    authId?: StringFilter<"Manager"> | string
     name?: StringFilter<"Manager"> | string
     email?: StringFilter<"Manager"> | string
     phoneNumber?: StringFilter<"Manager"> | string
@@ -64957,7 +64957,7 @@ export namespace Prisma {
 
   export type ManagerOrderByWithRelationInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -64990,7 +64990,7 @@ export namespace Prisma {
 
   export type ManagerWhereUniqueInput = Prisma.AtLeast<{
     id?: number
-    cognitoId?: string
+    authId?: string
     AND?: ManagerWhereInput | ManagerWhereInput[]
     OR?: ManagerWhereInput[]
     NOT?: ManagerWhereInput | ManagerWhereInput[]
@@ -65022,11 +65022,11 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Manager"> | Date | string
     managedProperties?: PropertyListRelationFilter
     subscriptions?: SubscriptionListRelationFilter
-  }, "id" | "cognitoId">
+  }, "id" | "authId">
 
   export type ManagerOrderByWithAggregationInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -65065,7 +65065,7 @@ export namespace Prisma {
     OR?: ManagerScalarWhereWithAggregatesInput[]
     NOT?: ManagerScalarWhereWithAggregatesInput | ManagerScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"Manager"> | number
-    cognitoId?: StringWithAggregatesFilter<"Manager"> | string
+    authId?: StringWithAggregatesFilter<"Manager"> | string
     name?: StringWithAggregatesFilter<"Manager"> | string
     email?: StringWithAggregatesFilter<"Manager"> | string
     phoneNumber?: StringWithAggregatesFilter<"Manager"> | string
@@ -65099,7 +65099,7 @@ export namespace Prisma {
     OR?: TenantWhereInput[]
     NOT?: TenantWhereInput | TenantWhereInput[]
     id?: IntFilter<"Tenant"> | number
-    cognitoId?: StringFilter<"Tenant"> | string
+    authId?: StringFilter<"Tenant"> | string
     name?: StringFilter<"Tenant"> | string
     email?: StringFilter<"Tenant"> | string
     phoneNumber?: StringFilter<"Tenant"> | string
@@ -65137,7 +65137,7 @@ export namespace Prisma {
 
   export type TenantOrderByWithRelationInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -65175,7 +65175,7 @@ export namespace Prisma {
 
   export type TenantWhereUniqueInput = Prisma.AtLeast<{
     id?: number
-    cognitoId?: string
+    authId?: string
     AND?: TenantWhereInput | TenantWhereInput[]
     OR?: TenantWhereInput[]
     NOT?: TenantWhereInput | TenantWhereInput[]
@@ -65212,11 +65212,11 @@ export namespace Prisma {
     maintenanceRequests?: MaintenanceRequestListRelationFilter
     notifications?: NotificationListRelationFilter
     savedSearches?: SavedSearchListRelationFilter
-  }, "id" | "cognitoId">
+  }, "id" | "authId">
 
   export type TenantOrderByWithAggregationInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -65253,7 +65253,7 @@ export namespace Prisma {
     OR?: TenantScalarWhereWithAggregatesInput[]
     NOT?: TenantScalarWhereWithAggregatesInput | TenantScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"Tenant"> | number
-    cognitoId?: StringWithAggregatesFilter<"Tenant"> | string
+    authId?: StringWithAggregatesFilter<"Tenant"> | string
     name?: StringWithAggregatesFilter<"Tenant"> | string
     email?: StringWithAggregatesFilter<"Tenant"> | string
     phoneNumber?: StringWithAggregatesFilter<"Tenant"> | string
@@ -65285,7 +65285,7 @@ export namespace Prisma {
     OR?: LandlordWhereInput[]
     NOT?: LandlordWhereInput | LandlordWhereInput[]
     id?: IntFilter<"Landlord"> | number
-    cognitoId?: StringFilter<"Landlord"> | string
+    authId?: StringFilter<"Landlord"> | string
     name?: StringFilter<"Landlord"> | string
     email?: StringFilter<"Landlord"> | string
     phoneNumber?: StringFilter<"Landlord"> | string
@@ -65319,7 +65319,7 @@ export namespace Prisma {
 
   export type LandlordOrderByWithRelationInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -65353,7 +65353,7 @@ export namespace Prisma {
 
   export type LandlordWhereUniqueInput = Prisma.AtLeast<{
     id?: number
-    cognitoId?: string
+    authId?: string
     AND?: LandlordWhereInput | LandlordWhereInput[]
     OR?: LandlordWhereInput[]
     NOT?: LandlordWhereInput | LandlordWhereInput[]
@@ -65386,11 +65386,11 @@ export namespace Prisma {
     ownershipVerifications?: OwnershipVerificationListRelationFilter
     subscriptions?: LandlordSubscriptionListRelationFilter
     assignedOpsAgent?: XOR<AdminNullableScalarRelationFilter, AdminWhereInput> | null
-  }, "id" | "cognitoId">
+  }, "id" | "authId">
 
   export type LandlordOrderByWithAggregationInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -65428,7 +65428,7 @@ export namespace Prisma {
     OR?: LandlordScalarWhereWithAggregatesInput[]
     NOT?: LandlordScalarWhereWithAggregatesInput | LandlordScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"Landlord"> | number
-    cognitoId?: StringWithAggregatesFilter<"Landlord"> | string
+    authId?: StringWithAggregatesFilter<"Landlord"> | string
     name?: StringWithAggregatesFilter<"Landlord"> | string
     email?: StringWithAggregatesFilter<"Landlord"> | string
     phoneNumber?: StringWithAggregatesFilter<"Landlord"> | string
@@ -65462,9 +65462,9 @@ export namespace Prisma {
     NOT?: OwnershipVerificationWhereInput | OwnershipVerificationWhereInput[]
     id?: IntFilter<"OwnershipVerification"> | number
     propertyId?: IntFilter<"OwnershipVerification"> | number
-    submittedByCognitoId?: StringFilter<"OwnershipVerification"> | string
+    submittedByAuthId?: StringFilter<"OwnershipVerification"> | string
     submitterRole?: StringFilter<"OwnershipVerification"> | string
-    landlordCognitoId?: StringNullableFilter<"OwnershipVerification"> | string | null
+    landlordAuthId?: StringNullableFilter<"OwnershipVerification"> | string | null
     documentType?: EnumOwnershipDocTypeFilter<"OwnershipVerification"> | $Enums.OwnershipDocType
     documentUrl?: StringFilter<"OwnershipVerification"> | string
     status?: EnumOwnershipStatusFilter<"OwnershipVerification"> | $Enums.OwnershipStatus
@@ -65479,9 +65479,9 @@ export namespace Prisma {
   export type OwnershipVerificationOrderByWithRelationInput = {
     id?: SortOrder
     propertyId?: SortOrder
-    submittedByCognitoId?: SortOrder
+    submittedByAuthId?: SortOrder
     submitterRole?: SortOrder
-    landlordCognitoId?: SortOrderInput | SortOrder
+    landlordAuthId?: SortOrderInput | SortOrder
     documentType?: SortOrder
     documentUrl?: SortOrder
     status?: SortOrder
@@ -65499,9 +65499,9 @@ export namespace Prisma {
     OR?: OwnershipVerificationWhereInput[]
     NOT?: OwnershipVerificationWhereInput | OwnershipVerificationWhereInput[]
     propertyId?: IntFilter<"OwnershipVerification"> | number
-    submittedByCognitoId?: StringFilter<"OwnershipVerification"> | string
+    submittedByAuthId?: StringFilter<"OwnershipVerification"> | string
     submitterRole?: StringFilter<"OwnershipVerification"> | string
-    landlordCognitoId?: StringNullableFilter<"OwnershipVerification"> | string | null
+    landlordAuthId?: StringNullableFilter<"OwnershipVerification"> | string | null
     documentType?: EnumOwnershipDocTypeFilter<"OwnershipVerification"> | $Enums.OwnershipDocType
     documentUrl?: StringFilter<"OwnershipVerification"> | string
     status?: EnumOwnershipStatusFilter<"OwnershipVerification"> | $Enums.OwnershipStatus
@@ -65516,9 +65516,9 @@ export namespace Prisma {
   export type OwnershipVerificationOrderByWithAggregationInput = {
     id?: SortOrder
     propertyId?: SortOrder
-    submittedByCognitoId?: SortOrder
+    submittedByAuthId?: SortOrder
     submitterRole?: SortOrder
-    landlordCognitoId?: SortOrderInput | SortOrder
+    landlordAuthId?: SortOrderInput | SortOrder
     documentType?: SortOrder
     documentUrl?: SortOrder
     status?: SortOrder
@@ -65539,9 +65539,9 @@ export namespace Prisma {
     NOT?: OwnershipVerificationScalarWhereWithAggregatesInput | OwnershipVerificationScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"OwnershipVerification"> | number
     propertyId?: IntWithAggregatesFilter<"OwnershipVerification"> | number
-    submittedByCognitoId?: StringWithAggregatesFilter<"OwnershipVerification"> | string
+    submittedByAuthId?: StringWithAggregatesFilter<"OwnershipVerification"> | string
     submitterRole?: StringWithAggregatesFilter<"OwnershipVerification"> | string
-    landlordCognitoId?: StringNullableWithAggregatesFilter<"OwnershipVerification"> | string | null
+    landlordAuthId?: StringNullableWithAggregatesFilter<"OwnershipVerification"> | string | null
     documentType?: EnumOwnershipDocTypeWithAggregatesFilter<"OwnershipVerification"> | $Enums.OwnershipDocType
     documentUrl?: StringWithAggregatesFilter<"OwnershipVerification"> | string
     status?: EnumOwnershipStatusWithAggregatesFilter<"OwnershipVerification"> | $Enums.OwnershipStatus
@@ -65621,7 +65621,7 @@ export namespace Prisma {
     applicationDate?: DateTimeFilter<"Application"> | Date | string
     status?: EnumApplicationStatusFilter<"Application"> | $Enums.ApplicationStatus
     propertyId?: IntFilter<"Application"> | number
-    tenantCognitoId?: StringFilter<"Application"> | string
+    tenantAuthId?: StringFilter<"Application"> | string
     name?: StringFilter<"Application"> | string
     email?: StringFilter<"Application"> | string
     phoneNumber?: StringFilter<"Application"> | string
@@ -65655,7 +65655,7 @@ export namespace Prisma {
     applicationDate?: SortOrder
     status?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -65694,7 +65694,7 @@ export namespace Prisma {
     applicationDate?: DateTimeFilter<"Application"> | Date | string
     status?: EnumApplicationStatusFilter<"Application"> | $Enums.ApplicationStatus
     propertyId?: IntFilter<"Application"> | number
-    tenantCognitoId?: StringFilter<"Application"> | string
+    tenantAuthId?: StringFilter<"Application"> | string
     name?: StringFilter<"Application"> | string
     email?: StringFilter<"Application"> | string
     phoneNumber?: StringFilter<"Application"> | string
@@ -65726,7 +65726,7 @@ export namespace Prisma {
     applicationDate?: SortOrder
     status?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -65764,7 +65764,7 @@ export namespace Prisma {
     applicationDate?: DateTimeWithAggregatesFilter<"Application"> | Date | string
     status?: EnumApplicationStatusWithAggregatesFilter<"Application"> | $Enums.ApplicationStatus
     propertyId?: IntWithAggregatesFilter<"Application"> | number
-    tenantCognitoId?: StringWithAggregatesFilter<"Application"> | string
+    tenantAuthId?: StringWithAggregatesFilter<"Application"> | string
     name?: StringWithAggregatesFilter<"Application"> | string
     email?: StringWithAggregatesFilter<"Application"> | string
     phoneNumber?: StringWithAggregatesFilter<"Application"> | string
@@ -65803,7 +65803,7 @@ export namespace Prisma {
     unitNumber?: StringNullableFilter<"Lease"> | string | null
     leaseStatus?: EnumLeaseStatusFilter<"Lease"> | $Enums.LeaseStatus
     propertyId?: IntFilter<"Lease"> | number
-    tenantCognitoId?: StringFilter<"Lease"> | string
+    tenantAuthId?: StringFilter<"Lease"> | string
     renewalStatus?: StringNullableFilter<"Lease"> | string | null
     renewalRent?: FloatNullableFilter<"Lease"> | number | null
     renewalNote?: StringNullableFilter<"Lease"> | string | null
@@ -65844,7 +65844,7 @@ export namespace Prisma {
     unitNumber?: SortOrderInput | SortOrder
     leaseStatus?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     renewalStatus?: SortOrderInput | SortOrder
     renewalRent?: SortOrderInput | SortOrder
     renewalNote?: SortOrderInput | SortOrder
@@ -65888,7 +65888,7 @@ export namespace Prisma {
     unitNumber?: StringNullableFilter<"Lease"> | string | null
     leaseStatus?: EnumLeaseStatusFilter<"Lease"> | $Enums.LeaseStatus
     propertyId?: IntFilter<"Lease"> | number
-    tenantCognitoId?: StringFilter<"Lease"> | string
+    tenantAuthId?: StringFilter<"Lease"> | string
     renewalStatus?: StringNullableFilter<"Lease"> | string | null
     renewalRent?: FloatNullableFilter<"Lease"> | number | null
     renewalNote?: StringNullableFilter<"Lease"> | string | null
@@ -65929,7 +65929,7 @@ export namespace Prisma {
     unitNumber?: SortOrderInput | SortOrder
     leaseStatus?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     renewalStatus?: SortOrderInput | SortOrder
     renewalRent?: SortOrderInput | SortOrder
     renewalNote?: SortOrderInput | SortOrder
@@ -65970,7 +65970,7 @@ export namespace Prisma {
     unitNumber?: StringNullableWithAggregatesFilter<"Lease"> | string | null
     leaseStatus?: EnumLeaseStatusWithAggregatesFilter<"Lease"> | $Enums.LeaseStatus
     propertyId?: IntWithAggregatesFilter<"Lease"> | number
-    tenantCognitoId?: StringWithAggregatesFilter<"Lease"> | string
+    tenantAuthId?: StringWithAggregatesFilter<"Lease"> | string
     renewalStatus?: StringNullableWithAggregatesFilter<"Lease"> | string | null
     renewalRent?: FloatNullableWithAggregatesFilter<"Lease"> | number | null
     renewalNote?: StringNullableWithAggregatesFilter<"Lease"> | string | null
@@ -66147,7 +66147,7 @@ export namespace Prisma {
     NOT?: BookingWhereInput | BookingWhereInput[]
     id?: IntFilter<"Booking"> | number
     propertyId?: IntFilter<"Booking"> | number
-    tenantCognitoId?: StringFilter<"Booking"> | string
+    tenantAuthId?: StringFilter<"Booking"> | string
     checkIn?: DateTimeFilter<"Booking"> | Date | string
     checkOut?: DateTimeFilter<"Booking"> | Date | string
     nights?: IntFilter<"Booking"> | number
@@ -66175,7 +66175,7 @@ export namespace Prisma {
   export type BookingOrderByWithRelationInput = {
     id?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     checkIn?: SortOrder
     checkOut?: SortOrder
     nights?: SortOrder
@@ -66207,7 +66207,7 @@ export namespace Prisma {
     OR?: BookingWhereInput[]
     NOT?: BookingWhereInput | BookingWhereInput[]
     propertyId?: IntFilter<"Booking"> | number
-    tenantCognitoId?: StringFilter<"Booking"> | string
+    tenantAuthId?: StringFilter<"Booking"> | string
     checkIn?: DateTimeFilter<"Booking"> | Date | string
     checkOut?: DateTimeFilter<"Booking"> | Date | string
     nights?: IntFilter<"Booking"> | number
@@ -66234,7 +66234,7 @@ export namespace Prisma {
   export type BookingOrderByWithAggregationInput = {
     id?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     checkIn?: SortOrder
     checkOut?: SortOrder
     nights?: SortOrder
@@ -66265,7 +66265,7 @@ export namespace Prisma {
     NOT?: BookingScalarWhereWithAggregatesInput | BookingScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"Booking"> | number
     propertyId?: IntWithAggregatesFilter<"Booking"> | number
-    tenantCognitoId?: StringWithAggregatesFilter<"Booking"> | string
+    tenantAuthId?: StringWithAggregatesFilter<"Booking"> | string
     checkIn?: DateTimeWithAggregatesFilter<"Booking"> | Date | string
     checkOut?: DateTimeWithAggregatesFilter<"Booking"> | Date | string
     nights?: IntWithAggregatesFilter<"Booking"> | number
@@ -66293,7 +66293,7 @@ export namespace Prisma {
     leaseId?: IntNullableFilter<"Refund"> | number | null
     bookingId?: IntNullableFilter<"Refund"> | number | null
     paymentId?: IntNullableFilter<"Refund"> | number | null
-    tenantCognitoId?: StringFilter<"Refund"> | string
+    tenantAuthId?: StringFilter<"Refund"> | string
     amount?: FloatFilter<"Refund"> | number
     reason?: EnumRefundReasonFilter<"Refund"> | $Enums.RefundReason
     status?: EnumRefundStatusFilter<"Refund"> | $Enums.RefundStatus
@@ -66313,7 +66313,7 @@ export namespace Prisma {
     leaseId?: SortOrderInput | SortOrder
     bookingId?: SortOrderInput | SortOrder
     paymentId?: SortOrderInput | SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     amount?: SortOrder
     reason?: SortOrder
     status?: SortOrder
@@ -66337,7 +66337,7 @@ export namespace Prisma {
     leaseId?: IntNullableFilter<"Refund"> | number | null
     bookingId?: IntNullableFilter<"Refund"> | number | null
     paymentId?: IntNullableFilter<"Refund"> | number | null
-    tenantCognitoId?: StringFilter<"Refund"> | string
+    tenantAuthId?: StringFilter<"Refund"> | string
     amount?: FloatFilter<"Refund"> | number
     reason?: EnumRefundReasonFilter<"Refund"> | $Enums.RefundReason
     status?: EnumRefundStatusFilter<"Refund"> | $Enums.RefundStatus
@@ -66356,7 +66356,7 @@ export namespace Prisma {
     leaseId?: SortOrderInput | SortOrder
     bookingId?: SortOrderInput | SortOrder
     paymentId?: SortOrderInput | SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     amount?: SortOrder
     reason?: SortOrder
     status?: SortOrder
@@ -66381,7 +66381,7 @@ export namespace Prisma {
     leaseId?: IntNullableWithAggregatesFilter<"Refund"> | number | null
     bookingId?: IntNullableWithAggregatesFilter<"Refund"> | number | null
     paymentId?: IntNullableWithAggregatesFilter<"Refund"> | number | null
-    tenantCognitoId?: StringWithAggregatesFilter<"Refund"> | string
+    tenantAuthId?: StringWithAggregatesFilter<"Refund"> | string
     amount?: FloatWithAggregatesFilter<"Refund"> | number
     reason?: EnumRefundReasonWithAggregatesFilter<"Refund"> | $Enums.RefundReason
     status?: EnumRefundStatusWithAggregatesFilter<"Refund"> | $Enums.RefundStatus
@@ -66398,7 +66398,7 @@ export namespace Prisma {
     OR?: AdminWhereInput[]
     NOT?: AdminWhereInput | AdminWhereInput[]
     id?: IntFilter<"Admin"> | number
-    cognitoId?: StringFilter<"Admin"> | string
+    authId?: StringFilter<"Admin"> | string
     name?: StringFilter<"Admin"> | string
     email?: StringFilter<"Admin"> | string
     role?: EnumAdminRoleFilter<"Admin"> | $Enums.AdminRole
@@ -66412,7 +66412,7 @@ export namespace Prisma {
 
   export type AdminOrderByWithRelationInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     role?: SortOrder
@@ -66426,7 +66426,7 @@ export namespace Prisma {
 
   export type AdminWhereUniqueInput = Prisma.AtLeast<{
     id?: number
-    cognitoId?: string
+    authId?: string
     email?: string
     AND?: AdminWhereInput | AdminWhereInput[]
     OR?: AdminWhereInput[]
@@ -66439,11 +66439,11 @@ export namespace Prisma {
     reports?: ReportListRelationFilter
     assignedTickets?: SupportTicketListRelationFilter
     opsAssignedLandlords?: LandlordListRelationFilter
-  }, "id" | "cognitoId" | "email">
+  }, "id" | "authId" | "email">
 
   export type AdminOrderByWithAggregationInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     role?: SortOrder
@@ -66461,7 +66461,7 @@ export namespace Prisma {
     OR?: AdminScalarWhereWithAggregatesInput[]
     NOT?: AdminScalarWhereWithAggregatesInput | AdminScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"Admin"> | number
-    cognitoId?: StringWithAggregatesFilter<"Admin"> | string
+    authId?: StringWithAggregatesFilter<"Admin"> | string
     name?: StringWithAggregatesFilter<"Admin"> | string
     email?: StringWithAggregatesFilter<"Admin"> | string
     role?: EnumAdminRoleWithAggregatesFilter<"Admin"> | $Enums.AdminRole
@@ -66644,7 +66644,7 @@ export namespace Prisma {
     rating?: IntFilter<"Review"> | number
     comment?: StringNullableFilter<"Review"> | string | null
     propertyId?: IntFilter<"Review"> | number
-    tenantCognitoId?: StringFilter<"Review"> | string
+    tenantAuthId?: StringFilter<"Review"> | string
     createdAt?: DateTimeFilter<"Review"> | Date | string
     property?: XOR<PropertyScalarRelationFilter, PropertyWhereInput>
     tenant?: XOR<TenantScalarRelationFilter, TenantWhereInput>
@@ -66655,7 +66655,7 @@ export namespace Prisma {
     rating?: SortOrder
     comment?: SortOrderInput | SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     createdAt?: SortOrder
     property?: PropertyOrderByWithRelationInput
     tenant?: TenantOrderByWithRelationInput
@@ -66663,25 +66663,25 @@ export namespace Prisma {
 
   export type ReviewWhereUniqueInput = Prisma.AtLeast<{
     id?: number
-    propertyId_tenantCognitoId?: ReviewPropertyIdTenantCognitoIdCompoundUniqueInput
+    propertyId_tenantAuthId?: ReviewPropertyIdTenantAuthIdCompoundUniqueInput
     AND?: ReviewWhereInput | ReviewWhereInput[]
     OR?: ReviewWhereInput[]
     NOT?: ReviewWhereInput | ReviewWhereInput[]
     rating?: IntFilter<"Review"> | number
     comment?: StringNullableFilter<"Review"> | string | null
     propertyId?: IntFilter<"Review"> | number
-    tenantCognitoId?: StringFilter<"Review"> | string
+    tenantAuthId?: StringFilter<"Review"> | string
     createdAt?: DateTimeFilter<"Review"> | Date | string
     property?: XOR<PropertyScalarRelationFilter, PropertyWhereInput>
     tenant?: XOR<TenantScalarRelationFilter, TenantWhereInput>
-  }, "id" | "propertyId_tenantCognitoId">
+  }, "id" | "propertyId_tenantAuthId">
 
   export type ReviewOrderByWithAggregationInput = {
     id?: SortOrder
     rating?: SortOrder
     comment?: SortOrderInput | SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     createdAt?: SortOrder
     _count?: ReviewCountOrderByAggregateInput
     _avg?: ReviewAvgOrderByAggregateInput
@@ -66698,7 +66698,7 @@ export namespace Prisma {
     rating?: IntWithAggregatesFilter<"Review"> | number
     comment?: StringNullableWithAggregatesFilter<"Review"> | string | null
     propertyId?: IntWithAggregatesFilter<"Review"> | number
-    tenantCognitoId?: StringWithAggregatesFilter<"Review"> | string
+    tenantAuthId?: StringWithAggregatesFilter<"Review"> | string
     createdAt?: DateTimeWithAggregatesFilter<"Review"> | Date | string
   }
 
@@ -66779,7 +66779,7 @@ export namespace Prisma {
     NOT?: MessageWhereInput | MessageWhereInput[]
     id?: IntFilter<"Message"> | number
     conversationId?: IntFilter<"Message"> | number
-    senderCognitoId?: StringFilter<"Message"> | string
+    senderAuthId?: StringFilter<"Message"> | string
     content?: StringFilter<"Message"> | string
     isRead?: BoolFilter<"Message"> | boolean
     createdAt?: DateTimeFilter<"Message"> | Date | string
@@ -66789,7 +66789,7 @@ export namespace Prisma {
   export type MessageOrderByWithRelationInput = {
     id?: SortOrder
     conversationId?: SortOrder
-    senderCognitoId?: SortOrder
+    senderAuthId?: SortOrder
     content?: SortOrder
     isRead?: SortOrder
     createdAt?: SortOrder
@@ -66802,7 +66802,7 @@ export namespace Prisma {
     OR?: MessageWhereInput[]
     NOT?: MessageWhereInput | MessageWhereInput[]
     conversationId?: IntFilter<"Message"> | number
-    senderCognitoId?: StringFilter<"Message"> | string
+    senderAuthId?: StringFilter<"Message"> | string
     content?: StringFilter<"Message"> | string
     isRead?: BoolFilter<"Message"> | boolean
     createdAt?: DateTimeFilter<"Message"> | Date | string
@@ -66812,7 +66812,7 @@ export namespace Prisma {
   export type MessageOrderByWithAggregationInput = {
     id?: SortOrder
     conversationId?: SortOrder
-    senderCognitoId?: SortOrder
+    senderAuthId?: SortOrder
     content?: SortOrder
     isRead?: SortOrder
     createdAt?: SortOrder
@@ -66829,7 +66829,7 @@ export namespace Prisma {
     NOT?: MessageScalarWhereWithAggregatesInput | MessageScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"Message"> | number
     conversationId?: IntWithAggregatesFilter<"Message"> | number
-    senderCognitoId?: StringWithAggregatesFilter<"Message"> | string
+    senderAuthId?: StringWithAggregatesFilter<"Message"> | string
     content?: StringWithAggregatesFilter<"Message"> | string
     isRead?: BoolWithAggregatesFilter<"Message"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"Message"> | Date | string
@@ -66846,7 +66846,7 @@ export namespace Prisma {
     priority?: EnumMaintenancePriorityFilter<"MaintenanceRequest"> | $Enums.MaintenancePriority
     status?: EnumMaintenanceStatusFilter<"MaintenanceRequest"> | $Enums.MaintenanceStatus
     propertyId?: IntFilter<"MaintenanceRequest"> | number
-    tenantCognitoId?: StringFilter<"MaintenanceRequest"> | string
+    tenantAuthId?: StringFilter<"MaintenanceRequest"> | string
     photoUrls?: StringNullableListFilter<"MaintenanceRequest">
     estimatedCost?: FloatNullableFilter<"MaintenanceRequest"> | number | null
     createdAt?: DateTimeFilter<"MaintenanceRequest"> | Date | string
@@ -66863,7 +66863,7 @@ export namespace Prisma {
     priority?: SortOrder
     status?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     photoUrls?: SortOrder
     estimatedCost?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -66883,7 +66883,7 @@ export namespace Prisma {
     priority?: EnumMaintenancePriorityFilter<"MaintenanceRequest"> | $Enums.MaintenancePriority
     status?: EnumMaintenanceStatusFilter<"MaintenanceRequest"> | $Enums.MaintenanceStatus
     propertyId?: IntFilter<"MaintenanceRequest"> | number
-    tenantCognitoId?: StringFilter<"MaintenanceRequest"> | string
+    tenantAuthId?: StringFilter<"MaintenanceRequest"> | string
     photoUrls?: StringNullableListFilter<"MaintenanceRequest">
     estimatedCost?: FloatNullableFilter<"MaintenanceRequest"> | number | null
     createdAt?: DateTimeFilter<"MaintenanceRequest"> | Date | string
@@ -66900,7 +66900,7 @@ export namespace Prisma {
     priority?: SortOrder
     status?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     photoUrls?: SortOrder
     estimatedCost?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -66923,7 +66923,7 @@ export namespace Prisma {
     priority?: EnumMaintenancePriorityWithAggregatesFilter<"MaintenanceRequest"> | $Enums.MaintenancePriority
     status?: EnumMaintenanceStatusWithAggregatesFilter<"MaintenanceRequest"> | $Enums.MaintenanceStatus
     propertyId?: IntWithAggregatesFilter<"MaintenanceRequest"> | number
-    tenantCognitoId?: StringWithAggregatesFilter<"MaintenanceRequest"> | string
+    tenantAuthId?: StringWithAggregatesFilter<"MaintenanceRequest"> | string
     photoUrls?: StringNullableListFilter<"MaintenanceRequest">
     estimatedCost?: FloatNullableWithAggregatesFilter<"MaintenanceRequest"> | number | null
     createdAt?: DateTimeWithAggregatesFilter<"MaintenanceRequest"> | Date | string
@@ -66935,8 +66935,8 @@ export namespace Prisma {
     OR?: NotificationWhereInput[]
     NOT?: NotificationWhereInput | NotificationWhereInput[]
     id?: IntFilter<"Notification"> | number
-    tenantCognitoId?: StringNullableFilter<"Notification"> | string | null
-    userCognitoId?: StringFilter<"Notification"> | string
+    tenantAuthId?: StringNullableFilter<"Notification"> | string | null
+    userAuthId?: StringFilter<"Notification"> | string
     userType?: StringFilter<"Notification"> | string
     type?: EnumNotificationTypeFilter<"Notification"> | $Enums.NotificationType
     title?: StringFilter<"Notification"> | string
@@ -66949,8 +66949,8 @@ export namespace Prisma {
 
   export type NotificationOrderByWithRelationInput = {
     id?: SortOrder
-    tenantCognitoId?: SortOrderInput | SortOrder
-    userCognitoId?: SortOrder
+    tenantAuthId?: SortOrderInput | SortOrder
+    userAuthId?: SortOrder
     userType?: SortOrder
     type?: SortOrder
     title?: SortOrder
@@ -66966,8 +66966,8 @@ export namespace Prisma {
     AND?: NotificationWhereInput | NotificationWhereInput[]
     OR?: NotificationWhereInput[]
     NOT?: NotificationWhereInput | NotificationWhereInput[]
-    tenantCognitoId?: StringNullableFilter<"Notification"> | string | null
-    userCognitoId?: StringFilter<"Notification"> | string
+    tenantAuthId?: StringNullableFilter<"Notification"> | string | null
+    userAuthId?: StringFilter<"Notification"> | string
     userType?: StringFilter<"Notification"> | string
     type?: EnumNotificationTypeFilter<"Notification"> | $Enums.NotificationType
     title?: StringFilter<"Notification"> | string
@@ -66980,8 +66980,8 @@ export namespace Prisma {
 
   export type NotificationOrderByWithAggregationInput = {
     id?: SortOrder
-    tenantCognitoId?: SortOrderInput | SortOrder
-    userCognitoId?: SortOrder
+    tenantAuthId?: SortOrderInput | SortOrder
+    userAuthId?: SortOrder
     userType?: SortOrder
     type?: SortOrder
     title?: SortOrder
@@ -67001,8 +67001,8 @@ export namespace Prisma {
     OR?: NotificationScalarWhereWithAggregatesInput[]
     NOT?: NotificationScalarWhereWithAggregatesInput | NotificationScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"Notification"> | number
-    tenantCognitoId?: StringNullableWithAggregatesFilter<"Notification"> | string | null
-    userCognitoId?: StringWithAggregatesFilter<"Notification"> | string
+    tenantAuthId?: StringNullableWithAggregatesFilter<"Notification"> | string | null
+    userAuthId?: StringWithAggregatesFilter<"Notification"> | string
     userType?: StringWithAggregatesFilter<"Notification"> | string
     type?: EnumNotificationTypeWithAggregatesFilter<"Notification"> | $Enums.NotificationType
     title?: StringWithAggregatesFilter<"Notification"> | string
@@ -67017,7 +67017,7 @@ export namespace Prisma {
     OR?: SavedSearchWhereInput[]
     NOT?: SavedSearchWhereInput | SavedSearchWhereInput[]
     id?: IntFilter<"SavedSearch"> | number
-    tenantCognitoId?: StringFilter<"SavedSearch"> | string
+    tenantAuthId?: StringFilter<"SavedSearch"> | string
     name?: StringFilter<"SavedSearch"> | string
     filters?: JsonFilter<"SavedSearch">
     isAlertEnabled?: BoolFilter<"SavedSearch"> | boolean
@@ -67027,7 +67027,7 @@ export namespace Prisma {
 
   export type SavedSearchOrderByWithRelationInput = {
     id?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     name?: SortOrder
     filters?: SortOrder
     isAlertEnabled?: SortOrder
@@ -67040,7 +67040,7 @@ export namespace Prisma {
     AND?: SavedSearchWhereInput | SavedSearchWhereInput[]
     OR?: SavedSearchWhereInput[]
     NOT?: SavedSearchWhereInput | SavedSearchWhereInput[]
-    tenantCognitoId?: StringFilter<"SavedSearch"> | string
+    tenantAuthId?: StringFilter<"SavedSearch"> | string
     name?: StringFilter<"SavedSearch"> | string
     filters?: JsonFilter<"SavedSearch">
     isAlertEnabled?: BoolFilter<"SavedSearch"> | boolean
@@ -67050,7 +67050,7 @@ export namespace Prisma {
 
   export type SavedSearchOrderByWithAggregationInput = {
     id?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     name?: SortOrder
     filters?: SortOrder
     isAlertEnabled?: SortOrder
@@ -67067,7 +67067,7 @@ export namespace Prisma {
     OR?: SavedSearchScalarWhereWithAggregatesInput[]
     NOT?: SavedSearchScalarWhereWithAggregatesInput | SavedSearchScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"SavedSearch"> | number
-    tenantCognitoId?: StringWithAggregatesFilter<"SavedSearch"> | string
+    tenantAuthId?: StringWithAggregatesFilter<"SavedSearch"> | string
     name?: StringWithAggregatesFilter<"SavedSearch"> | string
     filters?: JsonWithAggregatesFilter<"SavedSearch">
     isAlertEnabled?: BoolWithAggregatesFilter<"SavedSearch"> | boolean
@@ -67081,7 +67081,7 @@ export namespace Prisma {
     id?: IntFilter<"PropertyView"> | number
     propertyId?: IntFilter<"PropertyView"> | number
     viewerIp?: StringNullableFilter<"PropertyView"> | string | null
-    viewerCognitoId?: StringNullableFilter<"PropertyView"> | string | null
+    viewerAuthId?: StringNullableFilter<"PropertyView"> | string | null
     createdAt?: DateTimeFilter<"PropertyView"> | Date | string
     property?: XOR<PropertyScalarRelationFilter, PropertyWhereInput>
   }
@@ -67090,7 +67090,7 @@ export namespace Prisma {
     id?: SortOrder
     propertyId?: SortOrder
     viewerIp?: SortOrderInput | SortOrder
-    viewerCognitoId?: SortOrderInput | SortOrder
+    viewerAuthId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     property?: PropertyOrderByWithRelationInput
   }
@@ -67102,7 +67102,7 @@ export namespace Prisma {
     NOT?: PropertyViewWhereInput | PropertyViewWhereInput[]
     propertyId?: IntFilter<"PropertyView"> | number
     viewerIp?: StringNullableFilter<"PropertyView"> | string | null
-    viewerCognitoId?: StringNullableFilter<"PropertyView"> | string | null
+    viewerAuthId?: StringNullableFilter<"PropertyView"> | string | null
     createdAt?: DateTimeFilter<"PropertyView"> | Date | string
     property?: XOR<PropertyScalarRelationFilter, PropertyWhereInput>
   }, "id">
@@ -67111,7 +67111,7 @@ export namespace Prisma {
     id?: SortOrder
     propertyId?: SortOrder
     viewerIp?: SortOrderInput | SortOrder
-    viewerCognitoId?: SortOrderInput | SortOrder
+    viewerAuthId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     _count?: PropertyViewCountOrderByAggregateInput
     _avg?: PropertyViewAvgOrderByAggregateInput
@@ -67127,7 +67127,7 @@ export namespace Prisma {
     id?: IntWithAggregatesFilter<"PropertyView"> | number
     propertyId?: IntWithAggregatesFilter<"PropertyView"> | number
     viewerIp?: StringNullableWithAggregatesFilter<"PropertyView"> | string | null
-    viewerCognitoId?: StringNullableWithAggregatesFilter<"PropertyView"> | string | null
+    viewerAuthId?: StringNullableWithAggregatesFilter<"PropertyView"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"PropertyView"> | Date | string
   }
 
@@ -67136,7 +67136,7 @@ export namespace Prisma {
     OR?: SubscriptionWhereInput[]
     NOT?: SubscriptionWhereInput | SubscriptionWhereInput[]
     id?: IntFilter<"Subscription"> | number
-    managerCognitoId?: StringFilter<"Subscription"> | string
+    managerAuthId?: StringFilter<"Subscription"> | string
     plan?: EnumSubscriptionPlanFilter<"Subscription"> | $Enums.SubscriptionPlan
     status?: EnumSubscriptionStatusFilter<"Subscription"> | $Enums.SubscriptionStatus
     paystackSubCode?: StringNullableFilter<"Subscription"> | string | null
@@ -67152,7 +67152,7 @@ export namespace Prisma {
 
   export type SubscriptionOrderByWithRelationInput = {
     id?: SortOrder
-    managerCognitoId?: SortOrder
+    managerAuthId?: SortOrder
     plan?: SortOrder
     status?: SortOrder
     paystackSubCode?: SortOrderInput | SortOrder
@@ -67171,7 +67171,7 @@ export namespace Prisma {
     AND?: SubscriptionWhereInput | SubscriptionWhereInput[]
     OR?: SubscriptionWhereInput[]
     NOT?: SubscriptionWhereInput | SubscriptionWhereInput[]
-    managerCognitoId?: StringFilter<"Subscription"> | string
+    managerAuthId?: StringFilter<"Subscription"> | string
     plan?: EnumSubscriptionPlanFilter<"Subscription"> | $Enums.SubscriptionPlan
     status?: EnumSubscriptionStatusFilter<"Subscription"> | $Enums.SubscriptionStatus
     paystackSubCode?: StringNullableFilter<"Subscription"> | string | null
@@ -67187,7 +67187,7 @@ export namespace Prisma {
 
   export type SubscriptionOrderByWithAggregationInput = {
     id?: SortOrder
-    managerCognitoId?: SortOrder
+    managerAuthId?: SortOrder
     plan?: SortOrder
     status?: SortOrder
     paystackSubCode?: SortOrderInput | SortOrder
@@ -67210,7 +67210,7 @@ export namespace Prisma {
     OR?: SubscriptionScalarWhereWithAggregatesInput[]
     NOT?: SubscriptionScalarWhereWithAggregatesInput | SubscriptionScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"Subscription"> | number
-    managerCognitoId?: StringWithAggregatesFilter<"Subscription"> | string
+    managerAuthId?: StringWithAggregatesFilter<"Subscription"> | string
     plan?: EnumSubscriptionPlanWithAggregatesFilter<"Subscription"> | $Enums.SubscriptionPlan
     status?: EnumSubscriptionStatusWithAggregatesFilter<"Subscription"> | $Enums.SubscriptionStatus
     paystackSubCode?: StringNullableWithAggregatesFilter<"Subscription"> | string | null
@@ -67228,7 +67228,7 @@ export namespace Prisma {
     OR?: LandlordSubscriptionWhereInput[]
     NOT?: LandlordSubscriptionWhereInput | LandlordSubscriptionWhereInput[]
     id?: IntFilter<"LandlordSubscription"> | number
-    landlordCognitoId?: StringFilter<"LandlordSubscription"> | string
+    landlordAuthId?: StringFilter<"LandlordSubscription"> | string
     plan?: EnumLandlordPlanFilter<"LandlordSubscription"> | $Enums.LandlordPlan
     status?: EnumSubscriptionStatusFilter<"LandlordSubscription"> | $Enums.SubscriptionStatus
     paystackSubCode?: StringNullableFilter<"LandlordSubscription"> | string | null
@@ -67244,7 +67244,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionOrderByWithRelationInput = {
     id?: SortOrder
-    landlordCognitoId?: SortOrder
+    landlordAuthId?: SortOrder
     plan?: SortOrder
     status?: SortOrder
     paystackSubCode?: SortOrderInput | SortOrder
@@ -67263,7 +67263,7 @@ export namespace Prisma {
     AND?: LandlordSubscriptionWhereInput | LandlordSubscriptionWhereInput[]
     OR?: LandlordSubscriptionWhereInput[]
     NOT?: LandlordSubscriptionWhereInput | LandlordSubscriptionWhereInput[]
-    landlordCognitoId?: StringFilter<"LandlordSubscription"> | string
+    landlordAuthId?: StringFilter<"LandlordSubscription"> | string
     plan?: EnumLandlordPlanFilter<"LandlordSubscription"> | $Enums.LandlordPlan
     status?: EnumSubscriptionStatusFilter<"LandlordSubscription"> | $Enums.SubscriptionStatus
     paystackSubCode?: StringNullableFilter<"LandlordSubscription"> | string | null
@@ -67279,7 +67279,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionOrderByWithAggregationInput = {
     id?: SortOrder
-    landlordCognitoId?: SortOrder
+    landlordAuthId?: SortOrder
     plan?: SortOrder
     status?: SortOrder
     paystackSubCode?: SortOrderInput | SortOrder
@@ -67302,7 +67302,7 @@ export namespace Prisma {
     OR?: LandlordSubscriptionScalarWhereWithAggregatesInput[]
     NOT?: LandlordSubscriptionScalarWhereWithAggregatesInput | LandlordSubscriptionScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"LandlordSubscription"> | number
-    landlordCognitoId?: StringWithAggregatesFilter<"LandlordSubscription"> | string
+    landlordAuthId?: StringWithAggregatesFilter<"LandlordSubscription"> | string
     plan?: EnumLandlordPlanWithAggregatesFilter<"LandlordSubscription"> | $Enums.LandlordPlan
     status?: EnumSubscriptionStatusWithAggregatesFilter<"LandlordSubscription"> | $Enums.SubscriptionStatus
     paystackSubCode?: StringNullableWithAggregatesFilter<"LandlordSubscription"> | string | null
@@ -67320,7 +67320,7 @@ export namespace Prisma {
     OR?: PayoutAccountWhereInput[]
     NOT?: PayoutAccountWhereInput | PayoutAccountWhereInput[]
     id?: IntFilter<"PayoutAccount"> | number
-    cognitoId?: StringFilter<"PayoutAccount"> | string
+    authId?: StringFilter<"PayoutAccount"> | string
     userType?: StringFilter<"PayoutAccount"> | string
     bankName?: StringFilter<"PayoutAccount"> | string
     accountNumber?: StringFilter<"PayoutAccount"> | string
@@ -67333,7 +67333,7 @@ export namespace Prisma {
 
   export type PayoutAccountOrderByWithRelationInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     bankName?: SortOrder
     accountNumber?: SortOrder
@@ -67348,22 +67348,22 @@ export namespace Prisma {
     id?: number
     paystackSubaccountCode?: string
     paystackRecipientCode?: string
-    cognitoId_userType?: PayoutAccountCognitoIdUserTypeCompoundUniqueInput
+    authId_userType?: PayoutAccountAuthIdUserTypeCompoundUniqueInput
     AND?: PayoutAccountWhereInput | PayoutAccountWhereInput[]
     OR?: PayoutAccountWhereInput[]
     NOT?: PayoutAccountWhereInput | PayoutAccountWhereInput[]
-    cognitoId?: StringFilter<"PayoutAccount"> | string
+    authId?: StringFilter<"PayoutAccount"> | string
     userType?: StringFilter<"PayoutAccount"> | string
     bankName?: StringFilter<"PayoutAccount"> | string
     accountNumber?: StringFilter<"PayoutAccount"> | string
     accountName?: StringFilter<"PayoutAccount"> | string
     isVerified?: BoolFilter<"PayoutAccount"> | boolean
     createdAt?: DateTimeFilter<"PayoutAccount"> | Date | string
-  }, "id" | "paystackSubaccountCode" | "paystackRecipientCode" | "cognitoId_userType">
+  }, "id" | "paystackSubaccountCode" | "paystackRecipientCode" | "authId_userType">
 
   export type PayoutAccountOrderByWithAggregationInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     bankName?: SortOrder
     accountNumber?: SortOrder
@@ -67384,7 +67384,7 @@ export namespace Prisma {
     OR?: PayoutAccountScalarWhereWithAggregatesInput[]
     NOT?: PayoutAccountScalarWhereWithAggregatesInput | PayoutAccountScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"PayoutAccount"> | number
-    cognitoId?: StringWithAggregatesFilter<"PayoutAccount"> | string
+    authId?: StringWithAggregatesFilter<"PayoutAccount"> | string
     userType?: StringWithAggregatesFilter<"PayoutAccount"> | string
     bankName?: StringWithAggregatesFilter<"PayoutAccount"> | string
     accountNumber?: StringWithAggregatesFilter<"PayoutAccount"> | string
@@ -67470,7 +67470,7 @@ export namespace Prisma {
     paymentId?: IntNullableFilter<"Payout"> | number | null
     bookingId?: IntNullableFilter<"Payout"> | number | null
     moveInInvoiceId?: IntNullableFilter<"Payout"> | number | null
-    recipientCognitoId?: StringFilter<"Payout"> | string
+    recipientAuthId?: StringFilter<"Payout"> | string
     recipientType?: StringFilter<"Payout"> | string
     amount?: FloatFilter<"Payout"> | number
     feeType?: StringFilter<"Payout"> | string
@@ -67491,7 +67491,7 @@ export namespace Prisma {
     paymentId?: SortOrderInput | SortOrder
     bookingId?: SortOrderInput | SortOrder
     moveInInvoiceId?: SortOrderInput | SortOrder
-    recipientCognitoId?: SortOrder
+    recipientAuthId?: SortOrder
     recipientType?: SortOrder
     amount?: SortOrder
     feeType?: SortOrder
@@ -67516,7 +67516,7 @@ export namespace Prisma {
     paymentId?: IntNullableFilter<"Payout"> | number | null
     bookingId?: IntNullableFilter<"Payout"> | number | null
     moveInInvoiceId?: IntNullableFilter<"Payout"> | number | null
-    recipientCognitoId?: StringFilter<"Payout"> | string
+    recipientAuthId?: StringFilter<"Payout"> | string
     recipientType?: StringFilter<"Payout"> | string
     amount?: FloatFilter<"Payout"> | number
     feeType?: StringFilter<"Payout"> | string
@@ -67536,7 +67536,7 @@ export namespace Prisma {
     paymentId?: SortOrderInput | SortOrder
     bookingId?: SortOrderInput | SortOrder
     moveInInvoiceId?: SortOrderInput | SortOrder
-    recipientCognitoId?: SortOrder
+    recipientAuthId?: SortOrder
     recipientType?: SortOrder
     amount?: SortOrder
     feeType?: SortOrder
@@ -67562,7 +67562,7 @@ export namespace Prisma {
     paymentId?: IntNullableWithAggregatesFilter<"Payout"> | number | null
     bookingId?: IntNullableWithAggregatesFilter<"Payout"> | number | null
     moveInInvoiceId?: IntNullableWithAggregatesFilter<"Payout"> | number | null
-    recipientCognitoId?: StringWithAggregatesFilter<"Payout"> | string
+    recipientAuthId?: StringWithAggregatesFilter<"Payout"> | string
     recipientType?: StringWithAggregatesFilter<"Payout"> | string
     amount?: FloatWithAggregatesFilter<"Payout"> | number
     feeType?: StringWithAggregatesFilter<"Payout"> | string
@@ -67582,7 +67582,7 @@ export namespace Prisma {
     id?: IntFilter<"EscrowHold"> | number
     leaseId?: IntNullableFilter<"EscrowHold"> | number | null
     bookingId?: IntNullableFilter<"EscrowHold"> | number | null
-    tenantCognitoId?: StringFilter<"EscrowHold"> | string
+    tenantAuthId?: StringFilter<"EscrowHold"> | string
     amount?: FloatFilter<"EscrowHold"> | number
     type?: EnumEscrowTypeFilter<"EscrowHold"> | $Enums.EscrowType
     status?: EnumEscrowStatusFilter<"EscrowHold"> | $Enums.EscrowStatus
@@ -67602,7 +67602,7 @@ export namespace Prisma {
     id?: SortOrder
     leaseId?: SortOrderInput | SortOrder
     bookingId?: SortOrderInput | SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     amount?: SortOrder
     type?: SortOrder
     status?: SortOrder
@@ -67625,7 +67625,7 @@ export namespace Prisma {
     NOT?: EscrowHoldWhereInput | EscrowHoldWhereInput[]
     leaseId?: IntNullableFilter<"EscrowHold"> | number | null
     bookingId?: IntNullableFilter<"EscrowHold"> | number | null
-    tenantCognitoId?: StringFilter<"EscrowHold"> | string
+    tenantAuthId?: StringFilter<"EscrowHold"> | string
     amount?: FloatFilter<"EscrowHold"> | number
     type?: EnumEscrowTypeFilter<"EscrowHold"> | $Enums.EscrowType
     status?: EnumEscrowStatusFilter<"EscrowHold"> | $Enums.EscrowStatus
@@ -67645,7 +67645,7 @@ export namespace Prisma {
     id?: SortOrder
     leaseId?: SortOrderInput | SortOrder
     bookingId?: SortOrderInput | SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     amount?: SortOrder
     type?: SortOrder
     status?: SortOrder
@@ -67670,7 +67670,7 @@ export namespace Prisma {
     id?: IntWithAggregatesFilter<"EscrowHold"> | number
     leaseId?: IntNullableWithAggregatesFilter<"EscrowHold"> | number | null
     bookingId?: IntNullableWithAggregatesFilter<"EscrowHold"> | number | null
-    tenantCognitoId?: StringWithAggregatesFilter<"EscrowHold"> | string
+    tenantAuthId?: StringWithAggregatesFilter<"EscrowHold"> | string
     amount?: FloatWithAggregatesFilter<"EscrowHold"> | number
     type?: EnumEscrowTypeWithAggregatesFilter<"EscrowHold"> | $Enums.EscrowType
     status?: EnumEscrowStatusWithAggregatesFilter<"EscrowHold"> | $Enums.EscrowStatus
@@ -67693,7 +67693,7 @@ export namespace Prisma {
     landlordRentSharePct?: FloatFilter<"PropertyPayoutConfig"> | number
     managerRentSharePct?: FloatFilter<"PropertyPayoutConfig"> | number
     paystackSplitCode?: StringNullableFilter<"PropertyPayoutConfig"> | string | null
-    agentFeeRecipientCognitoId?: StringNullableFilter<"PropertyPayoutConfig"> | string | null
+    agentFeeRecipientAuthId?: StringNullableFilter<"PropertyPayoutConfig"> | string | null
     agentFeeRecipientType?: StringNullableFilter<"PropertyPayoutConfig"> | string | null
     latePenaltyHavynPct?: FloatFilter<"PropertyPayoutConfig"> | number
     latePenaltyLandlordPct?: FloatFilter<"PropertyPayoutConfig"> | number
@@ -67710,7 +67710,7 @@ export namespace Prisma {
     landlordRentSharePct?: SortOrder
     managerRentSharePct?: SortOrder
     paystackSplitCode?: SortOrderInput | SortOrder
-    agentFeeRecipientCognitoId?: SortOrderInput | SortOrder
+    agentFeeRecipientAuthId?: SortOrderInput | SortOrder
     agentFeeRecipientType?: SortOrderInput | SortOrder
     latePenaltyHavynPct?: SortOrder
     latePenaltyLandlordPct?: SortOrder
@@ -67730,7 +67730,7 @@ export namespace Prisma {
     havynRentSharePct?: FloatFilter<"PropertyPayoutConfig"> | number
     landlordRentSharePct?: FloatFilter<"PropertyPayoutConfig"> | number
     managerRentSharePct?: FloatFilter<"PropertyPayoutConfig"> | number
-    agentFeeRecipientCognitoId?: StringNullableFilter<"PropertyPayoutConfig"> | string | null
+    agentFeeRecipientAuthId?: StringNullableFilter<"PropertyPayoutConfig"> | string | null
     agentFeeRecipientType?: StringNullableFilter<"PropertyPayoutConfig"> | string | null
     latePenaltyHavynPct?: FloatFilter<"PropertyPayoutConfig"> | number
     latePenaltyLandlordPct?: FloatFilter<"PropertyPayoutConfig"> | number
@@ -67747,7 +67747,7 @@ export namespace Prisma {
     landlordRentSharePct?: SortOrder
     managerRentSharePct?: SortOrder
     paystackSplitCode?: SortOrderInput | SortOrder
-    agentFeeRecipientCognitoId?: SortOrderInput | SortOrder
+    agentFeeRecipientAuthId?: SortOrderInput | SortOrder
     agentFeeRecipientType?: SortOrderInput | SortOrder
     latePenaltyHavynPct?: SortOrder
     latePenaltyLandlordPct?: SortOrder
@@ -67771,7 +67771,7 @@ export namespace Prisma {
     landlordRentSharePct?: FloatWithAggregatesFilter<"PropertyPayoutConfig"> | number
     managerRentSharePct?: FloatWithAggregatesFilter<"PropertyPayoutConfig"> | number
     paystackSplitCode?: StringNullableWithAggregatesFilter<"PropertyPayoutConfig"> | string | null
-    agentFeeRecipientCognitoId?: StringNullableWithAggregatesFilter<"PropertyPayoutConfig"> | string | null
+    agentFeeRecipientAuthId?: StringNullableWithAggregatesFilter<"PropertyPayoutConfig"> | string | null
     agentFeeRecipientType?: StringNullableWithAggregatesFilter<"PropertyPayoutConfig"> | string | null
     latePenaltyHavynPct?: FloatWithAggregatesFilter<"PropertyPayoutConfig"> | number
     latePenaltyLandlordPct?: FloatWithAggregatesFilter<"PropertyPayoutConfig"> | number
@@ -67786,7 +67786,7 @@ export namespace Prisma {
     NOT?: DepositClaimWhereInput | DepositClaimWhereInput[]
     id?: IntFilter<"DepositClaim"> | number
     escrowHoldId?: IntFilter<"DepositClaim"> | number
-    claimantCognitoId?: StringFilter<"DepositClaim"> | string
+    claimantAuthId?: StringFilter<"DepositClaim"> | string
     claimantRole?: StringFilter<"DepositClaim"> | string
     claimAmount?: FloatFilter<"DepositClaim"> | number
     reason?: StringFilter<"DepositClaim"> | string
@@ -67805,7 +67805,7 @@ export namespace Prisma {
   export type DepositClaimOrderByWithRelationInput = {
     id?: SortOrder
     escrowHoldId?: SortOrder
-    claimantCognitoId?: SortOrder
+    claimantAuthId?: SortOrder
     claimantRole?: SortOrder
     claimAmount?: SortOrder
     reason?: SortOrder
@@ -67827,7 +67827,7 @@ export namespace Prisma {
     OR?: DepositClaimWhereInput[]
     NOT?: DepositClaimWhereInput | DepositClaimWhereInput[]
     escrowHoldId?: IntFilter<"DepositClaim"> | number
-    claimantCognitoId?: StringFilter<"DepositClaim"> | string
+    claimantAuthId?: StringFilter<"DepositClaim"> | string
     claimantRole?: StringFilter<"DepositClaim"> | string
     claimAmount?: FloatFilter<"DepositClaim"> | number
     reason?: StringFilter<"DepositClaim"> | string
@@ -67846,7 +67846,7 @@ export namespace Prisma {
   export type DepositClaimOrderByWithAggregationInput = {
     id?: SortOrder
     escrowHoldId?: SortOrder
-    claimantCognitoId?: SortOrder
+    claimantAuthId?: SortOrder
     claimantRole?: SortOrder
     claimAmount?: SortOrder
     reason?: SortOrder
@@ -67872,7 +67872,7 @@ export namespace Prisma {
     NOT?: DepositClaimScalarWhereWithAggregatesInput | DepositClaimScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"DepositClaim"> | number
     escrowHoldId?: IntWithAggregatesFilter<"DepositClaim"> | number
-    claimantCognitoId?: StringWithAggregatesFilter<"DepositClaim"> | string
+    claimantAuthId?: StringWithAggregatesFilter<"DepositClaim"> | string
     claimantRole?: StringWithAggregatesFilter<"DepositClaim"> | string
     claimAmount?: FloatWithAggregatesFilter<"DepositClaim"> | number
     reason?: StringWithAggregatesFilter<"DepositClaim"> | string
@@ -67894,7 +67894,7 @@ export namespace Prisma {
     id?: IntFilter<"MoveInInvoice"> | number
     leaseId?: IntNullableFilter<"MoveInInvoice"> | number | null
     applicationId?: IntNullableFilter<"MoveInInvoice"> | number | null
-    tenantCognitoId?: StringFilter<"MoveInInvoice"> | string
+    tenantAuthId?: StringFilter<"MoveInInvoice"> | string
     rentAmount?: FloatFilter<"MoveInInvoice"> | number
     agencyFee?: FloatNullableFilter<"MoveInInvoice"> | number | null
     legalFee?: FloatNullableFilter<"MoveInInvoice"> | number | null
@@ -67914,7 +67914,7 @@ export namespace Prisma {
     id?: SortOrder
     leaseId?: SortOrderInput | SortOrder
     applicationId?: SortOrderInput | SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     rentAmount?: SortOrder
     agencyFee?: SortOrderInput | SortOrder
     legalFee?: SortOrderInput | SortOrder
@@ -67938,7 +67938,7 @@ export namespace Prisma {
     NOT?: MoveInInvoiceWhereInput | MoveInInvoiceWhereInput[]
     leaseId?: IntNullableFilter<"MoveInInvoice"> | number | null
     applicationId?: IntNullableFilter<"MoveInInvoice"> | number | null
-    tenantCognitoId?: StringFilter<"MoveInInvoice"> | string
+    tenantAuthId?: StringFilter<"MoveInInvoice"> | string
     rentAmount?: FloatFilter<"MoveInInvoice"> | number
     agencyFee?: FloatNullableFilter<"MoveInInvoice"> | number | null
     legalFee?: FloatNullableFilter<"MoveInInvoice"> | number | null
@@ -67957,7 +67957,7 @@ export namespace Prisma {
     id?: SortOrder
     leaseId?: SortOrderInput | SortOrder
     applicationId?: SortOrderInput | SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     rentAmount?: SortOrder
     agencyFee?: SortOrderInput | SortOrder
     legalFee?: SortOrderInput | SortOrder
@@ -67982,7 +67982,7 @@ export namespace Prisma {
     id?: IntWithAggregatesFilter<"MoveInInvoice"> | number
     leaseId?: IntNullableWithAggregatesFilter<"MoveInInvoice"> | number | null
     applicationId?: IntNullableWithAggregatesFilter<"MoveInInvoice"> | number | null
-    tenantCognitoId?: StringWithAggregatesFilter<"MoveInInvoice"> | string
+    tenantAuthId?: StringWithAggregatesFilter<"MoveInInvoice"> | string
     rentAmount?: FloatWithAggregatesFilter<"MoveInInvoice"> | number
     agencyFee?: FloatNullableWithAggregatesFilter<"MoveInInvoice"> | number | null
     legalFee?: FloatNullableWithAggregatesFilter<"MoveInInvoice"> | number | null
@@ -68000,7 +68000,7 @@ export namespace Prisma {
     OR?: VerificationAppealWhereInput[]
     NOT?: VerificationAppealWhereInput | VerificationAppealWhereInput[]
     id?: IntFilter<"VerificationAppeal"> | number
-    cognitoId?: StringFilter<"VerificationAppeal"> | string
+    authId?: StringFilter<"VerificationAppeal"> | string
     userType?: StringFilter<"VerificationAppeal"> | string
     reason?: StringFilter<"VerificationAppeal"> | string
     documentUrls?: StringNullableListFilter<"VerificationAppeal">
@@ -68013,7 +68013,7 @@ export namespace Prisma {
 
   export type VerificationAppealOrderByWithRelationInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     reason?: SortOrder
     documentUrls?: SortOrder
@@ -68029,7 +68029,7 @@ export namespace Prisma {
     AND?: VerificationAppealWhereInput | VerificationAppealWhereInput[]
     OR?: VerificationAppealWhereInput[]
     NOT?: VerificationAppealWhereInput | VerificationAppealWhereInput[]
-    cognitoId?: StringFilter<"VerificationAppeal"> | string
+    authId?: StringFilter<"VerificationAppeal"> | string
     userType?: StringFilter<"VerificationAppeal"> | string
     reason?: StringFilter<"VerificationAppeal"> | string
     documentUrls?: StringNullableListFilter<"VerificationAppeal">
@@ -68042,7 +68042,7 @@ export namespace Prisma {
 
   export type VerificationAppealOrderByWithAggregationInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     reason?: SortOrder
     documentUrls?: SortOrder
@@ -68063,7 +68063,7 @@ export namespace Prisma {
     OR?: VerificationAppealScalarWhereWithAggregatesInput[]
     NOT?: VerificationAppealScalarWhereWithAggregatesInput | VerificationAppealScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"VerificationAppeal"> | number
-    cognitoId?: StringWithAggregatesFilter<"VerificationAppeal"> | string
+    authId?: StringWithAggregatesFilter<"VerificationAppeal"> | string
     userType?: StringWithAggregatesFilter<"VerificationAppeal"> | string
     reason?: StringWithAggregatesFilter<"VerificationAppeal"> | string
     documentUrls?: StringNullableListFilter<"VerificationAppeal">
@@ -68085,7 +68085,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFilter<"SupportTicket"> | $Enums.TicketCategory
     priority?: EnumTicketPriorityFilter<"SupportTicket"> | $Enums.TicketPriority
     status?: EnumTicketStatusFilter<"SupportTicket"> | $Enums.TicketStatus
-    creatorCognitoId?: StringFilter<"SupportTicket"> | string
+    creatorAuthId?: StringFilter<"SupportTicket"> | string
     creatorType?: StringFilter<"SupportTicket"> | string
     assignedAdminId?: IntNullableFilter<"SupportTicket"> | number | null
     propertyId?: IntNullableFilter<"SupportTicket"> | number | null
@@ -68113,7 +68113,7 @@ export namespace Prisma {
     category?: SortOrder
     priority?: SortOrder
     status?: SortOrder
-    creatorCognitoId?: SortOrder
+    creatorAuthId?: SortOrder
     creatorType?: SortOrder
     assignedAdminId?: SortOrderInput | SortOrder
     propertyId?: SortOrderInput | SortOrder
@@ -68144,7 +68144,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFilter<"SupportTicket"> | $Enums.TicketCategory
     priority?: EnumTicketPriorityFilter<"SupportTicket"> | $Enums.TicketPriority
     status?: EnumTicketStatusFilter<"SupportTicket"> | $Enums.TicketStatus
-    creatorCognitoId?: StringFilter<"SupportTicket"> | string
+    creatorAuthId?: StringFilter<"SupportTicket"> | string
     creatorType?: StringFilter<"SupportTicket"> | string
     assignedAdminId?: IntNullableFilter<"SupportTicket"> | number | null
     propertyId?: IntNullableFilter<"SupportTicket"> | number | null
@@ -68172,7 +68172,7 @@ export namespace Prisma {
     category?: SortOrder
     priority?: SortOrder
     status?: SortOrder
-    creatorCognitoId?: SortOrder
+    creatorAuthId?: SortOrder
     creatorType?: SortOrder
     assignedAdminId?: SortOrderInput | SortOrder
     propertyId?: SortOrderInput | SortOrder
@@ -68205,7 +68205,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryWithAggregatesFilter<"SupportTicket"> | $Enums.TicketCategory
     priority?: EnumTicketPriorityWithAggregatesFilter<"SupportTicket"> | $Enums.TicketPriority
     status?: EnumTicketStatusWithAggregatesFilter<"SupportTicket"> | $Enums.TicketStatus
-    creatorCognitoId?: StringWithAggregatesFilter<"SupportTicket"> | string
+    creatorAuthId?: StringWithAggregatesFilter<"SupportTicket"> | string
     creatorType?: StringWithAggregatesFilter<"SupportTicket"> | string
     assignedAdminId?: IntNullableWithAggregatesFilter<"SupportTicket"> | number | null
     propertyId?: IntNullableWithAggregatesFilter<"SupportTicket"> | number | null
@@ -68228,7 +68228,7 @@ export namespace Prisma {
     NOT?: TicketReplyWhereInput | TicketReplyWhereInput[]
     id?: IntFilter<"TicketReply"> | number
     ticketId?: IntFilter<"TicketReply"> | number
-    senderCognitoId?: StringFilter<"TicketReply"> | string
+    senderAuthId?: StringFilter<"TicketReply"> | string
     senderType?: StringFilter<"TicketReply"> | string
     senderName?: StringFilter<"TicketReply"> | string
     content?: StringFilter<"TicketReply"> | string
@@ -68241,7 +68241,7 @@ export namespace Prisma {
   export type TicketReplyOrderByWithRelationInput = {
     id?: SortOrder
     ticketId?: SortOrder
-    senderCognitoId?: SortOrder
+    senderAuthId?: SortOrder
     senderType?: SortOrder
     senderName?: SortOrder
     content?: SortOrder
@@ -68257,7 +68257,7 @@ export namespace Prisma {
     OR?: TicketReplyWhereInput[]
     NOT?: TicketReplyWhereInput | TicketReplyWhereInput[]
     ticketId?: IntFilter<"TicketReply"> | number
-    senderCognitoId?: StringFilter<"TicketReply"> | string
+    senderAuthId?: StringFilter<"TicketReply"> | string
     senderType?: StringFilter<"TicketReply"> | string
     senderName?: StringFilter<"TicketReply"> | string
     content?: StringFilter<"TicketReply"> | string
@@ -68270,7 +68270,7 @@ export namespace Prisma {
   export type TicketReplyOrderByWithAggregationInput = {
     id?: SortOrder
     ticketId?: SortOrder
-    senderCognitoId?: SortOrder
+    senderAuthId?: SortOrder
     senderType?: SortOrder
     senderName?: SortOrder
     content?: SortOrder
@@ -68290,7 +68290,7 @@ export namespace Prisma {
     NOT?: TicketReplyScalarWhereWithAggregatesInput | TicketReplyScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"TicketReply"> | number
     ticketId?: IntWithAggregatesFilter<"TicketReply"> | number
-    senderCognitoId?: StringWithAggregatesFilter<"TicketReply"> | string
+    senderAuthId?: StringWithAggregatesFilter<"TicketReply"> | string
     senderType?: StringWithAggregatesFilter<"TicketReply"> | string
     senderName?: StringWithAggregatesFilter<"TicketReply"> | string
     content?: StringWithAggregatesFilter<"TicketReply"> | string
@@ -68758,7 +68758,7 @@ export namespace Prisma {
     OR?: UserMfaWhereInput[]
     NOT?: UserMfaWhereInput | UserMfaWhereInput[]
     id?: IntFilter<"UserMfa"> | number
-    userCognitoId?: StringFilter<"UserMfa"> | string
+    userAuthId?: StringFilter<"UserMfa"> | string
     userType?: StringFilter<"UserMfa"> | string
     totpSecretEncrypted?: StringFilter<"UserMfa"> | string
     totpSecretIv?: StringFilter<"UserMfa"> | string
@@ -68770,7 +68770,7 @@ export namespace Prisma {
 
   export type UserMfaOrderByWithRelationInput = {
     id?: SortOrder
-    userCognitoId?: SortOrder
+    userAuthId?: SortOrder
     userType?: SortOrder
     totpSecretEncrypted?: SortOrder
     totpSecretIv?: SortOrder
@@ -68782,7 +68782,7 @@ export namespace Prisma {
 
   export type UserMfaWhereUniqueInput = Prisma.AtLeast<{
     id?: number
-    userCognitoId?: string
+    userAuthId?: string
     AND?: UserMfaWhereInput | UserMfaWhereInput[]
     OR?: UserMfaWhereInput[]
     NOT?: UserMfaWhereInput | UserMfaWhereInput[]
@@ -68793,11 +68793,11 @@ export namespace Prisma {
     enrolledAt?: DateTimeFilter<"UserMfa"> | Date | string
     lastVerifiedAt?: DateTimeNullableFilter<"UserMfa"> | Date | string | null
     enabled?: BoolFilter<"UserMfa"> | boolean
-  }, "id" | "userCognitoId">
+  }, "id" | "userAuthId">
 
   export type UserMfaOrderByWithAggregationInput = {
     id?: SortOrder
-    userCognitoId?: SortOrder
+    userAuthId?: SortOrder
     userType?: SortOrder
     totpSecretEncrypted?: SortOrder
     totpSecretIv?: SortOrder
@@ -68817,7 +68817,7 @@ export namespace Prisma {
     OR?: UserMfaScalarWhereWithAggregatesInput[]
     NOT?: UserMfaScalarWhereWithAggregatesInput | UserMfaScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"UserMfa"> | number
-    userCognitoId?: StringWithAggregatesFilter<"UserMfa"> | string
+    userAuthId?: StringWithAggregatesFilter<"UserMfa"> | string
     userType?: StringWithAggregatesFilter<"UserMfa"> | string
     totpSecretEncrypted?: StringWithAggregatesFilter<"UserMfa"> | string
     totpSecretIv?: StringWithAggregatesFilter<"UserMfa"> | string
@@ -68832,7 +68832,7 @@ export namespace Prisma {
     OR?: MfaVerificationWhereInput[]
     NOT?: MfaVerificationWhereInput | MfaVerificationWhereInput[]
     id?: BigIntFilter<"MfaVerification"> | bigint | number
-    userCognitoId?: StringFilter<"MfaVerification"> | string
+    userAuthId?: StringFilter<"MfaVerification"> | string
     verifiedAt?: DateTimeFilter<"MfaVerification"> | Date | string
     verificationFor?: StringNullableFilter<"MfaVerification"> | string | null
     ipAddress?: StringNullableFilter<"MfaVerification"> | string | null
@@ -68840,7 +68840,7 @@ export namespace Prisma {
 
   export type MfaVerificationOrderByWithRelationInput = {
     id?: SortOrder
-    userCognitoId?: SortOrder
+    userAuthId?: SortOrder
     verifiedAt?: SortOrder
     verificationFor?: SortOrderInput | SortOrder
     ipAddress?: SortOrderInput | SortOrder
@@ -68851,7 +68851,7 @@ export namespace Prisma {
     AND?: MfaVerificationWhereInput | MfaVerificationWhereInput[]
     OR?: MfaVerificationWhereInput[]
     NOT?: MfaVerificationWhereInput | MfaVerificationWhereInput[]
-    userCognitoId?: StringFilter<"MfaVerification"> | string
+    userAuthId?: StringFilter<"MfaVerification"> | string
     verifiedAt?: DateTimeFilter<"MfaVerification"> | Date | string
     verificationFor?: StringNullableFilter<"MfaVerification"> | string | null
     ipAddress?: StringNullableFilter<"MfaVerification"> | string | null
@@ -68859,7 +68859,7 @@ export namespace Prisma {
 
   export type MfaVerificationOrderByWithAggregationInput = {
     id?: SortOrder
-    userCognitoId?: SortOrder
+    userAuthId?: SortOrder
     verifiedAt?: SortOrder
     verificationFor?: SortOrderInput | SortOrder
     ipAddress?: SortOrderInput | SortOrder
@@ -68875,7 +68875,7 @@ export namespace Prisma {
     OR?: MfaVerificationScalarWhereWithAggregatesInput[]
     NOT?: MfaVerificationScalarWhereWithAggregatesInput | MfaVerificationScalarWhereWithAggregatesInput[]
     id?: BigIntWithAggregatesFilter<"MfaVerification"> | bigint | number
-    userCognitoId?: StringWithAggregatesFilter<"MfaVerification"> | string
+    userAuthId?: StringWithAggregatesFilter<"MfaVerification"> | string
     verifiedAt?: DateTimeWithAggregatesFilter<"MfaVerification"> | Date | string
     verificationFor?: StringNullableWithAggregatesFilter<"MfaVerification"> | string | null
     ipAddress?: StringNullableWithAggregatesFilter<"MfaVerification"> | string | null
@@ -68893,7 +68893,7 @@ export namespace Prisma {
     ipAllowlist?: StringNullableListFilter<"AdminInvitation">
     expiresAt?: DateTimeFilter<"AdminInvitation"> | Date | string
     acceptedAt?: DateTimeNullableFilter<"AdminInvitation"> | Date | string | null
-    cognitoId?: StringNullableFilter<"AdminInvitation"> | string | null
+    authId?: StringNullableFilter<"AdminInvitation"> | string | null
     status?: EnumAdminInvitationStatusFilter<"AdminInvitation"> | $Enums.AdminInvitationStatus
     activatedBy?: StringNullableFilter<"AdminInvitation"> | string | null
     activatedAt?: DateTimeNullableFilter<"AdminInvitation"> | Date | string | null
@@ -68914,7 +68914,7 @@ export namespace Prisma {
     ipAllowlist?: SortOrder
     expiresAt?: SortOrder
     acceptedAt?: SortOrderInput | SortOrder
-    cognitoId?: SortOrderInput | SortOrder
+    authId?: SortOrderInput | SortOrder
     status?: SortOrder
     activatedBy?: SortOrderInput | SortOrder
     activatedAt?: SortOrderInput | SortOrder
@@ -68938,7 +68938,7 @@ export namespace Prisma {
     ipAllowlist?: StringNullableListFilter<"AdminInvitation">
     expiresAt?: DateTimeFilter<"AdminInvitation"> | Date | string
     acceptedAt?: DateTimeNullableFilter<"AdminInvitation"> | Date | string | null
-    cognitoId?: StringNullableFilter<"AdminInvitation"> | string | null
+    authId?: StringNullableFilter<"AdminInvitation"> | string | null
     status?: EnumAdminInvitationStatusFilter<"AdminInvitation"> | $Enums.AdminInvitationStatus
     activatedBy?: StringNullableFilter<"AdminInvitation"> | string | null
     activatedAt?: DateTimeNullableFilter<"AdminInvitation"> | Date | string | null
@@ -68959,7 +68959,7 @@ export namespace Prisma {
     ipAllowlist?: SortOrder
     expiresAt?: SortOrder
     acceptedAt?: SortOrderInput | SortOrder
-    cognitoId?: SortOrderInput | SortOrder
+    authId?: SortOrderInput | SortOrder
     status?: SortOrder
     activatedBy?: SortOrderInput | SortOrder
     activatedAt?: SortOrderInput | SortOrder
@@ -68988,7 +68988,7 @@ export namespace Prisma {
     ipAllowlist?: StringNullableListFilter<"AdminInvitation">
     expiresAt?: DateTimeWithAggregatesFilter<"AdminInvitation"> | Date | string
     acceptedAt?: DateTimeNullableWithAggregatesFilter<"AdminInvitation"> | Date | string | null
-    cognitoId?: StringNullableWithAggregatesFilter<"AdminInvitation"> | string | null
+    authId?: StringNullableWithAggregatesFilter<"AdminInvitation"> | string | null
     status?: EnumAdminInvitationStatusWithAggregatesFilter<"AdminInvitation"> | $Enums.AdminInvitationStatus
     activatedBy?: StringNullableWithAggregatesFilter<"AdminInvitation"> | string | null
     activatedAt?: DateTimeNullableWithAggregatesFilter<"AdminInvitation"> | Date | string | null
@@ -69114,7 +69114,7 @@ export namespace Prisma {
     OR?: AccountDeletionWhereInput[]
     NOT?: AccountDeletionWhereInput | AccountDeletionWhereInput[]
     id?: IntFilter<"AccountDeletion"> | number
-    cognitoId?: StringFilter<"AccountDeletion"> | string
+    authId?: StringFilter<"AccountDeletion"> | string
     userType?: StringFilter<"AccountDeletion"> | string
     status?: StringFilter<"AccountDeletion"> | string
     requestedBy?: StringFilter<"AccountDeletion"> | string
@@ -69128,7 +69128,7 @@ export namespace Prisma {
 
   export type AccountDeletionOrderByWithRelationInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     status?: SortOrder
     requestedBy?: SortOrder
@@ -69145,7 +69145,7 @@ export namespace Prisma {
     AND?: AccountDeletionWhereInput | AccountDeletionWhereInput[]
     OR?: AccountDeletionWhereInput[]
     NOT?: AccountDeletionWhereInput | AccountDeletionWhereInput[]
-    cognitoId?: StringFilter<"AccountDeletion"> | string
+    authId?: StringFilter<"AccountDeletion"> | string
     userType?: StringFilter<"AccountDeletion"> | string
     status?: StringFilter<"AccountDeletion"> | string
     requestedBy?: StringFilter<"AccountDeletion"> | string
@@ -69159,7 +69159,7 @@ export namespace Prisma {
 
   export type AccountDeletionOrderByWithAggregationInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     status?: SortOrder
     requestedBy?: SortOrder
@@ -69181,7 +69181,7 @@ export namespace Prisma {
     OR?: AccountDeletionScalarWhereWithAggregatesInput[]
     NOT?: AccountDeletionScalarWhereWithAggregatesInput | AccountDeletionScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"AccountDeletion"> | number
-    cognitoId?: StringWithAggregatesFilter<"AccountDeletion"> | string
+    authId?: StringWithAggregatesFilter<"AccountDeletion"> | string
     userType?: StringWithAggregatesFilter<"AccountDeletion"> | string
     status?: StringWithAggregatesFilter<"AccountDeletion"> | string
     requestedBy?: StringWithAggregatesFilter<"AccountDeletion"> | string
@@ -69198,7 +69198,7 @@ export namespace Prisma {
     OR?: AdminSessionWhereInput[]
     NOT?: AdminSessionWhereInput | AdminSessionWhereInput[]
     id?: IntFilter<"AdminSession"> | number
-    adminCognitoId?: StringFilter<"AdminSession"> | string
+    adminAuthId?: StringFilter<"AdminSession"> | string
     tokenHash?: StringFilter<"AdminSession"> | string
     status?: StringFilter<"AdminSession"> | string
     createdAt?: DateTimeFilter<"AdminSession"> | Date | string
@@ -69209,7 +69209,7 @@ export namespace Prisma {
 
   export type AdminSessionOrderByWithRelationInput = {
     id?: SortOrder
-    adminCognitoId?: SortOrder
+    adminAuthId?: SortOrder
     tokenHash?: SortOrder
     status?: SortOrder
     createdAt?: SortOrder
@@ -69224,7 +69224,7 @@ export namespace Prisma {
     AND?: AdminSessionWhereInput | AdminSessionWhereInput[]
     OR?: AdminSessionWhereInput[]
     NOT?: AdminSessionWhereInput | AdminSessionWhereInput[]
-    adminCognitoId?: StringFilter<"AdminSession"> | string
+    adminAuthId?: StringFilter<"AdminSession"> | string
     status?: StringFilter<"AdminSession"> | string
     createdAt?: DateTimeFilter<"AdminSession"> | Date | string
     lastActivityAt?: DateTimeFilter<"AdminSession"> | Date | string
@@ -69234,7 +69234,7 @@ export namespace Prisma {
 
   export type AdminSessionOrderByWithAggregationInput = {
     id?: SortOrder
-    adminCognitoId?: SortOrder
+    adminAuthId?: SortOrder
     tokenHash?: SortOrder
     status?: SortOrder
     createdAt?: SortOrder
@@ -69253,7 +69253,7 @@ export namespace Prisma {
     OR?: AdminSessionScalarWhereWithAggregatesInput[]
     NOT?: AdminSessionScalarWhereWithAggregatesInput | AdminSessionScalarWhereWithAggregatesInput[]
     id?: IntWithAggregatesFilter<"AdminSession"> | number
-    adminCognitoId?: StringWithAggregatesFilter<"AdminSession"> | string
+    adminAuthId?: StringWithAggregatesFilter<"AdminSession"> | string
     tokenHash?: StringWithAggregatesFilter<"AdminSession"> | string
     status?: StringWithAggregatesFilter<"AdminSession"> | string
     createdAt?: DateTimeWithAggregatesFilter<"AdminSession"> | Date | string
@@ -69392,8 +69392,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -69545,8 +69545,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -69622,8 +69622,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -69742,8 +69742,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -69751,7 +69751,7 @@ export namespace Prisma {
   }
 
   export type ManagerCreateInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -69784,7 +69784,7 @@ export namespace Prisma {
 
   export type ManagerUncheckedCreateInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -69816,7 +69816,7 @@ export namespace Prisma {
   }
 
   export type ManagerUpdateInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -69849,7 +69849,7 @@ export namespace Prisma {
 
   export type ManagerUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -69882,7 +69882,7 @@ export namespace Prisma {
 
   export type ManagerCreateManyInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -69912,7 +69912,7 @@ export namespace Prisma {
   }
 
   export type ManagerUpdateManyMutationInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -69943,7 +69943,7 @@ export namespace Prisma {
 
   export type ManagerUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -69973,7 +69973,7 @@ export namespace Prisma {
   }
 
   export type TenantCreateInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -70011,7 +70011,7 @@ export namespace Prisma {
 
   export type TenantUncheckedCreateInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -70048,7 +70048,7 @@ export namespace Prisma {
   }
 
   export type TenantUpdateInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -70086,7 +70086,7 @@ export namespace Prisma {
 
   export type TenantUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -70124,7 +70124,7 @@ export namespace Prisma {
 
   export type TenantCreateManyInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -70152,7 +70152,7 @@ export namespace Prisma {
   }
 
   export type TenantUpdateManyMutationInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -70181,7 +70181,7 @@ export namespace Prisma {
 
   export type TenantUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -70209,7 +70209,7 @@ export namespace Prisma {
   }
 
   export type LandlordCreateInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -70242,7 +70242,7 @@ export namespace Prisma {
 
   export type LandlordUncheckedCreateInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -70274,7 +70274,7 @@ export namespace Prisma {
   }
 
   export type LandlordUpdateInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -70307,7 +70307,7 @@ export namespace Prisma {
 
   export type LandlordUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -70340,7 +70340,7 @@ export namespace Prisma {
 
   export type LandlordCreateManyInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -70369,7 +70369,7 @@ export namespace Prisma {
   }
 
   export type LandlordUpdateManyMutationInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -70398,7 +70398,7 @@ export namespace Prisma {
 
   export type LandlordUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -70427,7 +70427,7 @@ export namespace Prisma {
   }
 
   export type OwnershipVerificationCreateInput = {
-    submittedByCognitoId?: string
+    submittedByAuthId?: string
     submitterRole?: string
     documentType: $Enums.OwnershipDocType
     documentUrl: string
@@ -70443,9 +70443,9 @@ export namespace Prisma {
   export type OwnershipVerificationUncheckedCreateInput = {
     id?: number
     propertyId: number
-    submittedByCognitoId?: string
+    submittedByAuthId?: string
     submitterRole?: string
-    landlordCognitoId?: string | null
+    landlordAuthId?: string | null
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status?: $Enums.OwnershipStatus
@@ -70456,7 +70456,7 @@ export namespace Prisma {
   }
 
   export type OwnershipVerificationUpdateInput = {
-    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submittedByAuthId?: StringFieldUpdateOperationsInput | string
     submitterRole?: StringFieldUpdateOperationsInput | string
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
@@ -70472,9 +70472,9 @@ export namespace Prisma {
   export type OwnershipVerificationUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
-    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submittedByAuthId?: StringFieldUpdateOperationsInput | string
     submitterRole?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
     status?: EnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus
@@ -70487,9 +70487,9 @@ export namespace Prisma {
   export type OwnershipVerificationCreateManyInput = {
     id?: number
     propertyId: number
-    submittedByCognitoId?: string
+    submittedByAuthId?: string
     submitterRole?: string
-    landlordCognitoId?: string | null
+    landlordAuthId?: string | null
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status?: $Enums.OwnershipStatus
@@ -70500,7 +70500,7 @@ export namespace Prisma {
   }
 
   export type OwnershipVerificationUpdateManyMutationInput = {
-    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submittedByAuthId?: StringFieldUpdateOperationsInput | string
     submitterRole?: StringFieldUpdateOperationsInput | string
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
@@ -70514,9 +70514,9 @@ export namespace Prisma {
   export type OwnershipVerificationUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
-    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submittedByAuthId?: StringFieldUpdateOperationsInput | string
     submitterRole?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
     status?: EnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus
@@ -70597,7 +70597,7 @@ export namespace Prisma {
     applicationDate: Date | string
     status: $Enums.ApplicationStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     name: string
     email: string
     phoneNumber: string
@@ -70658,7 +70658,7 @@ export namespace Prisma {
     applicationDate?: DateTimeFieldUpdateOperationsInput | Date | string
     status?: EnumApplicationStatusFieldUpdateOperationsInput | $Enums.ApplicationStatus
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -70689,7 +70689,7 @@ export namespace Prisma {
     applicationDate: Date | string
     status: $Enums.ApplicationStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     name: string
     email: string
     phoneNumber: string
@@ -70745,7 +70745,7 @@ export namespace Prisma {
     applicationDate?: DateTimeFieldUpdateOperationsInput | Date | string
     status?: EnumApplicationStatusFieldUpdateOperationsInput | $Enums.ApplicationStatus
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -70819,7 +70819,7 @@ export namespace Prisma {
     unitNumber?: string | null
     leaseStatus?: $Enums.LeaseStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     renewalStatus?: string | null
     renewalRent?: number | null
     renewalNote?: string | null
@@ -70896,7 +70896,7 @@ export namespace Prisma {
     unitNumber?: NullableStringFieldUpdateOperationsInput | string | null
     leaseStatus?: EnumLeaseStatusFieldUpdateOperationsInput | $Enums.LeaseStatus
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     renewalStatus?: NullableStringFieldUpdateOperationsInput | string | null
     renewalRent?: NullableFloatFieldUpdateOperationsInput | number | null
     renewalNote?: NullableStringFieldUpdateOperationsInput | string | null
@@ -70935,7 +70935,7 @@ export namespace Prisma {
     unitNumber?: string | null
     leaseStatus?: $Enums.LeaseStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     renewalStatus?: string | null
     renewalRent?: number | null
     renewalNote?: string | null
@@ -70998,7 +70998,7 @@ export namespace Prisma {
     unitNumber?: NullableStringFieldUpdateOperationsInput | string | null
     leaseStatus?: EnumLeaseStatusFieldUpdateOperationsInput | $Enums.LeaseStatus
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     renewalStatus?: NullableStringFieldUpdateOperationsInput | string | null
     renewalRent?: NullableFloatFieldUpdateOperationsInput | number | null
     renewalNote?: NullableStringFieldUpdateOperationsInput | string | null
@@ -71194,7 +71194,7 @@ export namespace Prisma {
   export type BookingUncheckedCreateInput = {
     id?: number
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     checkIn: Date | string
     checkOut: Date | string
     nights: number
@@ -71245,7 +71245,7 @@ export namespace Prisma {
   export type BookingUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     checkIn?: DateTimeFieldUpdateOperationsInput | Date | string
     checkOut?: DateTimeFieldUpdateOperationsInput | Date | string
     nights?: IntFieldUpdateOperationsInput | number
@@ -71271,7 +71271,7 @@ export namespace Prisma {
   export type BookingCreateManyInput = {
     id?: number
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     checkIn: Date | string
     checkOut: Date | string
     nights: number
@@ -71314,7 +71314,7 @@ export namespace Prisma {
   export type BookingUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     checkIn?: DateTimeFieldUpdateOperationsInput | Date | string
     checkOut?: DateTimeFieldUpdateOperationsInput | Date | string
     nights?: IntFieldUpdateOperationsInput | number
@@ -71335,7 +71335,7 @@ export namespace Prisma {
   }
 
   export type RefundCreateInput = {
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     reason: $Enums.RefundReason
     status?: $Enums.RefundStatus
@@ -71355,7 +71355,7 @@ export namespace Prisma {
     leaseId?: number | null
     bookingId?: number | null
     paymentId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     reason: $Enums.RefundReason
     status?: $Enums.RefundStatus
@@ -71368,7 +71368,7 @@ export namespace Prisma {
   }
 
   export type RefundUpdateInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     reason?: EnumRefundReasonFieldUpdateOperationsInput | $Enums.RefundReason
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
@@ -71388,7 +71388,7 @@ export namespace Prisma {
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
     paymentId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     reason?: EnumRefundReasonFieldUpdateOperationsInput | $Enums.RefundReason
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
@@ -71405,7 +71405,7 @@ export namespace Prisma {
     leaseId?: number | null
     bookingId?: number | null
     paymentId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     reason: $Enums.RefundReason
     status?: $Enums.RefundStatus
@@ -71418,7 +71418,7 @@ export namespace Prisma {
   }
 
   export type RefundUpdateManyMutationInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     reason?: EnumRefundReasonFieldUpdateOperationsInput | $Enums.RefundReason
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
@@ -71435,7 +71435,7 @@ export namespace Prisma {
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
     paymentId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     reason?: EnumRefundReasonFieldUpdateOperationsInput | $Enums.RefundReason
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
@@ -71448,7 +71448,7 @@ export namespace Prisma {
   }
 
   export type AdminCreateInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     role: $Enums.AdminRole
@@ -71462,7 +71462,7 @@ export namespace Prisma {
 
   export type AdminUncheckedCreateInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     role: $Enums.AdminRole
@@ -71475,7 +71475,7 @@ export namespace Prisma {
   }
 
   export type AdminUpdateInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumAdminRoleFieldUpdateOperationsInput | $Enums.AdminRole
@@ -71489,7 +71489,7 @@ export namespace Prisma {
 
   export type AdminUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumAdminRoleFieldUpdateOperationsInput | $Enums.AdminRole
@@ -71503,7 +71503,7 @@ export namespace Prisma {
 
   export type AdminCreateManyInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     role: $Enums.AdminRole
@@ -71512,7 +71512,7 @@ export namespace Prisma {
   }
 
   export type AdminUpdateManyMutationInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumAdminRoleFieldUpdateOperationsInput | $Enums.AdminRole
@@ -71522,7 +71522,7 @@ export namespace Prisma {
 
   export type AdminUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumAdminRoleFieldUpdateOperationsInput | $Enums.AdminRole
@@ -71716,7 +71716,7 @@ export namespace Prisma {
     rating: number
     comment?: string | null
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     createdAt?: Date | string
   }
 
@@ -71733,7 +71733,7 @@ export namespace Prisma {
     rating?: IntFieldUpdateOperationsInput | number
     comment?: NullableStringFieldUpdateOperationsInput | string | null
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -71742,7 +71742,7 @@ export namespace Prisma {
     rating: number
     comment?: string | null
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     createdAt?: Date | string
   }
 
@@ -71757,7 +71757,7 @@ export namespace Prisma {
     rating?: IntFieldUpdateOperationsInput | number
     comment?: NullableStringFieldUpdateOperationsInput | string | null
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -71832,7 +71832,7 @@ export namespace Prisma {
   }
 
   export type MessageCreateInput = {
-    senderCognitoId: string
+    senderAuthId: string
     content: string
     isRead?: boolean
     createdAt?: Date | string
@@ -71842,14 +71842,14 @@ export namespace Prisma {
   export type MessageUncheckedCreateInput = {
     id?: number
     conversationId: number
-    senderCognitoId: string
+    senderAuthId: string
     content: string
     isRead?: boolean
     createdAt?: Date | string
   }
 
   export type MessageUpdateInput = {
-    senderCognitoId?: StringFieldUpdateOperationsInput | string
+    senderAuthId?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
     isRead?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -71859,7 +71859,7 @@ export namespace Prisma {
   export type MessageUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
     conversationId?: IntFieldUpdateOperationsInput | number
-    senderCognitoId?: StringFieldUpdateOperationsInput | string
+    senderAuthId?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
     isRead?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -71868,14 +71868,14 @@ export namespace Prisma {
   export type MessageCreateManyInput = {
     id?: number
     conversationId: number
-    senderCognitoId: string
+    senderAuthId: string
     content: string
     isRead?: boolean
     createdAt?: Date | string
   }
 
   export type MessageUpdateManyMutationInput = {
-    senderCognitoId?: StringFieldUpdateOperationsInput | string
+    senderAuthId?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
     isRead?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -71884,7 +71884,7 @@ export namespace Prisma {
   export type MessageUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
     conversationId?: IntFieldUpdateOperationsInput | number
-    senderCognitoId?: StringFieldUpdateOperationsInput | string
+    senderAuthId?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
     isRead?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -71912,7 +71912,7 @@ export namespace Prisma {
     priority?: $Enums.MaintenancePriority
     status?: $Enums.MaintenanceStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     photoUrls?: MaintenanceRequestCreatephotoUrlsInput | string[]
     estimatedCost?: number | null
     createdAt?: Date | string
@@ -71941,7 +71941,7 @@ export namespace Prisma {
     priority?: EnumMaintenancePriorityFieldUpdateOperationsInput | $Enums.MaintenancePriority
     status?: EnumMaintenanceStatusFieldUpdateOperationsInput | $Enums.MaintenanceStatus
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     photoUrls?: MaintenanceRequestUpdatephotoUrlsInput | string[]
     estimatedCost?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -71956,7 +71956,7 @@ export namespace Prisma {
     priority?: $Enums.MaintenancePriority
     status?: $Enums.MaintenanceStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     photoUrls?: MaintenanceRequestCreatephotoUrlsInput | string[]
     estimatedCost?: number | null
     createdAt?: Date | string
@@ -71983,7 +71983,7 @@ export namespace Prisma {
     priority?: EnumMaintenancePriorityFieldUpdateOperationsInput | $Enums.MaintenancePriority
     status?: EnumMaintenanceStatusFieldUpdateOperationsInput | $Enums.MaintenanceStatus
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     photoUrls?: MaintenanceRequestUpdatephotoUrlsInput | string[]
     estimatedCost?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -71991,7 +71991,7 @@ export namespace Prisma {
   }
 
   export type NotificationCreateInput = {
-    userCognitoId: string
+    userAuthId: string
     userType: string
     type: $Enums.NotificationType
     title: string
@@ -72004,8 +72004,8 @@ export namespace Prisma {
 
   export type NotificationUncheckedCreateInput = {
     id?: number
-    tenantCognitoId?: string | null
-    userCognitoId: string
+    tenantAuthId?: string | null
+    userAuthId: string
     userType: string
     type: $Enums.NotificationType
     title: string
@@ -72016,7 +72016,7 @@ export namespace Prisma {
   }
 
   export type NotificationUpdateInput = {
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    userAuthId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     type?: EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
     title?: StringFieldUpdateOperationsInput | string
@@ -72029,8 +72029,8 @@ export namespace Prisma {
 
   export type NotificationUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: NullableStringFieldUpdateOperationsInput | string | null
+    userAuthId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     type?: EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
     title?: StringFieldUpdateOperationsInput | string
@@ -72042,8 +72042,8 @@ export namespace Prisma {
 
   export type NotificationCreateManyInput = {
     id?: number
-    tenantCognitoId?: string | null
-    userCognitoId: string
+    tenantAuthId?: string | null
+    userAuthId: string
     userType: string
     type: $Enums.NotificationType
     title: string
@@ -72054,7 +72054,7 @@ export namespace Prisma {
   }
 
   export type NotificationUpdateManyMutationInput = {
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    userAuthId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     type?: EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
     title?: StringFieldUpdateOperationsInput | string
@@ -72066,8 +72066,8 @@ export namespace Prisma {
 
   export type NotificationUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: NullableStringFieldUpdateOperationsInput | string | null
+    userAuthId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     type?: EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
     title?: StringFieldUpdateOperationsInput | string
@@ -72087,7 +72087,7 @@ export namespace Prisma {
 
   export type SavedSearchUncheckedCreateInput = {
     id?: number
-    tenantCognitoId: string
+    tenantAuthId: string
     name: string
     filters: JsonNullValueInput | InputJsonValue
     isAlertEnabled?: boolean
@@ -72104,7 +72104,7 @@ export namespace Prisma {
 
   export type SavedSearchUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     filters?: JsonNullValueInput | InputJsonValue
     isAlertEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -72113,7 +72113,7 @@ export namespace Prisma {
 
   export type SavedSearchCreateManyInput = {
     id?: number
-    tenantCognitoId: string
+    tenantAuthId: string
     name: string
     filters: JsonNullValueInput | InputJsonValue
     isAlertEnabled?: boolean
@@ -72129,7 +72129,7 @@ export namespace Prisma {
 
   export type SavedSearchUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     filters?: JsonNullValueInput | InputJsonValue
     isAlertEnabled?: BoolFieldUpdateOperationsInput | boolean
@@ -72138,7 +72138,7 @@ export namespace Prisma {
 
   export type PropertyViewCreateInput = {
     viewerIp?: string | null
-    viewerCognitoId?: string | null
+    viewerAuthId?: string | null
     createdAt?: Date | string
     property: PropertyCreateNestedOneWithoutPropertyViewsInput
   }
@@ -72147,13 +72147,13 @@ export namespace Prisma {
     id?: number
     propertyId: number
     viewerIp?: string | null
-    viewerCognitoId?: string | null
+    viewerAuthId?: string | null
     createdAt?: Date | string
   }
 
   export type PropertyViewUpdateInput = {
     viewerIp?: NullableStringFieldUpdateOperationsInput | string | null
-    viewerCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    viewerAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     property?: PropertyUpdateOneRequiredWithoutPropertyViewsNestedInput
   }
@@ -72162,7 +72162,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
     viewerIp?: NullableStringFieldUpdateOperationsInput | string | null
-    viewerCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    viewerAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -72170,13 +72170,13 @@ export namespace Prisma {
     id?: number
     propertyId: number
     viewerIp?: string | null
-    viewerCognitoId?: string | null
+    viewerAuthId?: string | null
     createdAt?: Date | string
   }
 
   export type PropertyViewUpdateManyMutationInput = {
     viewerIp?: NullableStringFieldUpdateOperationsInput | string | null
-    viewerCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    viewerAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -72184,7 +72184,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
     viewerIp?: NullableStringFieldUpdateOperationsInput | string | null
-    viewerCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    viewerAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -72204,7 +72204,7 @@ export namespace Prisma {
 
   export type SubscriptionUncheckedCreateInput = {
     id?: number
-    managerCognitoId: string
+    managerAuthId: string
     plan: $Enums.SubscriptionPlan
     status: $Enums.SubscriptionStatus
     paystackSubCode?: string | null
@@ -72233,7 +72233,7 @@ export namespace Prisma {
 
   export type SubscriptionUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
+    managerAuthId?: StringFieldUpdateOperationsInput | string
     plan?: EnumSubscriptionPlanFieldUpdateOperationsInput | $Enums.SubscriptionPlan
     status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
     paystackSubCode?: NullableStringFieldUpdateOperationsInput | string | null
@@ -72248,7 +72248,7 @@ export namespace Prisma {
 
   export type SubscriptionCreateManyInput = {
     id?: number
-    managerCognitoId: string
+    managerAuthId: string
     plan: $Enums.SubscriptionPlan
     status: $Enums.SubscriptionStatus
     paystackSubCode?: string | null
@@ -72276,7 +72276,7 @@ export namespace Prisma {
 
   export type SubscriptionUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
+    managerAuthId?: StringFieldUpdateOperationsInput | string
     plan?: EnumSubscriptionPlanFieldUpdateOperationsInput | $Enums.SubscriptionPlan
     status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
     paystackSubCode?: NullableStringFieldUpdateOperationsInput | string | null
@@ -72305,7 +72305,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionUncheckedCreateInput = {
     id?: number
-    landlordCognitoId: string
+    landlordAuthId: string
     plan: $Enums.LandlordPlan
     status: $Enums.SubscriptionStatus
     paystackSubCode?: string | null
@@ -72334,7 +72334,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
-    landlordCognitoId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: StringFieldUpdateOperationsInput | string
     plan?: EnumLandlordPlanFieldUpdateOperationsInput | $Enums.LandlordPlan
     status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
     paystackSubCode?: NullableStringFieldUpdateOperationsInput | string | null
@@ -72349,7 +72349,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionCreateManyInput = {
     id?: number
-    landlordCognitoId: string
+    landlordAuthId: string
     plan: $Enums.LandlordPlan
     status: $Enums.SubscriptionStatus
     paystackSubCode?: string | null
@@ -72377,7 +72377,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    landlordCognitoId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: StringFieldUpdateOperationsInput | string
     plan?: EnumLandlordPlanFieldUpdateOperationsInput | $Enums.LandlordPlan
     status?: EnumSubscriptionStatusFieldUpdateOperationsInput | $Enums.SubscriptionStatus
     paystackSubCode?: NullableStringFieldUpdateOperationsInput | string | null
@@ -72391,7 +72391,7 @@ export namespace Prisma {
   }
 
   export type PayoutAccountCreateInput = {
-    cognitoId: string
+    authId: string
     userType: string
     bankName: string
     accountNumber: string
@@ -72404,7 +72404,7 @@ export namespace Prisma {
 
   export type PayoutAccountUncheckedCreateInput = {
     id?: number
-    cognitoId: string
+    authId: string
     userType: string
     bankName: string
     accountNumber: string
@@ -72416,7 +72416,7 @@ export namespace Prisma {
   }
 
   export type PayoutAccountUpdateInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     bankName?: StringFieldUpdateOperationsInput | string
     accountNumber?: StringFieldUpdateOperationsInput | string
@@ -72429,7 +72429,7 @@ export namespace Prisma {
 
   export type PayoutAccountUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     bankName?: StringFieldUpdateOperationsInput | string
     accountNumber?: StringFieldUpdateOperationsInput | string
@@ -72442,7 +72442,7 @@ export namespace Prisma {
 
   export type PayoutAccountCreateManyInput = {
     id?: number
-    cognitoId: string
+    authId: string
     userType: string
     bankName: string
     accountNumber: string
@@ -72454,7 +72454,7 @@ export namespace Prisma {
   }
 
   export type PayoutAccountUpdateManyMutationInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     bankName?: StringFieldUpdateOperationsInput | string
     accountNumber?: StringFieldUpdateOperationsInput | string
@@ -72467,7 +72467,7 @@ export namespace Prisma {
 
   export type PayoutAccountUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     bankName?: StringFieldUpdateOperationsInput | string
     accountNumber?: StringFieldUpdateOperationsInput | string
@@ -72545,7 +72545,7 @@ export namespace Prisma {
   }
 
   export type PayoutCreateInput = {
-    recipientCognitoId: string
+    recipientAuthId: string
     recipientType: string
     amount: number
     feeType: string
@@ -72566,7 +72566,7 @@ export namespace Prisma {
     paymentId?: number | null
     bookingId?: number | null
     moveInInvoiceId?: number | null
-    recipientCognitoId: string
+    recipientAuthId: string
     recipientType: string
     amount: number
     feeType: string
@@ -72580,7 +72580,7 @@ export namespace Prisma {
   }
 
   export type PayoutUpdateInput = {
-    recipientCognitoId?: StringFieldUpdateOperationsInput | string
+    recipientAuthId?: StringFieldUpdateOperationsInput | string
     recipientType?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     feeType?: StringFieldUpdateOperationsInput | string
@@ -72601,7 +72601,7 @@ export namespace Prisma {
     paymentId?: NullableIntFieldUpdateOperationsInput | number | null
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
     moveInInvoiceId?: NullableIntFieldUpdateOperationsInput | number | null
-    recipientCognitoId?: StringFieldUpdateOperationsInput | string
+    recipientAuthId?: StringFieldUpdateOperationsInput | string
     recipientType?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     feeType?: StringFieldUpdateOperationsInput | string
@@ -72619,7 +72619,7 @@ export namespace Prisma {
     paymentId?: number | null
     bookingId?: number | null
     moveInInvoiceId?: number | null
-    recipientCognitoId: string
+    recipientAuthId: string
     recipientType: string
     amount: number
     feeType: string
@@ -72633,7 +72633,7 @@ export namespace Prisma {
   }
 
   export type PayoutUpdateManyMutationInput = {
-    recipientCognitoId?: StringFieldUpdateOperationsInput | string
+    recipientAuthId?: StringFieldUpdateOperationsInput | string
     recipientType?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     feeType?: StringFieldUpdateOperationsInput | string
@@ -72651,7 +72651,7 @@ export namespace Prisma {
     paymentId?: NullableIntFieldUpdateOperationsInput | number | null
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
     moveInInvoiceId?: NullableIntFieldUpdateOperationsInput | number | null
-    recipientCognitoId?: StringFieldUpdateOperationsInput | string
+    recipientAuthId?: StringFieldUpdateOperationsInput | string
     recipientType?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     feeType?: StringFieldUpdateOperationsInput | string
@@ -72665,7 +72665,7 @@ export namespace Prisma {
   }
 
   export type EscrowHoldCreateInput = {
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     type: $Enums.EscrowType
     status?: $Enums.EscrowStatus
@@ -72685,7 +72685,7 @@ export namespace Prisma {
     id?: number
     leaseId?: number | null
     bookingId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     type: $Enums.EscrowType
     status?: $Enums.EscrowStatus
@@ -72700,7 +72700,7 @@ export namespace Prisma {
   }
 
   export type EscrowHoldUpdateInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     type?: EnumEscrowTypeFieldUpdateOperationsInput | $Enums.EscrowType
     status?: EnumEscrowStatusFieldUpdateOperationsInput | $Enums.EscrowStatus
@@ -72720,7 +72720,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     type?: EnumEscrowTypeFieldUpdateOperationsInput | $Enums.EscrowType
     status?: EnumEscrowStatusFieldUpdateOperationsInput | $Enums.EscrowStatus
@@ -72738,7 +72738,7 @@ export namespace Prisma {
     id?: number
     leaseId?: number | null
     bookingId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     type: $Enums.EscrowType
     status?: $Enums.EscrowStatus
@@ -72752,7 +72752,7 @@ export namespace Prisma {
   }
 
   export type EscrowHoldUpdateManyMutationInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     type?: EnumEscrowTypeFieldUpdateOperationsInput | $Enums.EscrowType
     status?: EnumEscrowStatusFieldUpdateOperationsInput | $Enums.EscrowStatus
@@ -72769,7 +72769,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     type?: EnumEscrowTypeFieldUpdateOperationsInput | $Enums.EscrowType
     status?: EnumEscrowStatusFieldUpdateOperationsInput | $Enums.EscrowStatus
@@ -72787,7 +72787,7 @@ export namespace Prisma {
     landlordRentSharePct?: number
     managerRentSharePct?: number
     paystackSplitCode?: string | null
-    agentFeeRecipientCognitoId?: string | null
+    agentFeeRecipientAuthId?: string | null
     agentFeeRecipientType?: string | null
     latePenaltyHavynPct?: number
     latePenaltyLandlordPct?: number
@@ -72804,7 +72804,7 @@ export namespace Prisma {
     landlordRentSharePct?: number
     managerRentSharePct?: number
     paystackSplitCode?: string | null
-    agentFeeRecipientCognitoId?: string | null
+    agentFeeRecipientAuthId?: string | null
     agentFeeRecipientType?: string | null
     latePenaltyHavynPct?: number
     latePenaltyLandlordPct?: number
@@ -72818,7 +72818,7 @@ export namespace Prisma {
     landlordRentSharePct?: FloatFieldUpdateOperationsInput | number
     managerRentSharePct?: FloatFieldUpdateOperationsInput | number
     paystackSplitCode?: NullableStringFieldUpdateOperationsInput | string | null
-    agentFeeRecipientCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    agentFeeRecipientAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentFeeRecipientType?: NullableStringFieldUpdateOperationsInput | string | null
     latePenaltyHavynPct?: FloatFieldUpdateOperationsInput | number
     latePenaltyLandlordPct?: FloatFieldUpdateOperationsInput | number
@@ -72835,7 +72835,7 @@ export namespace Prisma {
     landlordRentSharePct?: FloatFieldUpdateOperationsInput | number
     managerRentSharePct?: FloatFieldUpdateOperationsInput | number
     paystackSplitCode?: NullableStringFieldUpdateOperationsInput | string | null
-    agentFeeRecipientCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    agentFeeRecipientAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentFeeRecipientType?: NullableStringFieldUpdateOperationsInput | string | null
     latePenaltyHavynPct?: FloatFieldUpdateOperationsInput | number
     latePenaltyLandlordPct?: FloatFieldUpdateOperationsInput | number
@@ -72851,7 +72851,7 @@ export namespace Prisma {
     landlordRentSharePct?: number
     managerRentSharePct?: number
     paystackSplitCode?: string | null
-    agentFeeRecipientCognitoId?: string | null
+    agentFeeRecipientAuthId?: string | null
     agentFeeRecipientType?: string | null
     latePenaltyHavynPct?: number
     latePenaltyLandlordPct?: number
@@ -72865,7 +72865,7 @@ export namespace Prisma {
     landlordRentSharePct?: FloatFieldUpdateOperationsInput | number
     managerRentSharePct?: FloatFieldUpdateOperationsInput | number
     paystackSplitCode?: NullableStringFieldUpdateOperationsInput | string | null
-    agentFeeRecipientCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    agentFeeRecipientAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentFeeRecipientType?: NullableStringFieldUpdateOperationsInput | string | null
     latePenaltyHavynPct?: FloatFieldUpdateOperationsInput | number
     latePenaltyLandlordPct?: FloatFieldUpdateOperationsInput | number
@@ -72881,7 +72881,7 @@ export namespace Prisma {
     landlordRentSharePct?: FloatFieldUpdateOperationsInput | number
     managerRentSharePct?: FloatFieldUpdateOperationsInput | number
     paystackSplitCode?: NullableStringFieldUpdateOperationsInput | string | null
-    agentFeeRecipientCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    agentFeeRecipientAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentFeeRecipientType?: NullableStringFieldUpdateOperationsInput | string | null
     latePenaltyHavynPct?: FloatFieldUpdateOperationsInput | number
     latePenaltyLandlordPct?: FloatFieldUpdateOperationsInput | number
@@ -72891,7 +72891,7 @@ export namespace Prisma {
   }
 
   export type DepositClaimCreateInput = {
-    claimantCognitoId: string
+    claimantAuthId: string
     claimantRole: string
     claimAmount: number
     reason: string
@@ -72910,7 +72910,7 @@ export namespace Prisma {
   export type DepositClaimUncheckedCreateInput = {
     id?: number
     escrowHoldId: number
-    claimantCognitoId: string
+    claimantAuthId: string
     claimantRole: string
     claimAmount: number
     reason: string
@@ -72926,7 +72926,7 @@ export namespace Prisma {
   }
 
   export type DepositClaimUpdateInput = {
-    claimantCognitoId?: StringFieldUpdateOperationsInput | string
+    claimantAuthId?: StringFieldUpdateOperationsInput | string
     claimantRole?: StringFieldUpdateOperationsInput | string
     claimAmount?: FloatFieldUpdateOperationsInput | number
     reason?: StringFieldUpdateOperationsInput | string
@@ -72945,7 +72945,7 @@ export namespace Prisma {
   export type DepositClaimUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
     escrowHoldId?: IntFieldUpdateOperationsInput | number
-    claimantCognitoId?: StringFieldUpdateOperationsInput | string
+    claimantAuthId?: StringFieldUpdateOperationsInput | string
     claimantRole?: StringFieldUpdateOperationsInput | string
     claimAmount?: FloatFieldUpdateOperationsInput | number
     reason?: StringFieldUpdateOperationsInput | string
@@ -72963,7 +72963,7 @@ export namespace Prisma {
   export type DepositClaimCreateManyInput = {
     id?: number
     escrowHoldId: number
-    claimantCognitoId: string
+    claimantAuthId: string
     claimantRole: string
     claimAmount: number
     reason: string
@@ -72979,7 +72979,7 @@ export namespace Prisma {
   }
 
   export type DepositClaimUpdateManyMutationInput = {
-    claimantCognitoId?: StringFieldUpdateOperationsInput | string
+    claimantAuthId?: StringFieldUpdateOperationsInput | string
     claimantRole?: StringFieldUpdateOperationsInput | string
     claimAmount?: FloatFieldUpdateOperationsInput | number
     reason?: StringFieldUpdateOperationsInput | string
@@ -72997,7 +72997,7 @@ export namespace Prisma {
   export type DepositClaimUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
     escrowHoldId?: IntFieldUpdateOperationsInput | number
-    claimantCognitoId?: StringFieldUpdateOperationsInput | string
+    claimantAuthId?: StringFieldUpdateOperationsInput | string
     claimantRole?: StringFieldUpdateOperationsInput | string
     claimAmount?: FloatFieldUpdateOperationsInput | number
     reason?: StringFieldUpdateOperationsInput | string
@@ -73013,7 +73013,7 @@ export namespace Prisma {
   }
 
   export type MoveInInvoiceCreateInput = {
-    tenantCognitoId: string
+    tenantAuthId: string
     rentAmount: number
     agencyFee?: number | null
     legalFee?: number | null
@@ -73033,7 +73033,7 @@ export namespace Prisma {
     id?: number
     leaseId?: number | null
     applicationId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     rentAmount: number
     agencyFee?: number | null
     legalFee?: number | null
@@ -73048,7 +73048,7 @@ export namespace Prisma {
   }
 
   export type MoveInInvoiceUpdateInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     rentAmount?: FloatFieldUpdateOperationsInput | number
     agencyFee?: NullableFloatFieldUpdateOperationsInput | number | null
     legalFee?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -73068,7 +73068,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     applicationId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     rentAmount?: FloatFieldUpdateOperationsInput | number
     agencyFee?: NullableFloatFieldUpdateOperationsInput | number | null
     legalFee?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -73086,7 +73086,7 @@ export namespace Prisma {
     id?: number
     leaseId?: number | null
     applicationId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     rentAmount: number
     agencyFee?: number | null
     legalFee?: number | null
@@ -73100,7 +73100,7 @@ export namespace Prisma {
   }
 
   export type MoveInInvoiceUpdateManyMutationInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     rentAmount?: FloatFieldUpdateOperationsInput | number
     agencyFee?: NullableFloatFieldUpdateOperationsInput | number | null
     legalFee?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -73117,7 +73117,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     applicationId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     rentAmount?: FloatFieldUpdateOperationsInput | number
     agencyFee?: NullableFloatFieldUpdateOperationsInput | number | null
     legalFee?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -73131,7 +73131,7 @@ export namespace Prisma {
   }
 
   export type VerificationAppealCreateInput = {
-    cognitoId: string
+    authId: string
     userType: string
     reason: string
     documentUrls?: VerificationAppealCreatedocumentUrlsInput | string[]
@@ -73144,7 +73144,7 @@ export namespace Prisma {
 
   export type VerificationAppealUncheckedCreateInput = {
     id?: number
-    cognitoId: string
+    authId: string
     userType: string
     reason: string
     documentUrls?: VerificationAppealCreatedocumentUrlsInput | string[]
@@ -73156,7 +73156,7 @@ export namespace Prisma {
   }
 
   export type VerificationAppealUpdateInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     reason?: StringFieldUpdateOperationsInput | string
     documentUrls?: VerificationAppealUpdatedocumentUrlsInput | string[]
@@ -73169,7 +73169,7 @@ export namespace Prisma {
 
   export type VerificationAppealUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     reason?: StringFieldUpdateOperationsInput | string
     documentUrls?: VerificationAppealUpdatedocumentUrlsInput | string[]
@@ -73182,7 +73182,7 @@ export namespace Prisma {
 
   export type VerificationAppealCreateManyInput = {
     id?: number
-    cognitoId: string
+    authId: string
     userType: string
     reason: string
     documentUrls?: VerificationAppealCreatedocumentUrlsInput | string[]
@@ -73194,7 +73194,7 @@ export namespace Prisma {
   }
 
   export type VerificationAppealUpdateManyMutationInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     reason?: StringFieldUpdateOperationsInput | string
     documentUrls?: VerificationAppealUpdatedocumentUrlsInput | string[]
@@ -73207,7 +73207,7 @@ export namespace Prisma {
 
   export type VerificationAppealUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     reason?: StringFieldUpdateOperationsInput | string
     documentUrls?: VerificationAppealUpdatedocumentUrlsInput | string[]
@@ -73225,7 +73225,7 @@ export namespace Prisma {
     category: $Enums.TicketCategory
     priority?: $Enums.TicketPriority
     status?: $Enums.TicketStatus
-    creatorCognitoId: string
+    creatorAuthId: string
     creatorType: string
     leaseId?: number | null
     paymentReference?: string | null
@@ -73251,7 +73251,7 @@ export namespace Prisma {
     category: $Enums.TicketCategory
     priority?: $Enums.TicketPriority
     status?: $Enums.TicketStatus
-    creatorCognitoId: string
+    creatorAuthId: string
     creatorType: string
     assignedAdminId?: number | null
     propertyId?: number | null
@@ -73276,7 +73276,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFieldUpdateOperationsInput | $Enums.TicketCategory
     priority?: EnumTicketPriorityFieldUpdateOperationsInput | $Enums.TicketPriority
     status?: EnumTicketStatusFieldUpdateOperationsInput | $Enums.TicketStatus
-    creatorCognitoId?: StringFieldUpdateOperationsInput | string
+    creatorAuthId?: StringFieldUpdateOperationsInput | string
     creatorType?: StringFieldUpdateOperationsInput | string
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     paymentReference?: NullableStringFieldUpdateOperationsInput | string | null
@@ -73302,7 +73302,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFieldUpdateOperationsInput | $Enums.TicketCategory
     priority?: EnumTicketPriorityFieldUpdateOperationsInput | $Enums.TicketPriority
     status?: EnumTicketStatusFieldUpdateOperationsInput | $Enums.TicketStatus
-    creatorCognitoId?: StringFieldUpdateOperationsInput | string
+    creatorAuthId?: StringFieldUpdateOperationsInput | string
     creatorType?: StringFieldUpdateOperationsInput | string
     assignedAdminId?: NullableIntFieldUpdateOperationsInput | number | null
     propertyId?: NullableIntFieldUpdateOperationsInput | number | null
@@ -73328,7 +73328,7 @@ export namespace Prisma {
     category: $Enums.TicketCategory
     priority?: $Enums.TicketPriority
     status?: $Enums.TicketStatus
-    creatorCognitoId: string
+    creatorAuthId: string
     creatorType: string
     assignedAdminId?: number | null
     propertyId?: number | null
@@ -73352,7 +73352,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFieldUpdateOperationsInput | $Enums.TicketCategory
     priority?: EnumTicketPriorityFieldUpdateOperationsInput | $Enums.TicketPriority
     status?: EnumTicketStatusFieldUpdateOperationsInput | $Enums.TicketStatus
-    creatorCognitoId?: StringFieldUpdateOperationsInput | string
+    creatorAuthId?: StringFieldUpdateOperationsInput | string
     creatorType?: StringFieldUpdateOperationsInput | string
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     paymentReference?: NullableStringFieldUpdateOperationsInput | string | null
@@ -73375,7 +73375,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFieldUpdateOperationsInput | $Enums.TicketCategory
     priority?: EnumTicketPriorityFieldUpdateOperationsInput | $Enums.TicketPriority
     status?: EnumTicketStatusFieldUpdateOperationsInput | $Enums.TicketStatus
-    creatorCognitoId?: StringFieldUpdateOperationsInput | string
+    creatorAuthId?: StringFieldUpdateOperationsInput | string
     creatorType?: StringFieldUpdateOperationsInput | string
     assignedAdminId?: NullableIntFieldUpdateOperationsInput | number | null
     propertyId?: NullableIntFieldUpdateOperationsInput | number | null
@@ -73393,7 +73393,7 @@ export namespace Prisma {
   }
 
   export type TicketReplyCreateInput = {
-    senderCognitoId: string
+    senderAuthId: string
     senderType: string
     senderName: string
     content: string
@@ -73406,7 +73406,7 @@ export namespace Prisma {
   export type TicketReplyUncheckedCreateInput = {
     id?: number
     ticketId: number
-    senderCognitoId: string
+    senderAuthId: string
     senderType: string
     senderName: string
     content: string
@@ -73416,7 +73416,7 @@ export namespace Prisma {
   }
 
   export type TicketReplyUpdateInput = {
-    senderCognitoId?: StringFieldUpdateOperationsInput | string
+    senderAuthId?: StringFieldUpdateOperationsInput | string
     senderType?: StringFieldUpdateOperationsInput | string
     senderName?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
@@ -73429,7 +73429,7 @@ export namespace Prisma {
   export type TicketReplyUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
     ticketId?: IntFieldUpdateOperationsInput | number
-    senderCognitoId?: StringFieldUpdateOperationsInput | string
+    senderAuthId?: StringFieldUpdateOperationsInput | string
     senderType?: StringFieldUpdateOperationsInput | string
     senderName?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
@@ -73441,7 +73441,7 @@ export namespace Prisma {
   export type TicketReplyCreateManyInput = {
     id?: number
     ticketId: number
-    senderCognitoId: string
+    senderAuthId: string
     senderType: string
     senderName: string
     content: string
@@ -73451,7 +73451,7 @@ export namespace Prisma {
   }
 
   export type TicketReplyUpdateManyMutationInput = {
-    senderCognitoId?: StringFieldUpdateOperationsInput | string
+    senderAuthId?: StringFieldUpdateOperationsInput | string
     senderType?: StringFieldUpdateOperationsInput | string
     senderName?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
@@ -73463,7 +73463,7 @@ export namespace Prisma {
   export type TicketReplyUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
     ticketId?: IntFieldUpdateOperationsInput | number
-    senderCognitoId?: StringFieldUpdateOperationsInput | string
+    senderAuthId?: StringFieldUpdateOperationsInput | string
     senderType?: StringFieldUpdateOperationsInput | string
     senderName?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
@@ -73979,7 +73979,7 @@ export namespace Prisma {
   }
 
   export type UserMfaCreateInput = {
-    userCognitoId: string
+    userAuthId: string
     userType: string
     totpSecretEncrypted: string
     totpSecretIv: string
@@ -73991,7 +73991,7 @@ export namespace Prisma {
 
   export type UserMfaUncheckedCreateInput = {
     id?: number
-    userCognitoId: string
+    userAuthId: string
     userType: string
     totpSecretEncrypted: string
     totpSecretIv: string
@@ -74002,7 +74002,7 @@ export namespace Prisma {
   }
 
   export type UserMfaUpdateInput = {
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    userAuthId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     totpSecretEncrypted?: StringFieldUpdateOperationsInput | string
     totpSecretIv?: StringFieldUpdateOperationsInput | string
@@ -74014,7 +74014,7 @@ export namespace Prisma {
 
   export type UserMfaUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    userAuthId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     totpSecretEncrypted?: StringFieldUpdateOperationsInput | string
     totpSecretIv?: StringFieldUpdateOperationsInput | string
@@ -74026,7 +74026,7 @@ export namespace Prisma {
 
   export type UserMfaCreateManyInput = {
     id?: number
-    userCognitoId: string
+    userAuthId: string
     userType: string
     totpSecretEncrypted: string
     totpSecretIv: string
@@ -74037,7 +74037,7 @@ export namespace Prisma {
   }
 
   export type UserMfaUpdateManyMutationInput = {
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    userAuthId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     totpSecretEncrypted?: StringFieldUpdateOperationsInput | string
     totpSecretIv?: StringFieldUpdateOperationsInput | string
@@ -74049,7 +74049,7 @@ export namespace Prisma {
 
   export type UserMfaUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    userAuthId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     totpSecretEncrypted?: StringFieldUpdateOperationsInput | string
     totpSecretIv?: StringFieldUpdateOperationsInput | string
@@ -74061,7 +74061,7 @@ export namespace Prisma {
 
   export type MfaVerificationCreateInput = {
     id?: bigint | number
-    userCognitoId: string
+    userAuthId: string
     verifiedAt?: Date | string
     verificationFor?: string | null
     ipAddress?: string | null
@@ -74069,7 +74069,7 @@ export namespace Prisma {
 
   export type MfaVerificationUncheckedCreateInput = {
     id?: bigint | number
-    userCognitoId: string
+    userAuthId: string
     verifiedAt?: Date | string
     verificationFor?: string | null
     ipAddress?: string | null
@@ -74077,7 +74077,7 @@ export namespace Prisma {
 
   export type MfaVerificationUpdateInput = {
     id?: BigIntFieldUpdateOperationsInput | bigint | number
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    userAuthId?: StringFieldUpdateOperationsInput | string
     verifiedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     verificationFor?: NullableStringFieldUpdateOperationsInput | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -74085,7 +74085,7 @@ export namespace Prisma {
 
   export type MfaVerificationUncheckedUpdateInput = {
     id?: BigIntFieldUpdateOperationsInput | bigint | number
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    userAuthId?: StringFieldUpdateOperationsInput | string
     verifiedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     verificationFor?: NullableStringFieldUpdateOperationsInput | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -74093,7 +74093,7 @@ export namespace Prisma {
 
   export type MfaVerificationCreateManyInput = {
     id?: bigint | number
-    userCognitoId: string
+    userAuthId: string
     verifiedAt?: Date | string
     verificationFor?: string | null
     ipAddress?: string | null
@@ -74101,7 +74101,7 @@ export namespace Prisma {
 
   export type MfaVerificationUpdateManyMutationInput = {
     id?: BigIntFieldUpdateOperationsInput | bigint | number
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    userAuthId?: StringFieldUpdateOperationsInput | string
     verifiedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     verificationFor?: NullableStringFieldUpdateOperationsInput | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -74109,7 +74109,7 @@ export namespace Prisma {
 
   export type MfaVerificationUncheckedUpdateManyInput = {
     id?: BigIntFieldUpdateOperationsInput | bigint | number
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    userAuthId?: StringFieldUpdateOperationsInput | string
     verifiedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     verificationFor?: NullableStringFieldUpdateOperationsInput | string | null
     ipAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -74123,7 +74123,7 @@ export namespace Prisma {
     ipAllowlist?: AdminInvitationCreateipAllowlistInput | string[]
     expiresAt: Date | string
     acceptedAt?: Date | string | null
-    cognitoId?: string | null
+    authId?: string | null
     status?: $Enums.AdminInvitationStatus
     activatedBy?: string | null
     activatedAt?: Date | string | null
@@ -74144,7 +74144,7 @@ export namespace Prisma {
     ipAllowlist?: AdminInvitationCreateipAllowlistInput | string[]
     expiresAt: Date | string
     acceptedAt?: Date | string | null
-    cognitoId?: string | null
+    authId?: string | null
     status?: $Enums.AdminInvitationStatus
     activatedBy?: string | null
     activatedAt?: Date | string | null
@@ -74164,7 +74164,7 @@ export namespace Prisma {
     ipAllowlist?: AdminInvitationUpdateipAllowlistInput | string[]
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     acceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    cognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    authId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumAdminInvitationStatusFieldUpdateOperationsInput | $Enums.AdminInvitationStatus
     activatedBy?: NullableStringFieldUpdateOperationsInput | string | null
     activatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -74185,7 +74185,7 @@ export namespace Prisma {
     ipAllowlist?: AdminInvitationUpdateipAllowlistInput | string[]
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     acceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    cognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    authId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumAdminInvitationStatusFieldUpdateOperationsInput | $Enums.AdminInvitationStatus
     activatedBy?: NullableStringFieldUpdateOperationsInput | string | null
     activatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -74206,7 +74206,7 @@ export namespace Prisma {
     ipAllowlist?: AdminInvitationCreateipAllowlistInput | string[]
     expiresAt: Date | string
     acceptedAt?: Date | string | null
-    cognitoId?: string | null
+    authId?: string | null
     status?: $Enums.AdminInvitationStatus
     activatedBy?: string | null
     activatedAt?: Date | string | null
@@ -74226,7 +74226,7 @@ export namespace Prisma {
     ipAllowlist?: AdminInvitationUpdateipAllowlistInput | string[]
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     acceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    cognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    authId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumAdminInvitationStatusFieldUpdateOperationsInput | $Enums.AdminInvitationStatus
     activatedBy?: NullableStringFieldUpdateOperationsInput | string | null
     activatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -74247,7 +74247,7 @@ export namespace Prisma {
     ipAllowlist?: AdminInvitationUpdateipAllowlistInput | string[]
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
     acceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    cognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    authId?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumAdminInvitationStatusFieldUpdateOperationsInput | $Enums.AdminInvitationStatus
     activatedBy?: NullableStringFieldUpdateOperationsInput | string | null
     activatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -74390,7 +74390,7 @@ export namespace Prisma {
   }
 
   export type AccountDeletionCreateInput = {
-    cognitoId: string
+    authId: string
     userType: string
     status?: string
     requestedBy: string
@@ -74404,7 +74404,7 @@ export namespace Prisma {
 
   export type AccountDeletionUncheckedCreateInput = {
     id?: number
-    cognitoId: string
+    authId: string
     userType: string
     status?: string
     requestedBy: string
@@ -74417,7 +74417,7 @@ export namespace Prisma {
   }
 
   export type AccountDeletionUpdateInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
     requestedBy?: StringFieldUpdateOperationsInput | string
@@ -74431,7 +74431,7 @@ export namespace Prisma {
 
   export type AccountDeletionUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
     requestedBy?: StringFieldUpdateOperationsInput | string
@@ -74445,7 +74445,7 @@ export namespace Prisma {
 
   export type AccountDeletionCreateManyInput = {
     id?: number
-    cognitoId: string
+    authId: string
     userType: string
     status?: string
     requestedBy: string
@@ -74458,7 +74458,7 @@ export namespace Prisma {
   }
 
   export type AccountDeletionUpdateManyMutationInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
     requestedBy?: StringFieldUpdateOperationsInput | string
@@ -74472,7 +74472,7 @@ export namespace Prisma {
 
   export type AccountDeletionUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
     requestedBy?: StringFieldUpdateOperationsInput | string
@@ -74485,7 +74485,7 @@ export namespace Prisma {
   }
 
   export type AdminSessionCreateInput = {
-    adminCognitoId: string
+    adminAuthId: string
     tokenHash: string
     status?: string
     createdAt?: Date | string
@@ -74496,7 +74496,7 @@ export namespace Prisma {
 
   export type AdminSessionUncheckedCreateInput = {
     id?: number
-    adminCognitoId: string
+    adminAuthId: string
     tokenHash: string
     status?: string
     createdAt?: Date | string
@@ -74506,7 +74506,7 @@ export namespace Prisma {
   }
 
   export type AdminSessionUpdateInput = {
-    adminCognitoId?: StringFieldUpdateOperationsInput | string
+    adminAuthId?: StringFieldUpdateOperationsInput | string
     tokenHash?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -74517,7 +74517,7 @@ export namespace Prisma {
 
   export type AdminSessionUncheckedUpdateInput = {
     id?: IntFieldUpdateOperationsInput | number
-    adminCognitoId?: StringFieldUpdateOperationsInput | string
+    adminAuthId?: StringFieldUpdateOperationsInput | string
     tokenHash?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -74528,7 +74528,7 @@ export namespace Prisma {
 
   export type AdminSessionCreateManyInput = {
     id?: number
-    adminCognitoId: string
+    adminAuthId: string
     tokenHash: string
     status?: string
     createdAt?: Date | string
@@ -74538,7 +74538,7 @@ export namespace Prisma {
   }
 
   export type AdminSessionUpdateManyMutationInput = {
-    adminCognitoId?: StringFieldUpdateOperationsInput | string
+    adminAuthId?: StringFieldUpdateOperationsInput | string
     tokenHash?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -74549,7 +74549,7 @@ export namespace Prisma {
 
   export type AdminSessionUncheckedUpdateManyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    adminCognitoId?: StringFieldUpdateOperationsInput | string
+    adminAuthId?: StringFieldUpdateOperationsInput | string
     tokenHash?: StringFieldUpdateOperationsInput | string
     status?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -74945,8 +74945,8 @@ export namespace Prisma {
     fraudFlags?: SortOrder
     documentUrls?: SortOrder
     locationId?: SortOrder
-    managerCognitoId?: SortOrder
-    landlordCognitoId?: SortOrder
+    managerAuthId?: SortOrder
+    landlordAuthId?: SortOrder
     agentCommission?: SortOrder
     managementAgreementUrl?: SortOrder
     customLeaseClauses?: SortOrder
@@ -75031,8 +75031,8 @@ export namespace Prisma {
     promotedUntil?: SortOrder
     fraudScore?: SortOrder
     locationId?: SortOrder
-    managerCognitoId?: SortOrder
-    landlordCognitoId?: SortOrder
+    managerAuthId?: SortOrder
+    landlordAuthId?: SortOrder
     agentCommission?: SortOrder
     managementAgreementUrl?: SortOrder
   }
@@ -75086,8 +75086,8 @@ export namespace Prisma {
     promotedUntil?: SortOrder
     fraudScore?: SortOrder
     locationId?: SortOrder
-    managerCognitoId?: SortOrder
-    landlordCognitoId?: SortOrder
+    managerAuthId?: SortOrder
+    landlordAuthId?: SortOrder
     agentCommission?: SortOrder
     managementAgreementUrl?: SortOrder
   }
@@ -75355,7 +75355,7 @@ export namespace Prisma {
 
   export type ManagerCountOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -75392,7 +75392,7 @@ export namespace Prisma {
 
   export type ManagerMaxOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -75423,7 +75423,7 @@ export namespace Prisma {
 
   export type ManagerMinOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -75480,7 +75480,7 @@ export namespace Prisma {
 
   export type TenantCountOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -75516,7 +75516,7 @@ export namespace Prisma {
 
   export type TenantMaxOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -75545,7 +75545,7 @@ export namespace Prisma {
 
   export type TenantMinOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -75596,7 +75596,7 @@ export namespace Prisma {
 
   export type LandlordCountOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -75633,7 +75633,7 @@ export namespace Prisma {
 
   export type LandlordMaxOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -75663,7 +75663,7 @@ export namespace Prisma {
 
   export type LandlordMinOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -75720,9 +75720,9 @@ export namespace Prisma {
   export type OwnershipVerificationCountOrderByAggregateInput = {
     id?: SortOrder
     propertyId?: SortOrder
-    submittedByCognitoId?: SortOrder
+    submittedByAuthId?: SortOrder
     submitterRole?: SortOrder
-    landlordCognitoId?: SortOrder
+    landlordAuthId?: SortOrder
     documentType?: SortOrder
     documentUrl?: SortOrder
     status?: SortOrder
@@ -75740,9 +75740,9 @@ export namespace Prisma {
   export type OwnershipVerificationMaxOrderByAggregateInput = {
     id?: SortOrder
     propertyId?: SortOrder
-    submittedByCognitoId?: SortOrder
+    submittedByAuthId?: SortOrder
     submitterRole?: SortOrder
-    landlordCognitoId?: SortOrder
+    landlordAuthId?: SortOrder
     documentType?: SortOrder
     documentUrl?: SortOrder
     status?: SortOrder
@@ -75755,9 +75755,9 @@ export namespace Prisma {
   export type OwnershipVerificationMinOrderByAggregateInput = {
     id?: SortOrder
     propertyId?: SortOrder
-    submittedByCognitoId?: SortOrder
+    submittedByAuthId?: SortOrder
     submitterRole?: SortOrder
-    landlordCognitoId?: SortOrder
+    landlordAuthId?: SortOrder
     documentType?: SortOrder
     documentUrl?: SortOrder
     status?: SortOrder
@@ -75885,7 +75885,7 @@ export namespace Prisma {
     applicationDate?: SortOrder
     status?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -75924,7 +75924,7 @@ export namespace Prisma {
     applicationDate?: SortOrder
     status?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -75954,7 +75954,7 @@ export namespace Prisma {
     applicationDate?: SortOrder
     status?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     phoneNumber?: SortOrder
@@ -76089,7 +76089,7 @@ export namespace Prisma {
     unitNumber?: SortOrder
     leaseStatus?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     renewalStatus?: SortOrder
     renewalRent?: SortOrder
     renewalNote?: SortOrder
@@ -76131,7 +76131,7 @@ export namespace Prisma {
     unitNumber?: SortOrder
     leaseStatus?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     renewalStatus?: SortOrder
     renewalRent?: SortOrder
     renewalNote?: SortOrder
@@ -76163,7 +76163,7 @@ export namespace Prisma {
     unitNumber?: SortOrder
     leaseStatus?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     renewalStatus?: SortOrder
     renewalRent?: SortOrder
     renewalNote?: SortOrder
@@ -76356,7 +76356,7 @@ export namespace Prisma {
   export type BookingCountOrderByAggregateInput = {
     id?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     checkIn?: SortOrder
     checkOut?: SortOrder
     nights?: SortOrder
@@ -76392,7 +76392,7 @@ export namespace Prisma {
   export type BookingMaxOrderByAggregateInput = {
     id?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     checkIn?: SortOrder
     checkOut?: SortOrder
     nights?: SortOrder
@@ -76415,7 +76415,7 @@ export namespace Prisma {
   export type BookingMinOrderByAggregateInput = {
     id?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     checkIn?: SortOrder
     checkOut?: SortOrder
     nights?: SortOrder
@@ -76487,7 +76487,7 @@ export namespace Prisma {
     leaseId?: SortOrder
     bookingId?: SortOrder
     paymentId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     amount?: SortOrder
     reason?: SortOrder
     status?: SortOrder
@@ -76512,7 +76512,7 @@ export namespace Prisma {
     leaseId?: SortOrder
     bookingId?: SortOrder
     paymentId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     amount?: SortOrder
     reason?: SortOrder
     status?: SortOrder
@@ -76529,7 +76529,7 @@ export namespace Prisma {
     leaseId?: SortOrder
     bookingId?: SortOrder
     paymentId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     amount?: SortOrder
     reason?: SortOrder
     status?: SortOrder
@@ -76598,7 +76598,7 @@ export namespace Prisma {
 
   export type AdminCountOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     role?: SortOrder
@@ -76612,7 +76612,7 @@ export namespace Prisma {
 
   export type AdminMaxOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     role?: SortOrder
@@ -76622,7 +76622,7 @@ export namespace Prisma {
 
   export type AdminMinOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     name?: SortOrder
     email?: SortOrder
     role?: SortOrder
@@ -76788,9 +76788,9 @@ export namespace Prisma {
     _max?: NestedEnumReportStatusFilter<$PrismaModel>
   }
 
-  export type ReviewPropertyIdTenantCognitoIdCompoundUniqueInput = {
+  export type ReviewPropertyIdTenantAuthIdCompoundUniqueInput = {
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
   }
 
   export type ReviewCountOrderByAggregateInput = {
@@ -76798,7 +76798,7 @@ export namespace Prisma {
     rating?: SortOrder
     comment?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -76813,7 +76813,7 @@ export namespace Prisma {
     rating?: SortOrder
     comment?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -76822,7 +76822,7 @@ export namespace Prisma {
     rating?: SortOrder
     comment?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -76896,7 +76896,7 @@ export namespace Prisma {
   export type MessageCountOrderByAggregateInput = {
     id?: SortOrder
     conversationId?: SortOrder
-    senderCognitoId?: SortOrder
+    senderAuthId?: SortOrder
     content?: SortOrder
     isRead?: SortOrder
     createdAt?: SortOrder
@@ -76910,7 +76910,7 @@ export namespace Prisma {
   export type MessageMaxOrderByAggregateInput = {
     id?: SortOrder
     conversationId?: SortOrder
-    senderCognitoId?: SortOrder
+    senderAuthId?: SortOrder
     content?: SortOrder
     isRead?: SortOrder
     createdAt?: SortOrder
@@ -76919,7 +76919,7 @@ export namespace Prisma {
   export type MessageMinOrderByAggregateInput = {
     id?: SortOrder
     conversationId?: SortOrder
-    senderCognitoId?: SortOrder
+    senderAuthId?: SortOrder
     content?: SortOrder
     isRead?: SortOrder
     createdAt?: SortOrder
@@ -76952,7 +76952,7 @@ export namespace Prisma {
     priority?: SortOrder
     status?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     photoUrls?: SortOrder
     estimatedCost?: SortOrder
     createdAt?: SortOrder
@@ -76973,7 +76973,7 @@ export namespace Prisma {
     priority?: SortOrder
     status?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     estimatedCost?: SortOrder
     createdAt?: SortOrder
     resolvedAt?: SortOrder
@@ -76987,7 +76987,7 @@ export namespace Prisma {
     priority?: SortOrder
     status?: SortOrder
     propertyId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     estimatedCost?: SortOrder
     createdAt?: SortOrder
     resolvedAt?: SortOrder
@@ -77033,8 +77033,8 @@ export namespace Prisma {
 
   export type NotificationCountOrderByAggregateInput = {
     id?: SortOrder
-    tenantCognitoId?: SortOrder
-    userCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
+    userAuthId?: SortOrder
     userType?: SortOrder
     type?: SortOrder
     title?: SortOrder
@@ -77050,8 +77050,8 @@ export namespace Prisma {
 
   export type NotificationMaxOrderByAggregateInput = {
     id?: SortOrder
-    tenantCognitoId?: SortOrder
-    userCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
+    userAuthId?: SortOrder
     userType?: SortOrder
     type?: SortOrder
     title?: SortOrder
@@ -77062,8 +77062,8 @@ export namespace Prisma {
 
   export type NotificationMinOrderByAggregateInput = {
     id?: SortOrder
-    tenantCognitoId?: SortOrder
-    userCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
+    userAuthId?: SortOrder
     userType?: SortOrder
     type?: SortOrder
     title?: SortOrder
@@ -77111,7 +77111,7 @@ export namespace Prisma {
 
   export type SavedSearchCountOrderByAggregateInput = {
     id?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     name?: SortOrder
     filters?: SortOrder
     isAlertEnabled?: SortOrder
@@ -77124,7 +77124,7 @@ export namespace Prisma {
 
   export type SavedSearchMaxOrderByAggregateInput = {
     id?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     name?: SortOrder
     isAlertEnabled?: SortOrder
     createdAt?: SortOrder
@@ -77132,7 +77132,7 @@ export namespace Prisma {
 
   export type SavedSearchMinOrderByAggregateInput = {
     id?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     name?: SortOrder
     isAlertEnabled?: SortOrder
     createdAt?: SortOrder
@@ -77172,7 +77172,7 @@ export namespace Prisma {
     id?: SortOrder
     propertyId?: SortOrder
     viewerIp?: SortOrder
-    viewerCognitoId?: SortOrder
+    viewerAuthId?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -77185,7 +77185,7 @@ export namespace Prisma {
     id?: SortOrder
     propertyId?: SortOrder
     viewerIp?: SortOrder
-    viewerCognitoId?: SortOrder
+    viewerAuthId?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -77193,7 +77193,7 @@ export namespace Prisma {
     id?: SortOrder
     propertyId?: SortOrder
     viewerIp?: SortOrder
-    viewerCognitoId?: SortOrder
+    viewerAuthId?: SortOrder
     createdAt?: SortOrder
   }
 
@@ -77218,7 +77218,7 @@ export namespace Prisma {
 
   export type SubscriptionCountOrderByAggregateInput = {
     id?: SortOrder
-    managerCognitoId?: SortOrder
+    managerAuthId?: SortOrder
     plan?: SortOrder
     status?: SortOrder
     paystackSubCode?: SortOrder
@@ -77238,7 +77238,7 @@ export namespace Prisma {
 
   export type SubscriptionMaxOrderByAggregateInput = {
     id?: SortOrder
-    managerCognitoId?: SortOrder
+    managerAuthId?: SortOrder
     plan?: SortOrder
     status?: SortOrder
     paystackSubCode?: SortOrder
@@ -77253,7 +77253,7 @@ export namespace Prisma {
 
   export type SubscriptionMinOrderByAggregateInput = {
     id?: SortOrder
-    managerCognitoId?: SortOrder
+    managerAuthId?: SortOrder
     plan?: SortOrder
     status?: SortOrder
     paystackSubCode?: SortOrder
@@ -77305,7 +77305,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionCountOrderByAggregateInput = {
     id?: SortOrder
-    landlordCognitoId?: SortOrder
+    landlordAuthId?: SortOrder
     plan?: SortOrder
     status?: SortOrder
     paystackSubCode?: SortOrder
@@ -77325,7 +77325,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionMaxOrderByAggregateInput = {
     id?: SortOrder
-    landlordCognitoId?: SortOrder
+    landlordAuthId?: SortOrder
     plan?: SortOrder
     status?: SortOrder
     paystackSubCode?: SortOrder
@@ -77340,7 +77340,7 @@ export namespace Prisma {
 
   export type LandlordSubscriptionMinOrderByAggregateInput = {
     id?: SortOrder
-    landlordCognitoId?: SortOrder
+    landlordAuthId?: SortOrder
     plan?: SortOrder
     status?: SortOrder
     paystackSubCode?: SortOrder
@@ -77368,14 +77368,14 @@ export namespace Prisma {
     _max?: NestedEnumLandlordPlanFilter<$PrismaModel>
   }
 
-  export type PayoutAccountCognitoIdUserTypeCompoundUniqueInput = {
-    cognitoId: string
+  export type PayoutAccountAuthIdUserTypeCompoundUniqueInput = {
+    authId: string
     userType: string
   }
 
   export type PayoutAccountCountOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     bankName?: SortOrder
     accountNumber?: SortOrder
@@ -77392,7 +77392,7 @@ export namespace Prisma {
 
   export type PayoutAccountMaxOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     bankName?: SortOrder
     accountNumber?: SortOrder
@@ -77405,7 +77405,7 @@ export namespace Prisma {
 
   export type PayoutAccountMinOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     bankName?: SortOrder
     accountNumber?: SortOrder
@@ -77483,7 +77483,7 @@ export namespace Prisma {
     paymentId?: SortOrder
     bookingId?: SortOrder
     moveInInvoiceId?: SortOrder
-    recipientCognitoId?: SortOrder
+    recipientAuthId?: SortOrder
     recipientType?: SortOrder
     amount?: SortOrder
     feeType?: SortOrder
@@ -77510,7 +77510,7 @@ export namespace Prisma {
     paymentId?: SortOrder
     bookingId?: SortOrder
     moveInInvoiceId?: SortOrder
-    recipientCognitoId?: SortOrder
+    recipientAuthId?: SortOrder
     recipientType?: SortOrder
     amount?: SortOrder
     feeType?: SortOrder
@@ -77528,7 +77528,7 @@ export namespace Prisma {
     paymentId?: SortOrder
     bookingId?: SortOrder
     moveInInvoiceId?: SortOrder
-    recipientCognitoId?: SortOrder
+    recipientAuthId?: SortOrder
     recipientType?: SortOrder
     amount?: SortOrder
     feeType?: SortOrder
@@ -77588,7 +77588,7 @@ export namespace Prisma {
     id?: SortOrder
     leaseId?: SortOrder
     bookingId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     amount?: SortOrder
     type?: SortOrder
     status?: SortOrder
@@ -77614,7 +77614,7 @@ export namespace Prisma {
     id?: SortOrder
     leaseId?: SortOrder
     bookingId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     amount?: SortOrder
     type?: SortOrder
     status?: SortOrder
@@ -77631,7 +77631,7 @@ export namespace Prisma {
     id?: SortOrder
     leaseId?: SortOrder
     bookingId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     amount?: SortOrder
     type?: SortOrder
     status?: SortOrder
@@ -77680,7 +77680,7 @@ export namespace Prisma {
     landlordRentSharePct?: SortOrder
     managerRentSharePct?: SortOrder
     paystackSplitCode?: SortOrder
-    agentFeeRecipientCognitoId?: SortOrder
+    agentFeeRecipientAuthId?: SortOrder
     agentFeeRecipientType?: SortOrder
     latePenaltyHavynPct?: SortOrder
     latePenaltyLandlordPct?: SortOrder
@@ -77707,7 +77707,7 @@ export namespace Prisma {
     landlordRentSharePct?: SortOrder
     managerRentSharePct?: SortOrder
     paystackSplitCode?: SortOrder
-    agentFeeRecipientCognitoId?: SortOrder
+    agentFeeRecipientAuthId?: SortOrder
     agentFeeRecipientType?: SortOrder
     latePenaltyHavynPct?: SortOrder
     latePenaltyLandlordPct?: SortOrder
@@ -77723,7 +77723,7 @@ export namespace Prisma {
     landlordRentSharePct?: SortOrder
     managerRentSharePct?: SortOrder
     paystackSplitCode?: SortOrder
-    agentFeeRecipientCognitoId?: SortOrder
+    agentFeeRecipientAuthId?: SortOrder
     agentFeeRecipientType?: SortOrder
     latePenaltyHavynPct?: SortOrder
     latePenaltyLandlordPct?: SortOrder
@@ -77758,7 +77758,7 @@ export namespace Prisma {
   export type DepositClaimCountOrderByAggregateInput = {
     id?: SortOrder
     escrowHoldId?: SortOrder
-    claimantCognitoId?: SortOrder
+    claimantAuthId?: SortOrder
     claimantRole?: SortOrder
     claimAmount?: SortOrder
     reason?: SortOrder
@@ -77783,7 +77783,7 @@ export namespace Prisma {
   export type DepositClaimMaxOrderByAggregateInput = {
     id?: SortOrder
     escrowHoldId?: SortOrder
-    claimantCognitoId?: SortOrder
+    claimantAuthId?: SortOrder
     claimantRole?: SortOrder
     claimAmount?: SortOrder
     reason?: SortOrder
@@ -77799,7 +77799,7 @@ export namespace Prisma {
   export type DepositClaimMinOrderByAggregateInput = {
     id?: SortOrder
     escrowHoldId?: SortOrder
-    claimantCognitoId?: SortOrder
+    claimantAuthId?: SortOrder
     claimantRole?: SortOrder
     claimAmount?: SortOrder
     reason?: SortOrder
@@ -77840,7 +77840,7 @@ export namespace Prisma {
     id?: SortOrder
     leaseId?: SortOrder
     applicationId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     rentAmount?: SortOrder
     agencyFee?: SortOrder
     legalFee?: SortOrder
@@ -77869,7 +77869,7 @@ export namespace Prisma {
     id?: SortOrder
     leaseId?: SortOrder
     applicationId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     rentAmount?: SortOrder
     agencyFee?: SortOrder
     legalFee?: SortOrder
@@ -77886,7 +77886,7 @@ export namespace Prisma {
     id?: SortOrder
     leaseId?: SortOrder
     applicationId?: SortOrder
-    tenantCognitoId?: SortOrder
+    tenantAuthId?: SortOrder
     rentAmount?: SortOrder
     agencyFee?: SortOrder
     legalFee?: SortOrder
@@ -77930,7 +77930,7 @@ export namespace Prisma {
 
   export type VerificationAppealCountOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     reason?: SortOrder
     documentUrls?: SortOrder
@@ -77948,7 +77948,7 @@ export namespace Prisma {
 
   export type VerificationAppealMaxOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     reason?: SortOrder
     status?: SortOrder
@@ -77960,7 +77960,7 @@ export namespace Prisma {
 
   export type VerificationAppealMinOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     reason?: SortOrder
     status?: SortOrder
@@ -78024,7 +78024,7 @@ export namespace Prisma {
     category?: SortOrder
     priority?: SortOrder
     status?: SortOrder
-    creatorCognitoId?: SortOrder
+    creatorAuthId?: SortOrder
     creatorType?: SortOrder
     assignedAdminId?: SortOrder
     propertyId?: SortOrder
@@ -78057,7 +78057,7 @@ export namespace Prisma {
     category?: SortOrder
     priority?: SortOrder
     status?: SortOrder
-    creatorCognitoId?: SortOrder
+    creatorAuthId?: SortOrder
     creatorType?: SortOrder
     assignedAdminId?: SortOrder
     propertyId?: SortOrder
@@ -78081,7 +78081,7 @@ export namespace Prisma {
     category?: SortOrder
     priority?: SortOrder
     status?: SortOrder
-    creatorCognitoId?: SortOrder
+    creatorAuthId?: SortOrder
     creatorType?: SortOrder
     assignedAdminId?: SortOrder
     propertyId?: SortOrder
@@ -78143,7 +78143,7 @@ export namespace Prisma {
   export type TicketReplyCountOrderByAggregateInput = {
     id?: SortOrder
     ticketId?: SortOrder
-    senderCognitoId?: SortOrder
+    senderAuthId?: SortOrder
     senderType?: SortOrder
     senderName?: SortOrder
     content?: SortOrder
@@ -78160,7 +78160,7 @@ export namespace Prisma {
   export type TicketReplyMaxOrderByAggregateInput = {
     id?: SortOrder
     ticketId?: SortOrder
-    senderCognitoId?: SortOrder
+    senderAuthId?: SortOrder
     senderType?: SortOrder
     senderName?: SortOrder
     content?: SortOrder
@@ -78171,7 +78171,7 @@ export namespace Prisma {
   export type TicketReplyMinOrderByAggregateInput = {
     id?: SortOrder
     ticketId?: SortOrder
-    senderCognitoId?: SortOrder
+    senderAuthId?: SortOrder
     senderType?: SortOrder
     senderName?: SortOrder
     content?: SortOrder
@@ -78563,7 +78563,7 @@ export namespace Prisma {
 
   export type UserMfaCountOrderByAggregateInput = {
     id?: SortOrder
-    userCognitoId?: SortOrder
+    userAuthId?: SortOrder
     userType?: SortOrder
     totpSecretEncrypted?: SortOrder
     totpSecretIv?: SortOrder
@@ -78579,7 +78579,7 @@ export namespace Prisma {
 
   export type UserMfaMaxOrderByAggregateInput = {
     id?: SortOrder
-    userCognitoId?: SortOrder
+    userAuthId?: SortOrder
     userType?: SortOrder
     totpSecretEncrypted?: SortOrder
     totpSecretIv?: SortOrder
@@ -78590,7 +78590,7 @@ export namespace Prisma {
 
   export type UserMfaMinOrderByAggregateInput = {
     id?: SortOrder
-    userCognitoId?: SortOrder
+    userAuthId?: SortOrder
     userType?: SortOrder
     totpSecretEncrypted?: SortOrder
     totpSecretIv?: SortOrder
@@ -78605,7 +78605,7 @@ export namespace Prisma {
 
   export type MfaVerificationCountOrderByAggregateInput = {
     id?: SortOrder
-    userCognitoId?: SortOrder
+    userAuthId?: SortOrder
     verifiedAt?: SortOrder
     verificationFor?: SortOrder
     ipAddress?: SortOrder
@@ -78617,7 +78617,7 @@ export namespace Prisma {
 
   export type MfaVerificationMaxOrderByAggregateInput = {
     id?: SortOrder
-    userCognitoId?: SortOrder
+    userAuthId?: SortOrder
     verifiedAt?: SortOrder
     verificationFor?: SortOrder
     ipAddress?: SortOrder
@@ -78625,7 +78625,7 @@ export namespace Prisma {
 
   export type MfaVerificationMinOrderByAggregateInput = {
     id?: SortOrder
-    userCognitoId?: SortOrder
+    userAuthId?: SortOrder
     verifiedAt?: SortOrder
     verificationFor?: SortOrder
     ipAddress?: SortOrder
@@ -78651,7 +78651,7 @@ export namespace Prisma {
     ipAllowlist?: SortOrder
     expiresAt?: SortOrder
     acceptedAt?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     status?: SortOrder
     activatedBy?: SortOrder
     activatedAt?: SortOrder
@@ -78675,7 +78675,7 @@ export namespace Prisma {
     inviteTokenHash?: SortOrder
     expiresAt?: SortOrder
     acceptedAt?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     status?: SortOrder
     activatedBy?: SortOrder
     activatedAt?: SortOrder
@@ -78695,7 +78695,7 @@ export namespace Prisma {
     inviteTokenHash?: SortOrder
     expiresAt?: SortOrder
     acceptedAt?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     status?: SortOrder
     activatedBy?: SortOrder
     activatedAt?: SortOrder
@@ -78830,7 +78830,7 @@ export namespace Prisma {
 
   export type AccountDeletionCountOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     status?: SortOrder
     requestedBy?: SortOrder
@@ -78848,7 +78848,7 @@ export namespace Prisma {
 
   export type AccountDeletionMaxOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     status?: SortOrder
     requestedBy?: SortOrder
@@ -78861,7 +78861,7 @@ export namespace Prisma {
 
   export type AccountDeletionMinOrderByAggregateInput = {
     id?: SortOrder
-    cognitoId?: SortOrder
+    authId?: SortOrder
     userType?: SortOrder
     status?: SortOrder
     requestedBy?: SortOrder
@@ -78878,7 +78878,7 @@ export namespace Prisma {
 
   export type AdminSessionCountOrderByAggregateInput = {
     id?: SortOrder
-    adminCognitoId?: SortOrder
+    adminAuthId?: SortOrder
     tokenHash?: SortOrder
     status?: SortOrder
     createdAt?: SortOrder
@@ -78893,7 +78893,7 @@ export namespace Prisma {
 
   export type AdminSessionMaxOrderByAggregateInput = {
     id?: SortOrder
-    adminCognitoId?: SortOrder
+    adminAuthId?: SortOrder
     tokenHash?: SortOrder
     status?: SortOrder
     createdAt?: SortOrder
@@ -78904,7 +78904,7 @@ export namespace Prisma {
 
   export type AdminSessionMinOrderByAggregateInput = {
     id?: SortOrder
-    adminCognitoId?: SortOrder
+    adminAuthId?: SortOrder
     tokenHash?: SortOrder
     status?: SortOrder
     createdAt?: SortOrder
@@ -83035,7 +83035,7 @@ export namespace Prisma {
   }
 
   export type ManagerCreateWithoutManagedPropertiesInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -83067,7 +83067,7 @@ export namespace Prisma {
 
   export type ManagerUncheckedCreateWithoutManagedPropertiesInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -83103,7 +83103,7 @@ export namespace Prisma {
   }
 
   export type LandlordCreateWithoutPropertiesInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -83135,7 +83135,7 @@ export namespace Prisma {
 
   export type LandlordUncheckedCreateWithoutPropertiesInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -83217,7 +83217,7 @@ export namespace Prisma {
     unitNumbers?: string | null
     unitNumber?: string | null
     leaseStatus?: $Enums.LeaseStatus
-    tenantCognitoId: string
+    tenantAuthId: string
     renewalStatus?: string | null
     renewalRent?: number | null
     renewalNote?: string | null
@@ -83288,7 +83288,7 @@ export namespace Prisma {
     id?: number
     applicationDate: Date | string
     status: $Enums.ApplicationStatus
-    tenantCognitoId: string
+    tenantAuthId: string
     name: string
     email: string
     phoneNumber: string
@@ -83350,7 +83350,7 @@ export namespace Prisma {
 
   export type BookingUncheckedCreateWithoutPropertyInput = {
     id?: number
-    tenantCognitoId: string
+    tenantAuthId: string
     checkIn: Date | string
     checkOut: Date | string
     nights: number
@@ -83384,7 +83384,7 @@ export namespace Prisma {
   }
 
   export type TenantCreateWithoutFavoritesInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -83421,7 +83421,7 @@ export namespace Prisma {
 
   export type TenantUncheckedCreateWithoutFavoritesInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -83462,7 +83462,7 @@ export namespace Prisma {
   }
 
   export type TenantCreateWithoutPropertiesInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -83499,7 +83499,7 @@ export namespace Prisma {
 
   export type TenantUncheckedCreateWithoutPropertiesInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -83550,7 +83550,7 @@ export namespace Prisma {
     id?: number
     rating: number
     comment?: string | null
-    tenantCognitoId: string
+    tenantAuthId: string
     createdAt?: Date | string
   }
 
@@ -83650,7 +83650,7 @@ export namespace Prisma {
     category: string
     priority?: $Enums.MaintenancePriority
     status?: $Enums.MaintenanceStatus
-    tenantCognitoId: string
+    tenantAuthId: string
     photoUrls?: MaintenanceRequestCreatephotoUrlsInput | string[]
     estimatedCost?: number | null
     createdAt?: Date | string
@@ -83669,14 +83669,14 @@ export namespace Prisma {
 
   export type PropertyViewCreateWithoutPropertyInput = {
     viewerIp?: string | null
-    viewerCognitoId?: string | null
+    viewerAuthId?: string | null
     createdAt?: Date | string
   }
 
   export type PropertyViewUncheckedCreateWithoutPropertyInput = {
     id?: number
     viewerIp?: string | null
-    viewerCognitoId?: string | null
+    viewerAuthId?: string | null
     createdAt?: Date | string
   }
 
@@ -83691,7 +83691,7 @@ export namespace Prisma {
   }
 
   export type OwnershipVerificationCreateWithoutPropertyInput = {
-    submittedByCognitoId?: string
+    submittedByAuthId?: string
     submitterRole?: string
     documentType: $Enums.OwnershipDocType
     documentUrl: string
@@ -83705,9 +83705,9 @@ export namespace Prisma {
 
   export type OwnershipVerificationUncheckedCreateWithoutPropertyInput = {
     id?: number
-    submittedByCognitoId?: string
+    submittedByAuthId?: string
     submitterRole?: string
-    landlordCognitoId?: string | null
+    landlordAuthId?: string | null
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status?: $Enums.OwnershipStatus
@@ -83754,7 +83754,7 @@ export namespace Prisma {
     landlordRentSharePct?: number
     managerRentSharePct?: number
     paystackSplitCode?: string | null
-    agentFeeRecipientCognitoId?: string | null
+    agentFeeRecipientAuthId?: string | null
     agentFeeRecipientType?: string | null
     latePenaltyHavynPct?: number
     latePenaltyLandlordPct?: number
@@ -83769,7 +83769,7 @@ export namespace Prisma {
     landlordRentSharePct?: number
     managerRentSharePct?: number
     paystackSplitCode?: string | null
-    agentFeeRecipientCognitoId?: string | null
+    agentFeeRecipientAuthId?: string | null
     agentFeeRecipientType?: string | null
     latePenaltyHavynPct?: number
     latePenaltyLandlordPct?: number
@@ -83790,7 +83790,7 @@ export namespace Prisma {
     category: $Enums.TicketCategory
     priority?: $Enums.TicketPriority
     status?: $Enums.TicketStatus
-    creatorCognitoId: string
+    creatorAuthId: string
     creatorType: string
     leaseId?: number | null
     paymentReference?: string | null
@@ -83815,7 +83815,7 @@ export namespace Prisma {
     category: $Enums.TicketCategory
     priority?: $Enums.TicketPriority
     status?: $Enums.TicketStatus
-    creatorCognitoId: string
+    creatorAuthId: string
     creatorType: string
     assignedAdminId?: number | null
     leaseId?: number | null
@@ -83901,7 +83901,7 @@ export namespace Prisma {
   }
 
   export type ManagerUpdateWithoutManagedPropertiesInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -83933,7 +83933,7 @@ export namespace Prisma {
 
   export type ManagerUncheckedUpdateWithoutManagedPropertiesInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -83975,7 +83975,7 @@ export namespace Prisma {
   }
 
   export type LandlordUpdateWithoutPropertiesInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -84007,7 +84007,7 @@ export namespace Prisma {
 
   export type LandlordUncheckedUpdateWithoutPropertiesInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -84067,7 +84067,7 @@ export namespace Prisma {
     unitNumber?: StringNullableFilter<"Lease"> | string | null
     leaseStatus?: EnumLeaseStatusFilter<"Lease"> | $Enums.LeaseStatus
     propertyId?: IntFilter<"Lease"> | number
-    tenantCognitoId?: StringFilter<"Lease"> | string
+    tenantAuthId?: StringFilter<"Lease"> | string
     renewalStatus?: StringNullableFilter<"Lease"> | string | null
     renewalRent?: FloatNullableFilter<"Lease"> | number | null
     renewalNote?: StringNullableFilter<"Lease"> | string | null
@@ -84113,7 +84113,7 @@ export namespace Prisma {
     applicationDate?: DateTimeFilter<"Application"> | Date | string
     status?: EnumApplicationStatusFilter<"Application"> | $Enums.ApplicationStatus
     propertyId?: IntFilter<"Application"> | number
-    tenantCognitoId?: StringFilter<"Application"> | string
+    tenantAuthId?: StringFilter<"Application"> | string
     name?: StringFilter<"Application"> | string
     email?: StringFilter<"Application"> | string
     phoneNumber?: StringFilter<"Application"> | string
@@ -84160,7 +84160,7 @@ export namespace Prisma {
     NOT?: BookingScalarWhereInput | BookingScalarWhereInput[]
     id?: IntFilter<"Booking"> | number
     propertyId?: IntFilter<"Booking"> | number
-    tenantCognitoId?: StringFilter<"Booking"> | string
+    tenantAuthId?: StringFilter<"Booking"> | string
     checkIn?: DateTimeFilter<"Booking"> | Date | string
     checkOut?: DateTimeFilter<"Booking"> | Date | string
     nights?: IntFilter<"Booking"> | number
@@ -84201,7 +84201,7 @@ export namespace Prisma {
     OR?: TenantScalarWhereInput[]
     NOT?: TenantScalarWhereInput | TenantScalarWhereInput[]
     id?: IntFilter<"Tenant"> | number
-    cognitoId?: StringFilter<"Tenant"> | string
+    authId?: StringFilter<"Tenant"> | string
     name?: StringFilter<"Tenant"> | string
     email?: StringFilter<"Tenant"> | string
     phoneNumber?: StringFilter<"Tenant"> | string
@@ -84268,7 +84268,7 @@ export namespace Prisma {
     rating?: IntFilter<"Review"> | number
     comment?: StringNullableFilter<"Review"> | string | null
     propertyId?: IntFilter<"Review"> | number
-    tenantCognitoId?: StringFilter<"Review"> | string
+    tenantAuthId?: StringFilter<"Review"> | string
     createdAt?: DateTimeFilter<"Review"> | Date | string
   }
 
@@ -84362,7 +84362,7 @@ export namespace Prisma {
     priority?: EnumMaintenancePriorityFilter<"MaintenanceRequest"> | $Enums.MaintenancePriority
     status?: EnumMaintenanceStatusFilter<"MaintenanceRequest"> | $Enums.MaintenanceStatus
     propertyId?: IntFilter<"MaintenanceRequest"> | number
-    tenantCognitoId?: StringFilter<"MaintenanceRequest"> | string
+    tenantAuthId?: StringFilter<"MaintenanceRequest"> | string
     photoUrls?: StringNullableListFilter<"MaintenanceRequest">
     estimatedCost?: FloatNullableFilter<"MaintenanceRequest"> | number | null
     createdAt?: DateTimeFilter<"MaintenanceRequest"> | Date | string
@@ -84392,7 +84392,7 @@ export namespace Prisma {
     id?: IntFilter<"PropertyView"> | number
     propertyId?: IntFilter<"PropertyView"> | number
     viewerIp?: StringNullableFilter<"PropertyView"> | string | null
-    viewerCognitoId?: StringNullableFilter<"PropertyView"> | string | null
+    viewerAuthId?: StringNullableFilter<"PropertyView"> | string | null
     createdAt?: DateTimeFilter<"PropertyView"> | Date | string
   }
 
@@ -84418,9 +84418,9 @@ export namespace Prisma {
     NOT?: OwnershipVerificationScalarWhereInput | OwnershipVerificationScalarWhereInput[]
     id?: IntFilter<"OwnershipVerification"> | number
     propertyId?: IntFilter<"OwnershipVerification"> | number
-    submittedByCognitoId?: StringFilter<"OwnershipVerification"> | string
+    submittedByAuthId?: StringFilter<"OwnershipVerification"> | string
     submitterRole?: StringFilter<"OwnershipVerification"> | string
-    landlordCognitoId?: StringNullableFilter<"OwnershipVerification"> | string | null
+    landlordAuthId?: StringNullableFilter<"OwnershipVerification"> | string | null
     documentType?: EnumOwnershipDocTypeFilter<"OwnershipVerification"> | $Enums.OwnershipDocType
     documentUrl?: StringFilter<"OwnershipVerification"> | string
     status?: EnumOwnershipStatusFilter<"OwnershipVerification"> | $Enums.OwnershipStatus
@@ -84474,7 +84474,7 @@ export namespace Prisma {
     landlordRentSharePct?: FloatFieldUpdateOperationsInput | number
     managerRentSharePct?: FloatFieldUpdateOperationsInput | number
     paystackSplitCode?: NullableStringFieldUpdateOperationsInput | string | null
-    agentFeeRecipientCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    agentFeeRecipientAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentFeeRecipientType?: NullableStringFieldUpdateOperationsInput | string | null
     latePenaltyHavynPct?: FloatFieldUpdateOperationsInput | number
     latePenaltyLandlordPct?: FloatFieldUpdateOperationsInput | number
@@ -84489,7 +84489,7 @@ export namespace Prisma {
     landlordRentSharePct?: FloatFieldUpdateOperationsInput | number
     managerRentSharePct?: FloatFieldUpdateOperationsInput | number
     paystackSplitCode?: NullableStringFieldUpdateOperationsInput | string | null
-    agentFeeRecipientCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    agentFeeRecipientAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentFeeRecipientType?: NullableStringFieldUpdateOperationsInput | string | null
     latePenaltyHavynPct?: FloatFieldUpdateOperationsInput | number
     latePenaltyLandlordPct?: FloatFieldUpdateOperationsInput | number
@@ -84525,7 +84525,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFilter<"SupportTicket"> | $Enums.TicketCategory
     priority?: EnumTicketPriorityFilter<"SupportTicket"> | $Enums.TicketPriority
     status?: EnumTicketStatusFilter<"SupportTicket"> | $Enums.TicketStatus
-    creatorCognitoId?: StringFilter<"SupportTicket"> | string
+    creatorAuthId?: StringFilter<"SupportTicket"> | string
     creatorType?: StringFilter<"SupportTicket"> | string
     assignedAdminId?: IntNullableFilter<"SupportTicket"> | number | null
     propertyId?: IntNullableFilter<"SupportTicket"> | number | null
@@ -84699,7 +84699,7 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    landlordCognitoId?: string | null
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -84841,8 +84841,8 @@ export namespace Prisma {
     fraudFlags?: StringNullableListFilter<"Property">
     documentUrls?: StringNullableListFilter<"Property">
     locationId?: IntFilter<"Property"> | number
-    managerCognitoId?: StringFilter<"Property"> | string
-    landlordCognitoId?: StringNullableFilter<"Property"> | string | null
+    managerAuthId?: StringFilter<"Property"> | string
+    landlordAuthId?: StringNullableFilter<"Property"> | string | null
     agentCommission?: FloatNullableFilter<"Property"> | number | null
     managementAgreementUrl?: StringNullableFilter<"Property"> | string | null
     customLeaseClauses?: JsonNullableFilter<"Property">
@@ -84870,7 +84870,7 @@ export namespace Prisma {
     OR?: SubscriptionScalarWhereInput[]
     NOT?: SubscriptionScalarWhereInput | SubscriptionScalarWhereInput[]
     id?: IntFilter<"Subscription"> | number
-    managerCognitoId?: StringFilter<"Subscription"> | string
+    managerAuthId?: StringFilter<"Subscription"> | string
     plan?: EnumSubscriptionPlanFilter<"Subscription"> | $Enums.SubscriptionPlan
     status?: EnumSubscriptionStatusFilter<"Subscription"> | $Enums.SubscriptionStatus
     paystackSubCode?: StringNullableFilter<"Subscription"> | string | null
@@ -85012,8 +85012,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -85168,8 +85168,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -85471,7 +85471,7 @@ export namespace Prisma {
   }
 
   export type NotificationCreateWithoutTenantInput = {
-    userCognitoId: string
+    userAuthId: string
     userType: string
     type: $Enums.NotificationType
     title: string
@@ -85483,7 +85483,7 @@ export namespace Prisma {
 
   export type NotificationUncheckedCreateWithoutTenantInput = {
     id?: number
-    userCognitoId: string
+    userAuthId: string
     userType: string
     type: $Enums.NotificationType
     title: string
@@ -85661,8 +85661,8 @@ export namespace Prisma {
     OR?: NotificationScalarWhereInput[]
     NOT?: NotificationScalarWhereInput | NotificationScalarWhereInput[]
     id?: IntFilter<"Notification"> | number
-    tenantCognitoId?: StringNullableFilter<"Notification"> | string | null
-    userCognitoId?: StringFilter<"Notification"> | string
+    tenantAuthId?: StringNullableFilter<"Notification"> | string | null
+    userAuthId?: StringFilter<"Notification"> | string
     userType?: StringFilter<"Notification"> | string
     type?: EnumNotificationTypeFilter<"Notification"> | $Enums.NotificationType
     title?: StringFilter<"Notification"> | string
@@ -85693,7 +85693,7 @@ export namespace Prisma {
     OR?: SavedSearchScalarWhereInput[]
     NOT?: SavedSearchScalarWhereInput | SavedSearchScalarWhereInput[]
     id?: IntFilter<"SavedSearch"> | number
-    tenantCognitoId?: StringFilter<"SavedSearch"> | string
+    tenantAuthId?: StringFilter<"SavedSearch"> | string
     name?: StringFilter<"SavedSearch"> | string
     filters?: JsonFilter<"SavedSearch">
     isAlertEnabled?: BoolFilter<"SavedSearch"> | boolean
@@ -85829,7 +85829,7 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
+    managerAuthId: string
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -85862,7 +85862,7 @@ export namespace Prisma {
   }
 
   export type OwnershipVerificationCreateWithoutLandlordInput = {
-    submittedByCognitoId?: string
+    submittedByAuthId?: string
     submitterRole?: string
     documentType: $Enums.OwnershipDocType
     documentUrl: string
@@ -85877,7 +85877,7 @@ export namespace Prisma {
   export type OwnershipVerificationUncheckedCreateWithoutLandlordInput = {
     id?: number
     propertyId: number
-    submittedByCognitoId?: string
+    submittedByAuthId?: string
     submitterRole?: string
     documentType: $Enums.OwnershipDocType
     documentUrl: string
@@ -85936,7 +85936,7 @@ export namespace Prisma {
   }
 
   export type AdminCreateWithoutOpsAssignedLandlordsInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     role: $Enums.AdminRole
@@ -85949,7 +85949,7 @@ export namespace Prisma {
 
   export type AdminUncheckedCreateWithoutOpsAssignedLandlordsInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     role: $Enums.AdminRole
@@ -86018,7 +86018,7 @@ export namespace Prisma {
     OR?: LandlordSubscriptionScalarWhereInput[]
     NOT?: LandlordSubscriptionScalarWhereInput | LandlordSubscriptionScalarWhereInput[]
     id?: IntFilter<"LandlordSubscription"> | number
-    landlordCognitoId?: StringFilter<"LandlordSubscription"> | string
+    landlordAuthId?: StringFilter<"LandlordSubscription"> | string
     plan?: EnumLandlordPlanFilter<"LandlordSubscription"> | $Enums.LandlordPlan
     status?: EnumSubscriptionStatusFilter<"LandlordSubscription"> | $Enums.SubscriptionStatus
     paystackSubCode?: StringNullableFilter<"LandlordSubscription"> | string | null
@@ -86043,7 +86043,7 @@ export namespace Prisma {
   }
 
   export type AdminUpdateWithoutOpsAssignedLandlordsInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumAdminRoleFieldUpdateOperationsInput | $Enums.AdminRole
@@ -86056,7 +86056,7 @@ export namespace Prisma {
 
   export type AdminUncheckedUpdateWithoutOpsAssignedLandlordsInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumAdminRoleFieldUpdateOperationsInput | $Enums.AdminRole
@@ -86196,8 +86196,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -86224,7 +86224,7 @@ export namespace Prisma {
   }
 
   export type LandlordCreateWithoutOwnershipVerificationsInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -86256,7 +86256,7 @@ export namespace Prisma {
 
   export type LandlordUncheckedCreateWithoutOwnershipVerificationsInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -86431,8 +86431,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -86465,7 +86465,7 @@ export namespace Prisma {
   }
 
   export type LandlordUpdateWithoutOwnershipVerificationsInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -86497,7 +86497,7 @@ export namespace Prisma {
 
   export type LandlordUncheckedUpdateWithoutOwnershipVerificationsInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -86655,8 +86655,8 @@ export namespace Prisma {
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -86833,8 +86833,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -86861,7 +86861,7 @@ export namespace Prisma {
   }
 
   export type TenantCreateWithoutApplicationsInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -86898,7 +86898,7 @@ export namespace Prisma {
 
   export type TenantUncheckedCreateWithoutApplicationsInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -86986,7 +86986,7 @@ export namespace Prisma {
     unitNumber?: string | null
     leaseStatus?: $Enums.LeaseStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     renewalStatus?: string | null
     renewalRent?: number | null
     renewalNote?: string | null
@@ -87019,7 +87019,7 @@ export namespace Prisma {
   }
 
   export type MoveInInvoiceCreateWithoutApplicationInput = {
-    tenantCognitoId: string
+    tenantAuthId: string
     rentAmount: number
     agencyFee?: number | null
     legalFee?: number | null
@@ -87037,7 +87037,7 @@ export namespace Prisma {
   export type MoveInInvoiceUncheckedCreateWithoutApplicationInput = {
     id?: number
     leaseId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     rentAmount: number
     agencyFee?: number | null
     legalFee?: number | null
@@ -87201,8 +87201,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -87235,7 +87235,7 @@ export namespace Prisma {
   }
 
   export type TenantUpdateWithoutApplicationsInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -87272,7 +87272,7 @@ export namespace Prisma {
 
   export type TenantUncheckedUpdateWithoutApplicationsInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -87366,7 +87366,7 @@ export namespace Prisma {
     unitNumber?: NullableStringFieldUpdateOperationsInput | string | null
     leaseStatus?: EnumLeaseStatusFieldUpdateOperationsInput | $Enums.LeaseStatus
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     renewalStatus?: NullableStringFieldUpdateOperationsInput | string | null
     renewalRent?: NullableFloatFieldUpdateOperationsInput | number | null
     renewalNote?: NullableStringFieldUpdateOperationsInput | string | null
@@ -87416,7 +87416,7 @@ export namespace Prisma {
     id?: IntFilter<"MoveInInvoice"> | number
     leaseId?: IntNullableFilter<"MoveInInvoice"> | number | null
     applicationId?: IntNullableFilter<"MoveInInvoice"> | number | null
-    tenantCognitoId?: StringFilter<"MoveInInvoice"> | string
+    tenantAuthId?: StringFilter<"MoveInInvoice"> | string
     rentAmount?: FloatFilter<"MoveInInvoice"> | number
     agencyFee?: FloatNullableFilter<"MoveInInvoice"> | number | null
     legalFee?: FloatNullableFilter<"MoveInInvoice"> | number | null
@@ -87558,8 +87558,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -87586,7 +87586,7 @@ export namespace Prisma {
   }
 
   export type TenantCreateWithoutLeasesInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -87623,7 +87623,7 @@ export namespace Prisma {
 
   export type TenantUncheckedCreateWithoutLeasesInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -87697,7 +87697,7 @@ export namespace Prisma {
     applicationDate: Date | string
     status: $Enums.ApplicationStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     name: string
     email: string
     phoneNumber: string
@@ -87788,7 +87788,7 @@ export namespace Prisma {
   }
 
   export type RefundCreateWithoutLeaseInput = {
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     reason: $Enums.RefundReason
     status?: $Enums.RefundStatus
@@ -87806,7 +87806,7 @@ export namespace Prisma {
     id?: number
     bookingId?: number | null
     paymentId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     reason: $Enums.RefundReason
     status?: $Enums.RefundStatus
@@ -87829,7 +87829,7 @@ export namespace Prisma {
   }
 
   export type EscrowHoldCreateWithoutLeaseInput = {
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     type: $Enums.EscrowType
     status?: $Enums.EscrowStatus
@@ -87847,7 +87847,7 @@ export namespace Prisma {
   export type EscrowHoldUncheckedCreateWithoutLeaseInput = {
     id?: number
     bookingId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     type: $Enums.EscrowType
     status?: $Enums.EscrowStatus
@@ -87872,7 +87872,7 @@ export namespace Prisma {
   }
 
   export type MoveInInvoiceCreateWithoutLeaseInput = {
-    tenantCognitoId: string
+    tenantAuthId: string
     rentAmount: number
     agencyFee?: number | null
     legalFee?: number | null
@@ -87890,7 +87890,7 @@ export namespace Prisma {
   export type MoveInInvoiceUncheckedCreateWithoutLeaseInput = {
     id?: number
     applicationId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     rentAmount: number
     agencyFee?: number | null
     legalFee?: number | null
@@ -88054,8 +88054,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -88088,7 +88088,7 @@ export namespace Prisma {
   }
 
   export type TenantUpdateWithoutLeasesInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -88125,7 +88125,7 @@ export namespace Prisma {
 
   export type TenantUncheckedUpdateWithoutLeasesInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -88205,7 +88205,7 @@ export namespace Prisma {
     applicationDate?: DateTimeFieldUpdateOperationsInput | Date | string
     status?: EnumApplicationStatusFieldUpdateOperationsInput | $Enums.ApplicationStatus
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -88301,7 +88301,7 @@ export namespace Prisma {
     leaseId?: IntNullableFilter<"Refund"> | number | null
     bookingId?: IntNullableFilter<"Refund"> | number | null
     paymentId?: IntNullableFilter<"Refund"> | number | null
-    tenantCognitoId?: StringFilter<"Refund"> | string
+    tenantAuthId?: StringFilter<"Refund"> | string
     amount?: FloatFilter<"Refund"> | number
     reason?: EnumRefundReasonFilter<"Refund"> | $Enums.RefundReason
     status?: EnumRefundStatusFilter<"Refund"> | $Enums.RefundStatus
@@ -88336,7 +88336,7 @@ export namespace Prisma {
     id?: IntFilter<"EscrowHold"> | number
     leaseId?: IntNullableFilter<"EscrowHold"> | number | null
     bookingId?: IntNullableFilter<"EscrowHold"> | number | null
-    tenantCognitoId?: StringFilter<"EscrowHold"> | string
+    tenantAuthId?: StringFilter<"EscrowHold"> | string
     amount?: FloatFilter<"EscrowHold"> | number
     type?: EnumEscrowTypeFilter<"EscrowHold"> | $Enums.EscrowType
     status?: EnumEscrowStatusFilter<"EscrowHold"> | $Enums.EscrowStatus
@@ -88494,8 +88494,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -88569,7 +88569,7 @@ export namespace Prisma {
     unitNumber?: string | null
     leaseStatus?: $Enums.LeaseStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     renewalStatus?: string | null
     renewalRent?: number | null
     renewalNote?: string | null
@@ -88741,8 +88741,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -88822,7 +88822,7 @@ export namespace Prisma {
     unitNumber?: NullableStringFieldUpdateOperationsInput | string | null
     leaseStatus?: EnumLeaseStatusFieldUpdateOperationsInput | $Enums.LeaseStatus
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     renewalStatus?: NullableStringFieldUpdateOperationsInput | string | null
     renewalRent?: NullableFloatFieldUpdateOperationsInput | number | null
     renewalNote?: NullableStringFieldUpdateOperationsInput | string | null
@@ -88897,7 +88897,7 @@ export namespace Prisma {
     unitNumber?: string | null
     leaseStatus?: $Enums.LeaseStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     renewalStatus?: string | null
     renewalRent?: number | null
     renewalNote?: string | null
@@ -88930,7 +88930,7 @@ export namespace Prisma {
   }
 
   export type RefundCreateWithoutPaymentInput = {
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     reason: $Enums.RefundReason
     status?: $Enums.RefundStatus
@@ -88948,7 +88948,7 @@ export namespace Prisma {
     id?: number
     leaseId?: number | null
     bookingId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     reason: $Enums.RefundReason
     status?: $Enums.RefundStatus
@@ -88971,7 +88971,7 @@ export namespace Prisma {
   }
 
   export type PayoutCreateWithoutPaymentInput = {
-    recipientCognitoId: string
+    recipientAuthId: string
     recipientType: string
     amount: number
     feeType: string
@@ -88990,7 +88990,7 @@ export namespace Prisma {
     id?: number
     bookingId?: number | null
     moveInInvoiceId?: number | null
-    recipientCognitoId: string
+    recipientAuthId: string
     recipientType: string
     amount: number
     feeType: string
@@ -89072,7 +89072,7 @@ export namespace Prisma {
     unitNumber?: NullableStringFieldUpdateOperationsInput | string | null
     leaseStatus?: EnumLeaseStatusFieldUpdateOperationsInput | $Enums.LeaseStatus
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     renewalStatus?: NullableStringFieldUpdateOperationsInput | string | null
     renewalRent?: NullableFloatFieldUpdateOperationsInput | number | null
     renewalNote?: NullableStringFieldUpdateOperationsInput | string | null
@@ -89139,7 +89139,7 @@ export namespace Prisma {
     paymentId?: IntNullableFilter<"Payout"> | number | null
     bookingId?: IntNullableFilter<"Payout"> | number | null
     moveInInvoiceId?: IntNullableFilter<"Payout"> | number | null
-    recipientCognitoId?: StringFilter<"Payout"> | string
+    recipientAuthId?: StringFilter<"Payout"> | string
     recipientType?: StringFilter<"Payout"> | string
     amount?: FloatFilter<"Payout"> | number
     feeType?: StringFilter<"Payout"> | string
@@ -89281,8 +89281,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -89309,7 +89309,7 @@ export namespace Prisma {
   }
 
   export type TenantCreateWithoutBookingsInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -89346,7 +89346,7 @@ export namespace Prisma {
 
   export type TenantUncheckedCreateWithoutBookingsInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -89387,7 +89387,7 @@ export namespace Prisma {
   }
 
   export type RefundCreateWithoutBookingInput = {
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     reason: $Enums.RefundReason
     status?: $Enums.RefundStatus
@@ -89405,7 +89405,7 @@ export namespace Prisma {
     id?: number
     leaseId?: number | null
     paymentId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     reason: $Enums.RefundReason
     status?: $Enums.RefundStatus
@@ -89428,7 +89428,7 @@ export namespace Prisma {
   }
 
   export type PayoutCreateWithoutBookingInput = {
-    recipientCognitoId: string
+    recipientAuthId: string
     recipientType: string
     amount: number
     feeType: string
@@ -89447,7 +89447,7 @@ export namespace Prisma {
     id?: number
     paymentId?: number | null
     moveInInvoiceId?: number | null
-    recipientCognitoId: string
+    recipientAuthId: string
     recipientType: string
     amount: number
     feeType: string
@@ -89471,7 +89471,7 @@ export namespace Prisma {
   }
 
   export type EscrowHoldCreateWithoutBookingInput = {
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     type: $Enums.EscrowType
     status?: $Enums.EscrowStatus
@@ -89489,7 +89489,7 @@ export namespace Prisma {
   export type EscrowHoldUncheckedCreateWithoutBookingInput = {
     id?: number
     leaseId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     type: $Enums.EscrowType
     status?: $Enums.EscrowStatus
@@ -89653,8 +89653,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -89687,7 +89687,7 @@ export namespace Prisma {
   }
 
   export type TenantUpdateWithoutBookingsInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -89724,7 +89724,7 @@ export namespace Prisma {
 
   export type TenantUncheckedUpdateWithoutBookingsInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -89855,7 +89855,7 @@ export namespace Prisma {
     unitNumber?: string | null
     leaseStatus?: $Enums.LeaseStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     renewalStatus?: string | null
     renewalRent?: number | null
     renewalNote?: string | null
@@ -89914,7 +89914,7 @@ export namespace Prisma {
   export type BookingUncheckedCreateWithoutRefundsInput = {
     id?: number
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     checkIn: Date | string
     checkOut: Date | string
     nights: number
@@ -90030,7 +90030,7 @@ export namespace Prisma {
     unitNumber?: NullableStringFieldUpdateOperationsInput | string | null
     leaseStatus?: EnumLeaseStatusFieldUpdateOperationsInput | $Enums.LeaseStatus
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     renewalStatus?: NullableStringFieldUpdateOperationsInput | string | null
     renewalRent?: NullableFloatFieldUpdateOperationsInput | number | null
     renewalNote?: NullableStringFieldUpdateOperationsInput | string | null
@@ -90095,7 +90095,7 @@ export namespace Prisma {
   export type BookingUncheckedUpdateWithoutRefundsInput = {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     checkIn?: DateTimeFieldUpdateOperationsInput | Date | string
     checkOut?: DateTimeFieldUpdateOperationsInput | Date | string
     nights?: IntFieldUpdateOperationsInput | number
@@ -90226,7 +90226,7 @@ export namespace Prisma {
     category: $Enums.TicketCategory
     priority?: $Enums.TicketPriority
     status?: $Enums.TicketStatus
-    creatorCognitoId: string
+    creatorAuthId: string
     creatorType: string
     leaseId?: number | null
     paymentReference?: string | null
@@ -90251,7 +90251,7 @@ export namespace Prisma {
     category: $Enums.TicketCategory
     priority?: $Enums.TicketPriority
     status?: $Enums.TicketStatus
-    creatorCognitoId: string
+    creatorAuthId: string
     creatorType: string
     propertyId?: number | null
     leaseId?: number | null
@@ -90279,7 +90279,7 @@ export namespace Prisma {
   }
 
   export type LandlordCreateWithoutAssignedOpsAgentInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -90311,7 +90311,7 @@ export namespace Prisma {
 
   export type LandlordUncheckedCreateWithoutAssignedOpsAgentInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -90434,7 +90434,7 @@ export namespace Prisma {
     OR?: LandlordScalarWhereInput[]
     NOT?: LandlordScalarWhereInput | LandlordScalarWhereInput[]
     id?: IntFilter<"Landlord"> | number
-    cognitoId?: StringFilter<"Landlord"> | string
+    authId?: StringFilter<"Landlord"> | string
     name?: StringFilter<"Landlord"> | string
     email?: StringFilter<"Landlord"> | string
     phoneNumber?: StringFilter<"Landlord"> | string
@@ -90463,7 +90463,7 @@ export namespace Prisma {
   }
 
   export type AdminCreateWithoutActionsInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     role: $Enums.AdminRole
@@ -90476,7 +90476,7 @@ export namespace Prisma {
 
   export type AdminUncheckedCreateWithoutActionsInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     role: $Enums.AdminRole
@@ -90504,7 +90504,7 @@ export namespace Prisma {
   }
 
   export type AdminUpdateWithoutActionsInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumAdminRoleFieldUpdateOperationsInput | $Enums.AdminRole
@@ -90517,7 +90517,7 @@ export namespace Prisma {
 
   export type AdminUncheckedUpdateWithoutActionsInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumAdminRoleFieldUpdateOperationsInput | $Enums.AdminRole
@@ -90657,8 +90657,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -90685,7 +90685,7 @@ export namespace Prisma {
   }
 
   export type AdminCreateWithoutReportsInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     role: $Enums.AdminRole
@@ -90698,7 +90698,7 @@ export namespace Prisma {
 
   export type AdminUncheckedCreateWithoutReportsInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     role: $Enums.AdminRole
@@ -90854,8 +90854,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -90888,7 +90888,7 @@ export namespace Prisma {
   }
 
   export type AdminUpdateWithoutReportsInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumAdminRoleFieldUpdateOperationsInput | $Enums.AdminRole
@@ -90901,7 +90901,7 @@ export namespace Prisma {
 
   export type AdminUncheckedUpdateWithoutReportsInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumAdminRoleFieldUpdateOperationsInput | $Enums.AdminRole
@@ -91041,8 +91041,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -91069,7 +91069,7 @@ export namespace Prisma {
   }
 
   export type TenantCreateWithoutReviewsInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -91106,7 +91106,7 @@ export namespace Prisma {
 
   export type TenantUncheckedCreateWithoutReviewsInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -91286,8 +91286,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -91320,7 +91320,7 @@ export namespace Prisma {
   }
 
   export type TenantUpdateWithoutReviewsInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -91357,7 +91357,7 @@ export namespace Prisma {
 
   export type TenantUncheckedUpdateWithoutReviewsInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -91521,8 +91521,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -91549,7 +91549,7 @@ export namespace Prisma {
   }
 
   export type MessageCreateWithoutConversationInput = {
-    senderCognitoId: string
+    senderAuthId: string
     content: string
     isRead?: boolean
     createdAt?: Date | string
@@ -91557,7 +91557,7 @@ export namespace Prisma {
 
   export type MessageUncheckedCreateWithoutConversationInput = {
     id?: number
-    senderCognitoId: string
+    senderAuthId: string
     content: string
     isRead?: boolean
     createdAt?: Date | string
@@ -91713,8 +91713,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -91757,7 +91757,7 @@ export namespace Prisma {
     NOT?: MessageScalarWhereInput | MessageScalarWhereInput[]
     id?: IntFilter<"Message"> | number
     conversationId?: IntFilter<"Message"> | number
-    senderCognitoId?: StringFilter<"Message"> | string
+    senderAuthId?: StringFilter<"Message"> | string
     content?: StringFilter<"Message"> | string
     isRead?: BoolFilter<"Message"> | boolean
     createdAt?: DateTimeFilter<"Message"> | Date | string
@@ -91946,8 +91946,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -91974,7 +91974,7 @@ export namespace Prisma {
   }
 
   export type TenantCreateWithoutMaintenanceRequestsInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -92011,7 +92011,7 @@ export namespace Prisma {
 
   export type TenantUncheckedCreateWithoutMaintenanceRequestsInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -92191,8 +92191,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -92225,7 +92225,7 @@ export namespace Prisma {
   }
 
   export type TenantUpdateWithoutMaintenanceRequestsInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -92262,7 +92262,7 @@ export namespace Prisma {
 
   export type TenantUncheckedUpdateWithoutMaintenanceRequestsInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -92298,7 +92298,7 @@ export namespace Prisma {
   }
 
   export type TenantCreateWithoutNotificationsInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -92335,7 +92335,7 @@ export namespace Prisma {
 
   export type TenantUncheckedCreateWithoutNotificationsInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -92387,7 +92387,7 @@ export namespace Prisma {
   }
 
   export type TenantUpdateWithoutNotificationsInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -92424,7 +92424,7 @@ export namespace Prisma {
 
   export type TenantUncheckedUpdateWithoutNotificationsInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -92460,7 +92460,7 @@ export namespace Prisma {
   }
 
   export type TenantCreateWithoutSavedSearchesInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -92497,7 +92497,7 @@ export namespace Prisma {
 
   export type TenantUncheckedCreateWithoutSavedSearchesInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -92549,7 +92549,7 @@ export namespace Prisma {
   }
 
   export type TenantUpdateWithoutSavedSearchesInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -92586,7 +92586,7 @@ export namespace Prisma {
 
   export type TenantUncheckedUpdateWithoutSavedSearchesInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -92750,8 +92750,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -92917,8 +92917,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -92940,7 +92940,7 @@ export namespace Prisma {
   }
 
   export type ManagerCreateWithoutSubscriptionsInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -92972,7 +92972,7 @@ export namespace Prisma {
 
   export type ManagerUncheckedCreateWithoutSubscriptionsInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -93019,7 +93019,7 @@ export namespace Prisma {
   }
 
   export type ManagerUpdateWithoutSubscriptionsInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -93051,7 +93051,7 @@ export namespace Prisma {
 
   export type ManagerUncheckedUpdateWithoutSubscriptionsInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -93082,7 +93082,7 @@ export namespace Prisma {
   }
 
   export type LandlordCreateWithoutSubscriptionsInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -93114,7 +93114,7 @@ export namespace Prisma {
 
   export type LandlordUncheckedCreateWithoutSubscriptionsInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -93161,7 +93161,7 @@ export namespace Prisma {
   }
 
   export type LandlordUpdateWithoutSubscriptionsInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -93193,7 +93193,7 @@ export namespace Prisma {
 
   export type LandlordUncheckedUpdateWithoutSubscriptionsInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -93352,8 +93352,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -93519,8 +93519,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -93598,7 +93598,7 @@ export namespace Prisma {
   export type BookingUncheckedCreateWithoutPayoutsInput = {
     id?: number
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     checkIn: Date | string
     checkOut: Date | string
     nights: number
@@ -93626,7 +93626,7 @@ export namespace Prisma {
   }
 
   export type MoveInInvoiceCreateWithoutPayoutsInput = {
-    tenantCognitoId: string
+    tenantAuthId: string
     rentAmount: number
     agencyFee?: number | null
     legalFee?: number | null
@@ -93645,7 +93645,7 @@ export namespace Prisma {
     id?: number
     leaseId?: number | null
     applicationId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     rentAmount: number
     agencyFee?: number | null
     legalFee?: number | null
@@ -93737,7 +93737,7 @@ export namespace Prisma {
   export type BookingUncheckedUpdateWithoutPayoutsInput = {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     checkIn?: DateTimeFieldUpdateOperationsInput | Date | string
     checkOut?: DateTimeFieldUpdateOperationsInput | Date | string
     nights?: IntFieldUpdateOperationsInput | number
@@ -93771,7 +93771,7 @@ export namespace Prisma {
   }
 
   export type MoveInInvoiceUpdateWithoutPayoutsInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     rentAmount?: FloatFieldUpdateOperationsInput | number
     agencyFee?: NullableFloatFieldUpdateOperationsInput | number | null
     legalFee?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -93790,7 +93790,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     applicationId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     rentAmount?: FloatFieldUpdateOperationsInput | number
     agencyFee?: NullableFloatFieldUpdateOperationsInput | number | null
     legalFee?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -93851,7 +93851,7 @@ export namespace Prisma {
     unitNumber?: string | null
     leaseStatus?: $Enums.LeaseStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     renewalStatus?: string | null
     renewalRent?: number | null
     renewalNote?: string | null
@@ -93910,7 +93910,7 @@ export namespace Prisma {
   export type BookingUncheckedCreateWithoutEscrowHoldsInput = {
     id?: number
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     checkIn: Date | string
     checkOut: Date | string
     nights: number
@@ -93938,7 +93938,7 @@ export namespace Prisma {
   }
 
   export type DepositClaimCreateWithoutEscrowHoldInput = {
-    claimantCognitoId: string
+    claimantAuthId: string
     claimantRole: string
     claimAmount: number
     reason: string
@@ -93955,7 +93955,7 @@ export namespace Prisma {
 
   export type DepositClaimUncheckedCreateWithoutEscrowHoldInput = {
     id?: number
-    claimantCognitoId: string
+    claimantAuthId: string
     claimantRole: string
     claimAmount: number
     reason: string
@@ -94039,7 +94039,7 @@ export namespace Prisma {
     unitNumber?: NullableStringFieldUpdateOperationsInput | string | null
     leaseStatus?: EnumLeaseStatusFieldUpdateOperationsInput | $Enums.LeaseStatus
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     renewalStatus?: NullableStringFieldUpdateOperationsInput | string | null
     renewalRent?: NullableFloatFieldUpdateOperationsInput | number | null
     renewalNote?: NullableStringFieldUpdateOperationsInput | string | null
@@ -94104,7 +94104,7 @@ export namespace Prisma {
   export type BookingUncheckedUpdateWithoutEscrowHoldsInput = {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     checkIn?: DateTimeFieldUpdateOperationsInput | Date | string
     checkOut?: DateTimeFieldUpdateOperationsInput | Date | string
     nights?: IntFieldUpdateOperationsInput | number
@@ -94148,7 +94148,7 @@ export namespace Prisma {
     NOT?: DepositClaimScalarWhereInput | DepositClaimScalarWhereInput[]
     id?: IntFilter<"DepositClaim"> | number
     escrowHoldId?: IntFilter<"DepositClaim"> | number
-    claimantCognitoId?: StringFilter<"DepositClaim"> | string
+    claimantAuthId?: StringFilter<"DepositClaim"> | string
     claimantRole?: StringFilter<"DepositClaim"> | string
     claimAmount?: FloatFilter<"DepositClaim"> | number
     reason?: StringFilter<"DepositClaim"> | string
@@ -94292,8 +94292,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -94459,8 +94459,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -94482,7 +94482,7 @@ export namespace Prisma {
   }
 
   export type EscrowHoldCreateWithoutClaimsInput = {
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     type: $Enums.EscrowType
     status?: $Enums.EscrowStatus
@@ -94501,7 +94501,7 @@ export namespace Prisma {
     id?: number
     leaseId?: number | null
     bookingId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     type: $Enums.EscrowType
     status?: $Enums.EscrowStatus
@@ -94531,7 +94531,7 @@ export namespace Prisma {
   }
 
   export type EscrowHoldUpdateWithoutClaimsInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     type?: EnumEscrowTypeFieldUpdateOperationsInput | $Enums.EscrowType
     status?: EnumEscrowStatusFieldUpdateOperationsInput | $Enums.EscrowStatus
@@ -94550,7 +94550,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     type?: EnumEscrowTypeFieldUpdateOperationsInput | $Enums.EscrowType
     status?: EnumEscrowStatusFieldUpdateOperationsInput | $Enums.EscrowStatus
@@ -94611,7 +94611,7 @@ export namespace Prisma {
     unitNumber?: string | null
     leaseStatus?: $Enums.LeaseStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     renewalStatus?: string | null
     renewalRent?: number | null
     renewalNote?: string | null
@@ -94677,7 +94677,7 @@ export namespace Prisma {
     applicationDate: Date | string
     status: $Enums.ApplicationStatus
     propertyId: number
-    tenantCognitoId: string
+    tenantAuthId: string
     name: string
     email: string
     phoneNumber: string
@@ -94708,7 +94708,7 @@ export namespace Prisma {
   }
 
   export type PayoutCreateWithoutMoveInInvoiceInput = {
-    recipientCognitoId: string
+    recipientAuthId: string
     recipientType: string
     amount: number
     feeType: string
@@ -94727,7 +94727,7 @@ export namespace Prisma {
     id?: number
     paymentId?: number | null
     bookingId?: number | null
-    recipientCognitoId: string
+    recipientAuthId: string
     recipientType: string
     amount: number
     feeType: string
@@ -94809,7 +94809,7 @@ export namespace Prisma {
     unitNumber?: NullableStringFieldUpdateOperationsInput | string | null
     leaseStatus?: EnumLeaseStatusFieldUpdateOperationsInput | $Enums.LeaseStatus
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     renewalStatus?: NullableStringFieldUpdateOperationsInput | string | null
     renewalRent?: NullableFloatFieldUpdateOperationsInput | number | null
     renewalNote?: NullableStringFieldUpdateOperationsInput | string | null
@@ -94881,7 +94881,7 @@ export namespace Prisma {
     applicationDate?: DateTimeFieldUpdateOperationsInput | Date | string
     status?: EnumApplicationStatusFieldUpdateOperationsInput | $Enums.ApplicationStatus
     propertyId?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -94923,7 +94923,7 @@ export namespace Prisma {
   }
 
   export type AdminCreateWithoutAssignedTicketsInput = {
-    cognitoId: string
+    authId: string
     name: string
     email: string
     role: $Enums.AdminRole
@@ -94936,7 +94936,7 @@ export namespace Prisma {
 
   export type AdminUncheckedCreateWithoutAssignedTicketsInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     role: $Enums.AdminRole
@@ -95081,8 +95081,8 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -95109,7 +95109,7 @@ export namespace Prisma {
   }
 
   export type TicketReplyCreateWithoutTicketInput = {
-    senderCognitoId: string
+    senderAuthId: string
     senderType: string
     senderName: string
     content: string
@@ -95120,7 +95120,7 @@ export namespace Prisma {
 
   export type TicketReplyUncheckedCreateWithoutTicketInput = {
     id?: number
-    senderCognitoId: string
+    senderAuthId: string
     senderType: string
     senderName: string
     content: string
@@ -95151,7 +95151,7 @@ export namespace Prisma {
   }
 
   export type AdminUpdateWithoutAssignedTicketsInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumAdminRoleFieldUpdateOperationsInput | $Enums.AdminRole
@@ -95164,7 +95164,7 @@ export namespace Prisma {
 
   export type AdminUncheckedUpdateWithoutAssignedTicketsInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     role?: EnumAdminRoleFieldUpdateOperationsInput | $Enums.AdminRole
@@ -95315,8 +95315,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -95359,7 +95359,7 @@ export namespace Prisma {
     NOT?: TicketReplyScalarWhereInput | TicketReplyScalarWhereInput[]
     id?: IntFilter<"TicketReply"> | number
     ticketId?: IntFilter<"TicketReply"> | number
-    senderCognitoId?: StringFilter<"TicketReply"> | string
+    senderAuthId?: StringFilter<"TicketReply"> | string
     senderType?: StringFilter<"TicketReply"> | string
     senderName?: StringFilter<"TicketReply"> | string
     content?: StringFilter<"TicketReply"> | string
@@ -95375,7 +95375,7 @@ export namespace Prisma {
     category: $Enums.TicketCategory
     priority?: $Enums.TicketPriority
     status?: $Enums.TicketStatus
-    creatorCognitoId: string
+    creatorAuthId: string
     creatorType: string
     leaseId?: number | null
     paymentReference?: string | null
@@ -95400,7 +95400,7 @@ export namespace Prisma {
     category: $Enums.TicketCategory
     priority?: $Enums.TicketPriority
     status?: $Enums.TicketStatus
-    creatorCognitoId: string
+    creatorAuthId: string
     creatorType: string
     assignedAdminId?: number | null
     propertyId?: number | null
@@ -95440,7 +95440,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFieldUpdateOperationsInput | $Enums.TicketCategory
     priority?: EnumTicketPriorityFieldUpdateOperationsInput | $Enums.TicketPriority
     status?: EnumTicketStatusFieldUpdateOperationsInput | $Enums.TicketStatus
-    creatorCognitoId?: StringFieldUpdateOperationsInput | string
+    creatorAuthId?: StringFieldUpdateOperationsInput | string
     creatorType?: StringFieldUpdateOperationsInput | string
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     paymentReference?: NullableStringFieldUpdateOperationsInput | string | null
@@ -95465,7 +95465,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFieldUpdateOperationsInput | $Enums.TicketCategory
     priority?: EnumTicketPriorityFieldUpdateOperationsInput | $Enums.TicketPriority
     status?: EnumTicketStatusFieldUpdateOperationsInput | $Enums.TicketStatus
-    creatorCognitoId?: StringFieldUpdateOperationsInput | string
+    creatorAuthId?: StringFieldUpdateOperationsInput | string
     creatorType?: StringFieldUpdateOperationsInput | string
     assignedAdminId?: NullableIntFieldUpdateOperationsInput | number | null
     propertyId?: NullableIntFieldUpdateOperationsInput | number | null
@@ -95492,7 +95492,7 @@ export namespace Prisma {
     unitNumbers?: string | null
     unitNumber?: string | null
     leaseStatus?: $Enums.LeaseStatus
-    tenantCognitoId: string
+    tenantAuthId: string
     renewalStatus?: string | null
     renewalRent?: number | null
     renewalNote?: string | null
@@ -95518,7 +95518,7 @@ export namespace Prisma {
     id?: number
     applicationDate: Date | string
     status: $Enums.ApplicationStatus
-    tenantCognitoId: string
+    tenantAuthId: string
     name: string
     email: string
     phoneNumber: string
@@ -95545,7 +95545,7 @@ export namespace Prisma {
 
   export type BookingCreateManyPropertyInput = {
     id?: number
-    tenantCognitoId: string
+    tenantAuthId: string
     checkIn: Date | string
     checkOut: Date | string
     nights: number
@@ -95569,7 +95569,7 @@ export namespace Prisma {
     id?: number
     rating: number
     comment?: string | null
-    tenantCognitoId: string
+    tenantAuthId: string
     createdAt?: Date | string
   }
 
@@ -95603,7 +95603,7 @@ export namespace Prisma {
     category: string
     priority?: $Enums.MaintenancePriority
     status?: $Enums.MaintenanceStatus
-    tenantCognitoId: string
+    tenantAuthId: string
     photoUrls?: MaintenanceRequestCreatephotoUrlsInput | string[]
     estimatedCost?: number | null
     createdAt?: Date | string
@@ -95613,15 +95613,15 @@ export namespace Prisma {
   export type PropertyViewCreateManyPropertyInput = {
     id?: number
     viewerIp?: string | null
-    viewerCognitoId?: string | null
+    viewerAuthId?: string | null
     createdAt?: Date | string
   }
 
   export type OwnershipVerificationCreateManyPropertyInput = {
     id?: number
-    submittedByCognitoId?: string
+    submittedByAuthId?: string
     submitterRole?: string
-    landlordCognitoId?: string | null
+    landlordAuthId?: string | null
     documentType: $Enums.OwnershipDocType
     documentUrl: string
     status?: $Enums.OwnershipStatus
@@ -95639,7 +95639,7 @@ export namespace Prisma {
     category: $Enums.TicketCategory
     priority?: $Enums.TicketPriority
     status?: $Enums.TicketStatus
-    creatorCognitoId: string
+    creatorAuthId: string
     creatorType: string
     assignedAdminId?: number | null
     leaseId?: number | null
@@ -95710,7 +95710,7 @@ export namespace Prisma {
     unitNumbers?: NullableStringFieldUpdateOperationsInput | string | null
     unitNumber?: NullableStringFieldUpdateOperationsInput | string | null
     leaseStatus?: EnumLeaseStatusFieldUpdateOperationsInput | $Enums.LeaseStatus
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     renewalStatus?: NullableStringFieldUpdateOperationsInput | string | null
     renewalRent?: NullableFloatFieldUpdateOperationsInput | number | null
     renewalNote?: NullableStringFieldUpdateOperationsInput | string | null
@@ -95748,7 +95748,7 @@ export namespace Prisma {
     unitNumbers?: NullableStringFieldUpdateOperationsInput | string | null
     unitNumber?: NullableStringFieldUpdateOperationsInput | string | null
     leaseStatus?: EnumLeaseStatusFieldUpdateOperationsInput | $Enums.LeaseStatus
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     renewalStatus?: NullableStringFieldUpdateOperationsInput | string | null
     renewalRent?: NullableFloatFieldUpdateOperationsInput | number | null
     renewalNote?: NullableStringFieldUpdateOperationsInput | string | null
@@ -95803,7 +95803,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     applicationDate?: DateTimeFieldUpdateOperationsInput | Date | string
     status?: EnumApplicationStatusFieldUpdateOperationsInput | $Enums.ApplicationStatus
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -95833,7 +95833,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     applicationDate?: DateTimeFieldUpdateOperationsInput | Date | string
     status?: EnumApplicationStatusFieldUpdateOperationsInput | $Enums.ApplicationStatus
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -95884,7 +95884,7 @@ export namespace Prisma {
 
   export type BookingUncheckedUpdateWithoutPropertyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     checkIn?: DateTimeFieldUpdateOperationsInput | Date | string
     checkOut?: DateTimeFieldUpdateOperationsInput | Date | string
     nights?: IntFieldUpdateOperationsInput | number
@@ -95909,7 +95909,7 @@ export namespace Prisma {
 
   export type BookingUncheckedUpdateManyWithoutPropertyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     checkIn?: DateTimeFieldUpdateOperationsInput | Date | string
     checkOut?: DateTimeFieldUpdateOperationsInput | Date | string
     nights?: IntFieldUpdateOperationsInput | number
@@ -95930,7 +95930,7 @@ export namespace Prisma {
   }
 
   export type TenantUpdateWithoutFavoritesInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -95967,7 +95967,7 @@ export namespace Prisma {
 
   export type TenantUncheckedUpdateWithoutFavoritesInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -96004,7 +96004,7 @@ export namespace Prisma {
 
   export type TenantUncheckedUpdateManyWithoutFavoritesInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -96032,7 +96032,7 @@ export namespace Prisma {
   }
 
   export type TenantUpdateWithoutPropertiesInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -96069,7 +96069,7 @@ export namespace Prisma {
 
   export type TenantUncheckedUpdateWithoutPropertiesInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -96106,7 +96106,7 @@ export namespace Prisma {
 
   export type TenantUncheckedUpdateManyWithoutPropertiesInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -96144,7 +96144,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     rating?: IntFieldUpdateOperationsInput | number
     comment?: NullableStringFieldUpdateOperationsInput | string | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -96152,7 +96152,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     rating?: IntFieldUpdateOperationsInput | number
     comment?: NullableStringFieldUpdateOperationsInput | string | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
@@ -96245,7 +96245,7 @@ export namespace Prisma {
     category?: StringFieldUpdateOperationsInput | string
     priority?: EnumMaintenancePriorityFieldUpdateOperationsInput | $Enums.MaintenancePriority
     status?: EnumMaintenanceStatusFieldUpdateOperationsInput | $Enums.MaintenanceStatus
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     photoUrls?: MaintenanceRequestUpdatephotoUrlsInput | string[]
     estimatedCost?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -96259,7 +96259,7 @@ export namespace Prisma {
     category?: StringFieldUpdateOperationsInput | string
     priority?: EnumMaintenancePriorityFieldUpdateOperationsInput | $Enums.MaintenancePriority
     status?: EnumMaintenanceStatusFieldUpdateOperationsInput | $Enums.MaintenanceStatus
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     photoUrls?: MaintenanceRequestUpdatephotoUrlsInput | string[]
     estimatedCost?: NullableFloatFieldUpdateOperationsInput | number | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -96268,26 +96268,26 @@ export namespace Prisma {
 
   export type PropertyViewUpdateWithoutPropertyInput = {
     viewerIp?: NullableStringFieldUpdateOperationsInput | string | null
-    viewerCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    viewerAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type PropertyViewUncheckedUpdateWithoutPropertyInput = {
     id?: IntFieldUpdateOperationsInput | number
     viewerIp?: NullableStringFieldUpdateOperationsInput | string | null
-    viewerCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    viewerAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type PropertyViewUncheckedUpdateManyWithoutPropertyInput = {
     id?: IntFieldUpdateOperationsInput | number
     viewerIp?: NullableStringFieldUpdateOperationsInput | string | null
-    viewerCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    viewerAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type OwnershipVerificationUpdateWithoutPropertyInput = {
-    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submittedByAuthId?: StringFieldUpdateOperationsInput | string
     submitterRole?: StringFieldUpdateOperationsInput | string
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
@@ -96301,9 +96301,9 @@ export namespace Prisma {
 
   export type OwnershipVerificationUncheckedUpdateWithoutPropertyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submittedByAuthId?: StringFieldUpdateOperationsInput | string
     submitterRole?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
     status?: EnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus
@@ -96315,9 +96315,9 @@ export namespace Prisma {
 
   export type OwnershipVerificationUncheckedUpdateManyWithoutPropertyInput = {
     id?: IntFieldUpdateOperationsInput | number
-    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submittedByAuthId?: StringFieldUpdateOperationsInput | string
     submitterRole?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
     status?: EnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus
@@ -96334,7 +96334,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFieldUpdateOperationsInput | $Enums.TicketCategory
     priority?: EnumTicketPriorityFieldUpdateOperationsInput | $Enums.TicketPriority
     status?: EnumTicketStatusFieldUpdateOperationsInput | $Enums.TicketStatus
-    creatorCognitoId?: StringFieldUpdateOperationsInput | string
+    creatorAuthId?: StringFieldUpdateOperationsInput | string
     creatorType?: StringFieldUpdateOperationsInput | string
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     paymentReference?: NullableStringFieldUpdateOperationsInput | string | null
@@ -96359,7 +96359,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFieldUpdateOperationsInput | $Enums.TicketCategory
     priority?: EnumTicketPriorityFieldUpdateOperationsInput | $Enums.TicketPriority
     status?: EnumTicketStatusFieldUpdateOperationsInput | $Enums.TicketStatus
-    creatorCognitoId?: StringFieldUpdateOperationsInput | string
+    creatorAuthId?: StringFieldUpdateOperationsInput | string
     creatorType?: StringFieldUpdateOperationsInput | string
     assignedAdminId?: NullableIntFieldUpdateOperationsInput | number | null
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
@@ -96384,7 +96384,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFieldUpdateOperationsInput | $Enums.TicketCategory
     priority?: EnumTicketPriorityFieldUpdateOperationsInput | $Enums.TicketPriority
     status?: EnumTicketStatusFieldUpdateOperationsInput | $Enums.TicketStatus
-    creatorCognitoId?: StringFieldUpdateOperationsInput | string
+    creatorAuthId?: StringFieldUpdateOperationsInput | string
     creatorType?: StringFieldUpdateOperationsInput | string
     assignedAdminId?: NullableIntFieldUpdateOperationsInput | number | null
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
@@ -96477,7 +96477,7 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    landlordCognitoId?: string | null
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -96627,7 +96627,7 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -96703,7 +96703,7 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -96858,7 +96858,7 @@ export namespace Prisma {
 
   export type NotificationCreateManyTenantInput = {
     id?: number
-    userCognitoId: string
+    userAuthId: string
     userType: string
     type: $Enums.NotificationType
     title: string
@@ -97005,8 +97005,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -97081,8 +97081,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -97218,8 +97218,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -97294,8 +97294,8 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -97633,7 +97633,7 @@ export namespace Prisma {
   }
 
   export type NotificationUpdateWithoutTenantInput = {
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    userAuthId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     type?: EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
     title?: StringFieldUpdateOperationsInput | string
@@ -97645,7 +97645,7 @@ export namespace Prisma {
 
   export type NotificationUncheckedUpdateWithoutTenantInput = {
     id?: IntFieldUpdateOperationsInput | number
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    userAuthId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     type?: EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
     title?: StringFieldUpdateOperationsInput | string
@@ -97657,7 +97657,7 @@ export namespace Prisma {
 
   export type NotificationUncheckedUpdateManyWithoutTenantInput = {
     id?: IntFieldUpdateOperationsInput | number
-    userCognitoId?: StringFieldUpdateOperationsInput | string
+    userAuthId?: StringFieldUpdateOperationsInput | string
     userType?: StringFieldUpdateOperationsInput | string
     type?: EnumNotificationTypeFieldUpdateOperationsInput | $Enums.NotificationType
     title?: StringFieldUpdateOperationsInput | string
@@ -97744,7 +97744,7 @@ export namespace Prisma {
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
     locationId: number
-    managerCognitoId: string
+    managerAuthId: string
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -97754,7 +97754,7 @@ export namespace Prisma {
   export type OwnershipVerificationCreateManyLandlordInput = {
     id?: number
     propertyId: number
-    submittedByCognitoId?: string
+    submittedByAuthId?: string
     submitterRole?: string
     documentType: $Enums.OwnershipDocType
     documentUrl: string
@@ -97908,7 +97908,7 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
+    managerAuthId?: StringFieldUpdateOperationsInput | string
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -97984,7 +97984,7 @@ export namespace Prisma {
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
     locationId?: IntFieldUpdateOperationsInput | number
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
+    managerAuthId?: StringFieldUpdateOperationsInput | string
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -97992,7 +97992,7 @@ export namespace Prisma {
   }
 
   export type OwnershipVerificationUpdateWithoutLandlordInput = {
-    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submittedByAuthId?: StringFieldUpdateOperationsInput | string
     submitterRole?: StringFieldUpdateOperationsInput | string
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
@@ -98007,7 +98007,7 @@ export namespace Prisma {
   export type OwnershipVerificationUncheckedUpdateWithoutLandlordInput = {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
-    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submittedByAuthId?: StringFieldUpdateOperationsInput | string
     submitterRole?: StringFieldUpdateOperationsInput | string
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
@@ -98021,7 +98021,7 @@ export namespace Prisma {
   export type OwnershipVerificationUncheckedUpdateManyWithoutLandlordInput = {
     id?: IntFieldUpdateOperationsInput | number
     propertyId?: IntFieldUpdateOperationsInput | number
-    submittedByCognitoId?: StringFieldUpdateOperationsInput | string
+    submittedByAuthId?: StringFieldUpdateOperationsInput | string
     submitterRole?: StringFieldUpdateOperationsInput | string
     documentType?: EnumOwnershipDocTypeFieldUpdateOperationsInput | $Enums.OwnershipDocType
     documentUrl?: StringFieldUpdateOperationsInput | string
@@ -98201,8 +98201,8 @@ export namespace Prisma {
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -98277,8 +98277,8 @@ export namespace Prisma {
     fraudScore?: number | null
     fraudFlags?: PropertyCreatefraudFlagsInput | string[]
     documentUrls?: PropertyCreatedocumentUrlsInput | string[]
-    managerCognitoId: string
-    landlordCognitoId?: string | null
+    managerAuthId: string
+    landlordAuthId?: string | null
     agentCommission?: number | null
     managementAgreementUrl?: string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -98338,8 +98338,8 @@ export namespace Prisma {
     fraudScore?: NullableFloatFieldUpdateOperationsInput | number | null
     fraudFlags?: PropertyUpdatefraudFlagsInput | string[]
     documentUrls?: PropertyUpdatedocumentUrlsInput | string[]
-    managerCognitoId?: StringFieldUpdateOperationsInput | string
-    landlordCognitoId?: NullableStringFieldUpdateOperationsInput | string | null
+    managerAuthId?: StringFieldUpdateOperationsInput | string
+    landlordAuthId?: NullableStringFieldUpdateOperationsInput | string | null
     agentCommission?: NullableFloatFieldUpdateOperationsInput | number | null
     managementAgreementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     customLeaseClauses?: NullableJsonNullValueInput | InputJsonValue
@@ -98349,7 +98349,7 @@ export namespace Prisma {
   export type MoveInInvoiceCreateManyApplicationInput = {
     id?: number
     leaseId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     rentAmount: number
     agencyFee?: number | null
     legalFee?: number | null
@@ -98363,7 +98363,7 @@ export namespace Prisma {
   }
 
   export type MoveInInvoiceUpdateWithoutApplicationInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     rentAmount?: FloatFieldUpdateOperationsInput | number
     agencyFee?: NullableFloatFieldUpdateOperationsInput | number | null
     legalFee?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -98381,7 +98381,7 @@ export namespace Prisma {
   export type MoveInInvoiceUncheckedUpdateWithoutApplicationInput = {
     id?: IntFieldUpdateOperationsInput | number
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     rentAmount?: FloatFieldUpdateOperationsInput | number
     agencyFee?: NullableFloatFieldUpdateOperationsInput | number | null
     legalFee?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -98398,7 +98398,7 @@ export namespace Prisma {
   export type MoveInInvoiceUncheckedUpdateManyWithoutApplicationInput = {
     id?: IntFieldUpdateOperationsInput | number
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     rentAmount?: FloatFieldUpdateOperationsInput | number
     agencyFee?: NullableFloatFieldUpdateOperationsInput | number | null
     legalFee?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -98434,7 +98434,7 @@ export namespace Prisma {
     id?: number
     bookingId?: number | null
     paymentId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     reason: $Enums.RefundReason
     status?: $Enums.RefundStatus
@@ -98449,7 +98449,7 @@ export namespace Prisma {
   export type EscrowHoldCreateManyLeaseInput = {
     id?: number
     bookingId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     type: $Enums.EscrowType
     status?: $Enums.EscrowStatus
@@ -98465,7 +98465,7 @@ export namespace Prisma {
   export type MoveInInvoiceCreateManyLeaseInput = {
     id?: number
     applicationId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     rentAmount: number
     agencyFee?: number | null
     legalFee?: number | null
@@ -98538,7 +98538,7 @@ export namespace Prisma {
   }
 
   export type RefundUpdateWithoutLeaseInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     reason?: EnumRefundReasonFieldUpdateOperationsInput | $Enums.RefundReason
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
@@ -98556,7 +98556,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
     paymentId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     reason?: EnumRefundReasonFieldUpdateOperationsInput | $Enums.RefundReason
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
@@ -98572,7 +98572,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
     paymentId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     reason?: EnumRefundReasonFieldUpdateOperationsInput | $Enums.RefundReason
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
@@ -98585,7 +98585,7 @@ export namespace Prisma {
   }
 
   export type EscrowHoldUpdateWithoutLeaseInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     type?: EnumEscrowTypeFieldUpdateOperationsInput | $Enums.EscrowType
     status?: EnumEscrowStatusFieldUpdateOperationsInput | $Enums.EscrowStatus
@@ -98603,7 +98603,7 @@ export namespace Prisma {
   export type EscrowHoldUncheckedUpdateWithoutLeaseInput = {
     id?: IntFieldUpdateOperationsInput | number
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     type?: EnumEscrowTypeFieldUpdateOperationsInput | $Enums.EscrowType
     status?: EnumEscrowStatusFieldUpdateOperationsInput | $Enums.EscrowStatus
@@ -98620,7 +98620,7 @@ export namespace Prisma {
   export type EscrowHoldUncheckedUpdateManyWithoutLeaseInput = {
     id?: IntFieldUpdateOperationsInput | number
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     type?: EnumEscrowTypeFieldUpdateOperationsInput | $Enums.EscrowType
     status?: EnumEscrowStatusFieldUpdateOperationsInput | $Enums.EscrowStatus
@@ -98634,7 +98634,7 @@ export namespace Prisma {
   }
 
   export type MoveInInvoiceUpdateWithoutLeaseInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     rentAmount?: FloatFieldUpdateOperationsInput | number
     agencyFee?: NullableFloatFieldUpdateOperationsInput | number | null
     legalFee?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -98652,7 +98652,7 @@ export namespace Prisma {
   export type MoveInInvoiceUncheckedUpdateWithoutLeaseInput = {
     id?: IntFieldUpdateOperationsInput | number
     applicationId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     rentAmount?: FloatFieldUpdateOperationsInput | number
     agencyFee?: NullableFloatFieldUpdateOperationsInput | number | null
     legalFee?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -98669,7 +98669,7 @@ export namespace Prisma {
   export type MoveInInvoiceUncheckedUpdateManyWithoutLeaseInput = {
     id?: IntFieldUpdateOperationsInput | number
     applicationId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     rentAmount?: FloatFieldUpdateOperationsInput | number
     agencyFee?: NullableFloatFieldUpdateOperationsInput | number | null
     legalFee?: NullableFloatFieldUpdateOperationsInput | number | null
@@ -98686,7 +98686,7 @@ export namespace Prisma {
     id?: number
     leaseId?: number | null
     bookingId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     reason: $Enums.RefundReason
     status?: $Enums.RefundStatus
@@ -98702,7 +98702,7 @@ export namespace Prisma {
     id?: number
     bookingId?: number | null
     moveInInvoiceId?: number | null
-    recipientCognitoId: string
+    recipientAuthId: string
     recipientType: string
     amount: number
     feeType: string
@@ -98716,7 +98716,7 @@ export namespace Prisma {
   }
 
   export type RefundUpdateWithoutPaymentInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     reason?: EnumRefundReasonFieldUpdateOperationsInput | $Enums.RefundReason
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
@@ -98734,7 +98734,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     reason?: EnumRefundReasonFieldUpdateOperationsInput | $Enums.RefundReason
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
@@ -98750,7 +98750,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     reason?: EnumRefundReasonFieldUpdateOperationsInput | $Enums.RefundReason
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
@@ -98763,7 +98763,7 @@ export namespace Prisma {
   }
 
   export type PayoutUpdateWithoutPaymentInput = {
-    recipientCognitoId?: StringFieldUpdateOperationsInput | string
+    recipientAuthId?: StringFieldUpdateOperationsInput | string
     recipientType?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     feeType?: StringFieldUpdateOperationsInput | string
@@ -98782,7 +98782,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
     moveInInvoiceId?: NullableIntFieldUpdateOperationsInput | number | null
-    recipientCognitoId?: StringFieldUpdateOperationsInput | string
+    recipientAuthId?: StringFieldUpdateOperationsInput | string
     recipientType?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     feeType?: StringFieldUpdateOperationsInput | string
@@ -98799,7 +98799,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
     moveInInvoiceId?: NullableIntFieldUpdateOperationsInput | number | null
-    recipientCognitoId?: StringFieldUpdateOperationsInput | string
+    recipientAuthId?: StringFieldUpdateOperationsInput | string
     recipientType?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     feeType?: StringFieldUpdateOperationsInput | string
@@ -98816,7 +98816,7 @@ export namespace Prisma {
     id?: number
     leaseId?: number | null
     paymentId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     reason: $Enums.RefundReason
     status?: $Enums.RefundStatus
@@ -98832,7 +98832,7 @@ export namespace Prisma {
     id?: number
     paymentId?: number | null
     moveInInvoiceId?: number | null
-    recipientCognitoId: string
+    recipientAuthId: string
     recipientType: string
     amount: number
     feeType: string
@@ -98848,7 +98848,7 @@ export namespace Prisma {
   export type EscrowHoldCreateManyBookingInput = {
     id?: number
     leaseId?: number | null
-    tenantCognitoId: string
+    tenantAuthId: string
     amount: number
     type: $Enums.EscrowType
     status?: $Enums.EscrowStatus
@@ -98862,7 +98862,7 @@ export namespace Prisma {
   }
 
   export type RefundUpdateWithoutBookingInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     reason?: EnumRefundReasonFieldUpdateOperationsInput | $Enums.RefundReason
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
@@ -98880,7 +98880,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     paymentId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     reason?: EnumRefundReasonFieldUpdateOperationsInput | $Enums.RefundReason
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
@@ -98896,7 +98896,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     paymentId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     reason?: EnumRefundReasonFieldUpdateOperationsInput | $Enums.RefundReason
     status?: EnumRefundStatusFieldUpdateOperationsInput | $Enums.RefundStatus
@@ -98909,7 +98909,7 @@ export namespace Prisma {
   }
 
   export type PayoutUpdateWithoutBookingInput = {
-    recipientCognitoId?: StringFieldUpdateOperationsInput | string
+    recipientAuthId?: StringFieldUpdateOperationsInput | string
     recipientType?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     feeType?: StringFieldUpdateOperationsInput | string
@@ -98928,7 +98928,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     paymentId?: NullableIntFieldUpdateOperationsInput | number | null
     moveInInvoiceId?: NullableIntFieldUpdateOperationsInput | number | null
-    recipientCognitoId?: StringFieldUpdateOperationsInput | string
+    recipientAuthId?: StringFieldUpdateOperationsInput | string
     recipientType?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     feeType?: StringFieldUpdateOperationsInput | string
@@ -98945,7 +98945,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     paymentId?: NullableIntFieldUpdateOperationsInput | number | null
     moveInInvoiceId?: NullableIntFieldUpdateOperationsInput | number | null
-    recipientCognitoId?: StringFieldUpdateOperationsInput | string
+    recipientAuthId?: StringFieldUpdateOperationsInput | string
     recipientType?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     feeType?: StringFieldUpdateOperationsInput | string
@@ -98959,7 +98959,7 @@ export namespace Prisma {
   }
 
   export type EscrowHoldUpdateWithoutBookingInput = {
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     type?: EnumEscrowTypeFieldUpdateOperationsInput | $Enums.EscrowType
     status?: EnumEscrowStatusFieldUpdateOperationsInput | $Enums.EscrowStatus
@@ -98977,7 +98977,7 @@ export namespace Prisma {
   export type EscrowHoldUncheckedUpdateWithoutBookingInput = {
     id?: IntFieldUpdateOperationsInput | number
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     type?: EnumEscrowTypeFieldUpdateOperationsInput | $Enums.EscrowType
     status?: EnumEscrowStatusFieldUpdateOperationsInput | $Enums.EscrowStatus
@@ -98994,7 +98994,7 @@ export namespace Prisma {
   export type EscrowHoldUncheckedUpdateManyWithoutBookingInput = {
     id?: IntFieldUpdateOperationsInput | number
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
-    tenantCognitoId?: StringFieldUpdateOperationsInput | string
+    tenantAuthId?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     type?: EnumEscrowTypeFieldUpdateOperationsInput | $Enums.EscrowType
     status?: EnumEscrowStatusFieldUpdateOperationsInput | $Enums.EscrowStatus
@@ -99039,7 +99039,7 @@ export namespace Prisma {
     category: $Enums.TicketCategory
     priority?: $Enums.TicketPriority
     status?: $Enums.TicketStatus
-    creatorCognitoId: string
+    creatorAuthId: string
     creatorType: string
     propertyId?: number | null
     leaseId?: number | null
@@ -99057,7 +99057,7 @@ export namespace Prisma {
 
   export type LandlordCreateManyAssignedOpsAgentInput = {
     id?: number
-    cognitoId: string
+    authId: string
     name: string
     email: string
     phoneNumber: string
@@ -99161,7 +99161,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFieldUpdateOperationsInput | $Enums.TicketCategory
     priority?: EnumTicketPriorityFieldUpdateOperationsInput | $Enums.TicketPriority
     status?: EnumTicketStatusFieldUpdateOperationsInput | $Enums.TicketStatus
-    creatorCognitoId?: StringFieldUpdateOperationsInput | string
+    creatorAuthId?: StringFieldUpdateOperationsInput | string
     creatorType?: StringFieldUpdateOperationsInput | string
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
     paymentReference?: NullableStringFieldUpdateOperationsInput | string | null
@@ -99186,7 +99186,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFieldUpdateOperationsInput | $Enums.TicketCategory
     priority?: EnumTicketPriorityFieldUpdateOperationsInput | $Enums.TicketPriority
     status?: EnumTicketStatusFieldUpdateOperationsInput | $Enums.TicketStatus
-    creatorCognitoId?: StringFieldUpdateOperationsInput | string
+    creatorAuthId?: StringFieldUpdateOperationsInput | string
     creatorType?: StringFieldUpdateOperationsInput | string
     propertyId?: NullableIntFieldUpdateOperationsInput | number | null
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
@@ -99211,7 +99211,7 @@ export namespace Prisma {
     category?: EnumTicketCategoryFieldUpdateOperationsInput | $Enums.TicketCategory
     priority?: EnumTicketPriorityFieldUpdateOperationsInput | $Enums.TicketPriority
     status?: EnumTicketStatusFieldUpdateOperationsInput | $Enums.TicketStatus
-    creatorCognitoId?: StringFieldUpdateOperationsInput | string
+    creatorAuthId?: StringFieldUpdateOperationsInput | string
     creatorType?: StringFieldUpdateOperationsInput | string
     propertyId?: NullableIntFieldUpdateOperationsInput | number | null
     leaseId?: NullableIntFieldUpdateOperationsInput | number | null
@@ -99228,7 +99228,7 @@ export namespace Prisma {
   }
 
   export type LandlordUpdateWithoutAssignedOpsAgentInput = {
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -99260,7 +99260,7 @@ export namespace Prisma {
 
   export type LandlordUncheckedUpdateWithoutAssignedOpsAgentInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -99292,7 +99292,7 @@ export namespace Prisma {
 
   export type LandlordUncheckedUpdateManyWithoutAssignedOpsAgentInput = {
     id?: IntFieldUpdateOperationsInput | number
-    cognitoId?: StringFieldUpdateOperationsInput | string
+    authId?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     email?: StringFieldUpdateOperationsInput | string
     phoneNumber?: StringFieldUpdateOperationsInput | string
@@ -99321,14 +99321,14 @@ export namespace Prisma {
 
   export type MessageCreateManyConversationInput = {
     id?: number
-    senderCognitoId: string
+    senderAuthId: string
     content: string
     isRead?: boolean
     createdAt?: Date | string
   }
 
   export type MessageUpdateWithoutConversationInput = {
-    senderCognitoId?: StringFieldUpdateOperationsInput | string
+    senderAuthId?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
     isRead?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -99336,7 +99336,7 @@ export namespace Prisma {
 
   export type MessageUncheckedUpdateWithoutConversationInput = {
     id?: IntFieldUpdateOperationsInput | number
-    senderCognitoId?: StringFieldUpdateOperationsInput | string
+    senderAuthId?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
     isRead?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -99344,7 +99344,7 @@ export namespace Prisma {
 
   export type MessageUncheckedUpdateManyWithoutConversationInput = {
     id?: IntFieldUpdateOperationsInput | number
-    senderCognitoId?: StringFieldUpdateOperationsInput | string
+    senderAuthId?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
     isRead?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -99352,7 +99352,7 @@ export namespace Prisma {
 
   export type DepositClaimCreateManyEscrowHoldInput = {
     id?: number
-    claimantCognitoId: string
+    claimantAuthId: string
     claimantRole: string
     claimAmount: number
     reason: string
@@ -99368,7 +99368,7 @@ export namespace Prisma {
   }
 
   export type DepositClaimUpdateWithoutEscrowHoldInput = {
-    claimantCognitoId?: StringFieldUpdateOperationsInput | string
+    claimantAuthId?: StringFieldUpdateOperationsInput | string
     claimantRole?: StringFieldUpdateOperationsInput | string
     claimAmount?: FloatFieldUpdateOperationsInput | number
     reason?: StringFieldUpdateOperationsInput | string
@@ -99385,7 +99385,7 @@ export namespace Prisma {
 
   export type DepositClaimUncheckedUpdateWithoutEscrowHoldInput = {
     id?: IntFieldUpdateOperationsInput | number
-    claimantCognitoId?: StringFieldUpdateOperationsInput | string
+    claimantAuthId?: StringFieldUpdateOperationsInput | string
     claimantRole?: StringFieldUpdateOperationsInput | string
     claimAmount?: FloatFieldUpdateOperationsInput | number
     reason?: StringFieldUpdateOperationsInput | string
@@ -99402,7 +99402,7 @@ export namespace Prisma {
 
   export type DepositClaimUncheckedUpdateManyWithoutEscrowHoldInput = {
     id?: IntFieldUpdateOperationsInput | number
-    claimantCognitoId?: StringFieldUpdateOperationsInput | string
+    claimantAuthId?: StringFieldUpdateOperationsInput | string
     claimantRole?: StringFieldUpdateOperationsInput | string
     claimAmount?: FloatFieldUpdateOperationsInput | number
     reason?: StringFieldUpdateOperationsInput | string
@@ -99421,7 +99421,7 @@ export namespace Prisma {
     id?: number
     paymentId?: number | null
     bookingId?: number | null
-    recipientCognitoId: string
+    recipientAuthId: string
     recipientType: string
     amount: number
     feeType: string
@@ -99435,7 +99435,7 @@ export namespace Prisma {
   }
 
   export type PayoutUpdateWithoutMoveInInvoiceInput = {
-    recipientCognitoId?: StringFieldUpdateOperationsInput | string
+    recipientAuthId?: StringFieldUpdateOperationsInput | string
     recipientType?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     feeType?: StringFieldUpdateOperationsInput | string
@@ -99454,7 +99454,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     paymentId?: NullableIntFieldUpdateOperationsInput | number | null
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
-    recipientCognitoId?: StringFieldUpdateOperationsInput | string
+    recipientAuthId?: StringFieldUpdateOperationsInput | string
     recipientType?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     feeType?: StringFieldUpdateOperationsInput | string
@@ -99471,7 +99471,7 @@ export namespace Prisma {
     id?: IntFieldUpdateOperationsInput | number
     paymentId?: NullableIntFieldUpdateOperationsInput | number | null
     bookingId?: NullableIntFieldUpdateOperationsInput | number | null
-    recipientCognitoId?: StringFieldUpdateOperationsInput | string
+    recipientAuthId?: StringFieldUpdateOperationsInput | string
     recipientType?: StringFieldUpdateOperationsInput | string
     amount?: FloatFieldUpdateOperationsInput | number
     feeType?: StringFieldUpdateOperationsInput | string
@@ -99486,7 +99486,7 @@ export namespace Prisma {
 
   export type TicketReplyCreateManyTicketInput = {
     id?: number
-    senderCognitoId: string
+    senderAuthId: string
     senderType: string
     senderName: string
     content: string
@@ -99496,7 +99496,7 @@ export namespace Prisma {
   }
 
   export type TicketReplyUpdateWithoutTicketInput = {
-    senderCognitoId?: StringFieldUpdateOperationsInput | string
+    senderAuthId?: StringFieldUpdateOperationsInput | string
     senderType?: StringFieldUpdateOperationsInput | string
     senderName?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
@@ -99507,7 +99507,7 @@ export namespace Prisma {
 
   export type TicketReplyUncheckedUpdateWithoutTicketInput = {
     id?: IntFieldUpdateOperationsInput | number
-    senderCognitoId?: StringFieldUpdateOperationsInput | string
+    senderAuthId?: StringFieldUpdateOperationsInput | string
     senderType?: StringFieldUpdateOperationsInput | string
     senderName?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
@@ -99518,7 +99518,7 @@ export namespace Prisma {
 
   export type TicketReplyUncheckedUpdateManyWithoutTicketInput = {
     id?: IntFieldUpdateOperationsInput | number
-    senderCognitoId?: StringFieldUpdateOperationsInput | string
+    senderAuthId?: StringFieldUpdateOperationsInput | string
     senderType?: StringFieldUpdateOperationsInput | string
     senderName?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string

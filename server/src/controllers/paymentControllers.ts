@@ -80,13 +80,13 @@ async function notifyPropertyOwnerPayment(
   let recipientName: string | null = null;
   let recipientEmail: string | null = null;
 
-  if (property.managerCognitoId) {
+  if (property.managerAuthId) {
     const manager = await prisma.manager.findUnique({
-      where: { cognitoId: property.managerCognitoId },
-      select: { cognitoId: true, name: true, email: true },
+      where: { authId: property.managerAuthId },
+      select: { authId: true, name: true, email: true },
     });
     if (manager) {
-      recipientId = manager.cognitoId;
+      recipientId = manager.authId;
       recipientType = "manager";
       recipientName = manager.name;
       recipientEmail = manager.email;
@@ -94,13 +94,13 @@ async function notifyPropertyOwnerPayment(
   }
 
   // If no manager found (or self-managing landlord), try landlord
-  if (!recipientId && property.landlordCognitoId) {
+  if (!recipientId && property.landlordAuthId) {
     const landlord = await prisma.landlord.findUnique({
-      where: { cognitoId: property.landlordCognitoId },
-      select: { cognitoId: true, name: true, email: true },
+      where: { authId: property.landlordAuthId },
+      select: { authId: true, name: true, email: true },
     });
     if (landlord) {
-      recipientId = landlord.cognitoId;
+      recipientId = landlord.authId;
       recipientType = "landlord";
       recipientName = landlord.name;
       recipientEmail = landlord.email;
@@ -109,7 +109,7 @@ async function notifyPropertyOwnerPayment(
 
   if (recipientId && recipientType) {
     await tripleNotify({
-      userCognitoId: recipientId,
+      userAuthId: recipientId,
       userType: recipientType,
       type: "PaymentReceived",
       title: "Rent Payment Received",
@@ -142,7 +142,7 @@ async function notifyPropertyOwnerPayment(
 export const initiatePaystackPayment = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
-    const tenantCognitoId = req.user?.id;
+    const tenantAuthId = req.user?.id;
 
     const payment = await prisma.payment.findUnique({
       where: { id: Number(id) },
@@ -159,7 +159,7 @@ export const initiatePaystackPayment = async (req: Request, res: Response): Prom
     }
 
     // Verify the tenant owns this payment's lease
-    if (payment.lease.tenantCognitoId !== tenantCognitoId) {
+    if (payment.lease.tenantAuthId !== tenantAuthId) {
       res.status(403).json({ message: "You can only pay for your own leases" });
       return;
     }
@@ -221,7 +221,7 @@ export const verifyPaystackPayment = async (req: Request, res: Response): Promis
     const payment = await prisma.payment.findUnique({
       where: { reference },
       include: {
-        lease: { select: { tenantCognitoId: true, property: { select: { managerCognitoId: true, landlordCognitoId: true } } } },
+        lease: { select: { tenantAuthId: true, property: { select: { managerAuthId: true, landlordAuthId: true } } } },
       },
     });
 
@@ -234,9 +234,9 @@ export const verifyPaystackPayment = async (req: Request, res: Response): Promis
     // who is reconciling) may drive verification for this reference.
     const callerId = req.user?.id;
     const callerRole = req.user?.role;
-    const isTenant = payment.lease.tenantCognitoId === callerId;
-    const isMgr = payment.lease.property.managerCognitoId === callerId;
-    const isOwner = payment.lease.property.landlordCognitoId === callerId;
+    const isTenant = payment.lease.tenantAuthId === callerId;
+    const isMgr = payment.lease.property.managerAuthId === callerId;
+    const isOwner = payment.lease.property.landlordAuthId === callerId;
     if (callerRole !== "admin" && !isTenant && !isMgr && !isOwner) {
       res.status(403).json({ message: "Access Denied" });
       return;
@@ -301,7 +301,7 @@ export const verifyPaystackPayment = async (req: Request, res: Response): Promis
 
       // Triple-notify tenant: payment received
       await tripleNotify({
-        userCognitoId: updatedPayment.lease.tenantCognitoId,
+        userAuthId: updatedPayment.lease.tenantAuthId,
         userType: "tenant",
         type: "PaymentReceived",
         title: "Payment Received",
@@ -325,11 +325,11 @@ export const verifyPaystackPayment = async (req: Request, res: Response): Promis
 
       // Recalculate tenant RentScore after payment
       const tenantPayments = await prisma.payment.findMany({
-        where: { lease: { tenantCognitoId: updatedPayment.lease.tenant.cognitoId } },
+        where: { lease: { tenantAuthId: updatedPayment.lease.tenant.authId } },
       });
       const newScore = calculateRentScore(tenantPayments);
       await prisma.tenant.update({
-        where: { cognitoId: updatedPayment.lease.tenant.cognitoId },
+        where: { authId: updatedPayment.lease.tenant.authId },
         data: { rentScore: newScore },
       });
 
@@ -431,7 +431,7 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
 
         // Triple-notify tenant: payment received
         await tripleNotify({
-          userCognitoId: updatedPayment.lease.tenantCognitoId,
+          userAuthId: updatedPayment.lease.tenantAuthId,
           userType: "tenant",
           type: "PaymentReceived",
           title: "Payment Received",
@@ -506,7 +506,7 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
         // ("havyn") have no external recipient, so they're skipped.
         const settled = await prisma.payout.findMany({
           where: { paystackTransferRef: ref },
-          select: { recipientCognitoId: true, recipientType: true, amount: true, feeType: true, paystackTransferRef: true },
+          select: { recipientAuthId: true, recipientType: true, amount: true, feeType: true, paystackTransferRef: true },
         });
 
         await prisma.payout.updateMany({
@@ -516,7 +516,7 @@ export const paystackWebhook = async (req: Request, res: Response): Promise<void
 
         for (const p of settled) {
           if (p.recipientType === "havyn") continue;
-          const contact = await resolveUserContact(p.recipientCognitoId);
+          const contact = await resolveUserContact(p.recipientAuthId);
           if (contact?.email) {
             sendPayoutCompletedNotification({
               recipientEmail: contact.email,
@@ -582,9 +582,9 @@ export const createPayment = async (req: Request, res: Response): Promise<void> 
       paymentMethod,
     } = req.body;
 
-    const userCognitoId = req.user?.id;
+    const userAuthId = req.user?.id;
     const userRole = req.user?.role;
-    if (!userCognitoId || !userRole) {
+    if (!userAuthId || !userRole) {
       res.status(401).json({ message: "Unauthorized" });
       return;
     }
@@ -599,7 +599,7 @@ export const createPayment = async (req: Request, res: Response): Promise<void> 
       where: { id: Number(leaseId) },
       include: {
         tenant: true,
-        property: { select: { managerCognitoId: true, landlordCognitoId: true } },
+        property: { select: { managerAuthId: true, landlordAuthId: true } },
       },
     });
 
@@ -609,8 +609,8 @@ export const createPayment = async (req: Request, res: Response): Promise<void> 
     }
 
     // Ownership check — caller must manage or own the property.
-    const isManager = lease.property.managerCognitoId === userCognitoId;
-    const isLandlord = lease.property.landlordCognitoId === userCognitoId;
+    const isManager = lease.property.managerAuthId === userAuthId;
+    const isLandlord = lease.property.landlordAuthId === userAuthId;
     if (userRole !== "admin" && !isManager && !isLandlord) {
       res.status(403).json({ message: "You can only schedule payments for properties you manage" });
       return;
@@ -659,9 +659,9 @@ export const updatePaymentStatus = async (req: Request, res: Response): Promise<
     const { id } = req.params;
     const { dueDate, paymentMethod } = req.body;
 
-    const userCognitoId = req.user?.id;
+    const userAuthId = req.user?.id;
     const userRole = req.user?.role;
-    if (!userCognitoId || !userRole) {
+    if (!userAuthId || !userRole) {
       res.status(401).json({ message: "Unauthorized" });
       return;
     }
@@ -676,7 +676,7 @@ export const updatePaymentStatus = async (req: Request, res: Response): Promise<
       include: {
         lease: {
           select: {
-            property: { select: { managerCognitoId: true, landlordCognitoId: true } },
+            property: { select: { managerAuthId: true, landlordAuthId: true } },
           },
         },
       },
@@ -687,8 +687,8 @@ export const updatePaymentStatus = async (req: Request, res: Response): Promise<
       return;
     }
 
-    const isManager = existingPayment.lease.property.managerCognitoId === userCognitoId;
-    const isLandlord = existingPayment.lease.property.landlordCognitoId === userCognitoId;
+    const isManager = existingPayment.lease.property.managerAuthId === userAuthId;
+    const isLandlord = existingPayment.lease.property.landlordAuthId === userAuthId;
     if (userRole !== "admin" && !isManager && !isLandlord) {
       res.status(403).json({ message: "You can only update payments for properties you manage" });
       return;
@@ -714,7 +714,7 @@ export const updatePaymentStatus = async (req: Request, res: Response): Promise<
  */
 export const getManagedPropertyPayments = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user!.id;
+    const authId = req.user!.id;
     const role = req.user!.role;
     const { status, propertyId } = req.query;
 
@@ -724,8 +724,8 @@ export const getManagedPropertyPayments = async (req: Request, res: Response): P
       role === "admin"
         ? {}
         : role === "landlord"
-        ? { landlordCognitoId: cognitoId }
-        : { managerCognitoId: cognitoId };
+        ? { landlordAuthId: authId }
+        : { managerAuthId: authId };
 
     const where: any = {
       lease: { property: propertyFilter },
@@ -744,7 +744,7 @@ export const getManagedPropertyPayments = async (req: Request, res: Response): P
         lease: {
           include: {
             property: { select: { id: true, name: true } },
-            tenant: { select: { name: true, email: true, cognitoId: true } },
+            tenant: { select: { name: true, email: true, authId: true } },
           },
         },
       },
@@ -799,9 +799,9 @@ export const getOverduePayments = async (req: Request, res: Response): Promise<v
 export const downloadPaymentReceipt = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
-    const cognitoId = req.user?.id;
+    const authId = req.user?.id;
 
-    if (!cognitoId) {
+    if (!authId) {
       res.status(401).json({ message: "Unauthorized" });
       return;
     }
@@ -826,9 +826,9 @@ export const downloadPaymentReceipt = async (req: Request, res: Response): Promi
     }
 
     // Authorization: tenant, manager, or landlord of the property
-    const isTenant = payment.lease.tenantCognitoId === cognitoId;
-    const isManager = payment.lease.property.managerCognitoId === cognitoId;
-    const isLandlord = payment.lease.property.landlordCognitoId === cognitoId;
+    const isTenant = payment.lease.tenantAuthId === authId;
+    const isManager = payment.lease.property.managerAuthId === authId;
+    const isLandlord = payment.lease.property.landlordAuthId === authId;
 
     if (!isTenant && !isManager && !isLandlord) {
       res.status(403).json({ message: "You do not have access to this receipt" });
@@ -853,13 +853,13 @@ export const downloadPaymentReceipt = async (req: Request, res: Response): Promi
  */
 export const getFinancialActivity = async (req: Request, res: Response): Promise<void> => {
   try {
-    const cognitoId = req.user!.id;
+    const authId = req.user!.id;
     const role = req.user!.role;
     const entries =
       role === "tenant"
-        ? await getTenantFinancialActivity(cognitoId)
+        ? await getTenantFinancialActivity(authId)
         : await getOwnerFinancialActivity(
-            cognitoId,
+            authId,
             role as "manager" | "landlord" | "admin"
           );
     res.json(entries);
@@ -875,12 +875,12 @@ export const getFinancialActivity = async (req: Request, res: Response): Promise
 export const downloadFinancialReceipt = async (req: Request, res: Response): Promise<void> => {
   try {
     const { type, refId } = req.params;
-    const cognitoId = req.user!.id;
+    const authId = req.user!.id;
     const role = req.user!.role;
     const id = Number(refId);
 
-    const canAccessProperty = (p: { managerCognitoId: string; landlordCognitoId: string | null }) =>
-      role === "admin" || p.managerCognitoId === cognitoId || p.landlordCognitoId === cognitoId;
+    const canAccessProperty = (p: { managerAuthId: string; landlordAuthId: string | null }) =>
+      role === "admin" || p.managerAuthId === authId || p.landlordAuthId === authId;
 
     if (type === "application-fee") {
       const app = await prisma.application.findUnique({
@@ -891,7 +891,7 @@ export const downloadFinancialReceipt = async (req: Request, res: Response): Pro
         res.status(404).json({ message: "Paid application fee not found" });
         return;
       }
-      if (role === "tenant" ? app.tenantCognitoId !== cognitoId : !canAccessProperty(app.property)) {
+      if (role === "tenant" ? app.tenantAuthId !== authId : !canAccessProperty(app.property)) {
         res.status(403).json({ message: "Access denied" });
         return;
       }
@@ -927,7 +927,7 @@ export const downloadFinancialReceipt = async (req: Request, res: Response): Pro
         res.status(404).json({ message: "Paid move-in invoice not found" });
         return;
       }
-      if (role === "tenant" ? inv.tenantCognitoId !== cognitoId : !canAccessProperty(property)) {
+      if (role === "tenant" ? inv.tenantAuthId !== authId : !canAccessProperty(property)) {
         res.status(403).json({ message: "Access denied" });
         return;
       }

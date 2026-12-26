@@ -68,8 +68,8 @@ export async function fileClaim(req: Request, res: Response): Promise<void> {
 
     // Authorization: claimant must be the manager or landlord of the lease's property.
     const property = hold.lease?.property;
-    const isManager = callerRole === "manager" && property?.managerCognitoId === callerId;
-    const isLandlord = callerRole === "landlord" && property?.landlordCognitoId === callerId;
+    const isManager = callerRole === "manager" && property?.managerAuthId === callerId;
+    const isLandlord = callerRole === "landlord" && property?.landlordAuthId === callerId;
     if (!isManager && !isLandlord) {
       res.status(403).json({
         message: "Only the property's manager or landlord may file a claim against this deposit",
@@ -80,7 +80,7 @@ export async function fileClaim(req: Request, res: Response): Promise<void> {
     const claim = await prisma.depositClaim.create({
       data: {
         escrowHoldId,
-        claimantCognitoId: callerId,
+        claimantAuthId: callerId,
         claimantRole: callerRole,
         claimAmount,
         reason: reason.trim(),
@@ -92,12 +92,12 @@ export async function fileClaim(req: Request, res: Response): Promise<void> {
       action: "deposit_claim.filed",
       entityType: "DepositClaim",
       entityId: claim.id,
-      after: { escrowHoldId, claimantCognitoId: callerId, claimAmount, reason: reason.trim() },
+      after: { escrowHoldId, claimantAuthId: callerId, claimAmount, reason: reason.trim() },
     });
 
     // Notify tenant the claim was filed.
     await tripleNotify({
-      userCognitoId: hold.tenantCognitoId,
+      userAuthId: hold.tenantAuthId,
       userType: "tenant",
       type: "SystemAlert",
       title: "Deposit claim filed",
@@ -207,7 +207,7 @@ export async function adjudicateClaim(req: Request, res: Response): Promise<void
       return;
     }
 
-    const adminRow = await prisma.admin.findUnique({ where: { cognitoId: callerId } });
+    const adminRow = await prisma.admin.findUnique({ where: { authId: callerId } });
     const sevenDaysFromNow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
     await prisma.$transaction([
@@ -250,7 +250,7 @@ export async function adjudicateClaim(req: Request, res: Response): Promise<void
     });
     const propertyName = property?.property?.name ?? "the property";
     await tripleNotify({
-      userCognitoId: claim.escrowHold.tenantCognitoId,
+      userAuthId: claim.escrowHold.tenantAuthId,
       userType: "tenant",
       type: "SystemAlert",
       title: "Deposit claim decision",
@@ -300,7 +300,7 @@ export async function disputeClaim(req: Request, res: Response): Promise<void> {
       res.status(404).json({ message: "Claim not found" });
       return;
     }
-    if (claim.escrowHold.tenantCognitoId !== callerId) {
+    if (claim.escrowHold.tenantAuthId !== callerId) {
       res.status(403).json({ message: "Only the deposit holder may dispute" });
       return;
     }

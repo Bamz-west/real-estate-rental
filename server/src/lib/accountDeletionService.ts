@@ -9,7 +9,7 @@ interface DeletionResult {
 }
 
 export async function scheduleAccountDeletion(
-  cognitoId: string,
+  authId: string,
   userType: "tenant" | "manager" | "landlord",
   requestedBy: string,
   reason?: string
@@ -17,7 +17,7 @@ export async function scheduleAccountDeletion(
   if (userType === "tenant") {
     const activeLeases = await prisma.lease.findFirst({
       where: {
-        tenantCognitoId: cognitoId,
+        tenantAuthId: authId,
         endDate: { gte: new Date() },
       },
     });
@@ -29,7 +29,7 @@ export async function scheduleAccountDeletion(
   if (userType === "manager") {
     const managedProps = await prisma.property.findFirst({
       where: {
-        managerCognitoId: cognitoId,
+        managerAuthId: authId,
         leases: { some: { endDate: { gte: new Date() } } },
       },
     });
@@ -41,7 +41,7 @@ export async function scheduleAccountDeletion(
   if (userType === "landlord") {
     const ownedProps = await prisma.property.findFirst({
       where: {
-        landlordCognitoId: cognitoId,
+        landlordAuthId: authId,
         leases: { some: { endDate: { gte: new Date() } } },
       },
     });
@@ -51,7 +51,7 @@ export async function scheduleAccountDeletion(
   }
 
   const existing = await prisma.accountDeletion.findFirst({
-    where: { cognitoId, status: "Scheduled" },
+    where: { authId, status: "Scheduled" },
   });
   if (existing) {
     return { success: true, scheduledFor: existing.scheduledFor };
@@ -65,7 +65,7 @@ export async function scheduleAccountDeletion(
                 prisma.landlord;
 
   await (model as any).update({
-    where: { cognitoId },
+    where: { authId },
     data: {
       deletedAt: new Date(),
       deletionReason: reason || "User requested",
@@ -75,7 +75,7 @@ export async function scheduleAccountDeletion(
 
   await prisma.accountDeletion.create({
     data: {
-      cognitoId,
+      authId,
       userType,
       requestedBy,
       reason: reason || "User requested",
@@ -87,11 +87,11 @@ export async function scheduleAccountDeletion(
 }
 
 export async function cancelAccountDeletion(
-  cognitoId: string,
+  authId: string,
   userType: "tenant" | "manager" | "landlord"
 ): Promise<DeletionResult> {
   const deletion = await prisma.accountDeletion.findFirst({
-    where: { cognitoId, status: "Scheduled" },
+    where: { authId, status: "Scheduled" },
   });
 
   if (!deletion) {
@@ -103,7 +103,7 @@ export async function cancelAccountDeletion(
                 prisma.landlord;
 
   await (model as any).update({
-    where: { cognitoId },
+    where: { authId },
     data: {
       deletedAt: null,
       deletionReason: null,
@@ -120,23 +120,23 @@ export async function cancelAccountDeletion(
 }
 
 export async function executeAccountDeletion(
-  cognitoId: string,
+  authId: string,
   userType: "tenant" | "manager" | "landlord"
 ): Promise<DeletionResult> {
   const deletionRecord = await prisma.accountDeletion.findFirst({
-    where: { cognitoId, status: "Scheduled" },
+    where: { authId, status: "Scheduled" },
   });
 
   if (!deletionRecord) {
     return { success: false, error: "No scheduled deletion found" };
   }
 
-  const anonymizedEmail = `deleted-${cognitoId.slice(0, 8)}@havyn.ng`;
+  const anonymizedEmail = `deleted-${authId.slice(0, 8)}@havyn.ng`;
   const anonymizedName = "Deleted User";
 
   if (userType === "tenant") {
     await prisma.tenant.update({
-      where: { cognitoId },
+      where: { authId },
       data: {
         name: anonymizedName,
         email: anonymizedEmail,
@@ -156,13 +156,13 @@ export async function executeAccountDeletion(
       },
     });
 
-    await prisma.savedSearch.deleteMany({ where: { tenantCognitoId: cognitoId } });
-    await prisma.notification.deleteMany({ where: { userCognitoId: cognitoId } });
+    await prisma.savedSearch.deleteMany({ where: { tenantAuthId: authId } });
+    await prisma.notification.deleteMany({ where: { userAuthId: authId } });
   }
 
   if (userType === "manager") {
     await prisma.manager.update({
-      where: { cognitoId },
+      where: { authId },
       data: {
         name: anonymizedName,
         email: anonymizedEmail,
@@ -182,12 +182,12 @@ export async function executeAccountDeletion(
       },
     });
 
-    await prisma.notification.deleteMany({ where: { userCognitoId: cognitoId } });
+    await prisma.notification.deleteMany({ where: { userAuthId: authId } });
   }
 
   if (userType === "landlord") {
     await prisma.landlord.update({
-      where: { cognitoId },
+      where: { authId },
       data: {
         name: anonymizedName,
         email: anonymizedEmail,
@@ -207,7 +207,7 @@ export async function executeAccountDeletion(
       },
     });
 
-    await prisma.notification.deleteMany({ where: { userCognitoId: cognitoId } });
+    await prisma.notification.deleteMany({ where: { userAuthId: authId } });
   }
 
   await prisma.accountDeletion.update({
@@ -219,10 +219,10 @@ export async function executeAccountDeletion(
 }
 
 export async function getDeletionStatus(
-  cognitoId: string
+  authId: string
 ): Promise<{ status: string; scheduledFor?: Date } | null> {
   const deletion = await prisma.accountDeletion.findFirst({
-    where: { cognitoId, status: "Scheduled" },
+    where: { authId, status: "Scheduled" },
     orderBy: { createdAt: "desc" },
   });
 

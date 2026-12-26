@@ -27,6 +27,6 @@ router.post("/cancel", authMiddleware(["manager"]), cancelSubscription);
 
 // Admin routes
 router.get("/admin/analytics", authMiddleware(["admin"]), getSubscriptionAnalytics);
-router.put("/admin/:managerCognitoId", authMiddleware(["admin"]), adminUpdateSubscription);
+router.put("/admin/:managerAuthId", authMiddleware(["admin"]), adminUpdateSubscription);
 
 export default router;

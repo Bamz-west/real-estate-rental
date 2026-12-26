@@ -25,7 +25,7 @@ export async function autoCountersignHavynLease(
     include: { property: { include: { manager: true, landlord: true } }, tenant: true },
   });
   if (!lease) return false;
-  if (!isHavynAgent(lease.property.managerCognitoId)) return false;
+  if (!isHavynAgent(lease.property.managerAuthId)) return false;
   if (lease.leaseStatus !== "TenantSigned") return false;
 
   // Havyn's e-signature: platform setting → the Havyn agent's stored signature.
@@ -65,7 +65,7 @@ export async function autoCountersignHavynLease(
   });
 
   await tripleNotify({
-    userCognitoId: lease.tenantCognitoId,
+    userAuthId: lease.tenantAuthId,
     userType: "tenant",
     type: "LeaseActivated",
     title: "Lease Activated",

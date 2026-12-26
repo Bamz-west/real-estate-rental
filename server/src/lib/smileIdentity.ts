@@ -10,8 +10,19 @@ const Signature = smileIdentityCore.Signature;
 const PARTNER_ID = process.env.SMILE_PARTNER_ID || "";
 const API_KEY = process.env.SMILE_API_KEY || "";
 const CALLBACK_URL = process.env.SMILE_CALLBACK_URL || "";
+// Which Smile Identity environment to use. SMILE_ENV=sandbox|production wins;
+// otherwise production when NODE_ENV=production. A demo deployment runs
+// NODE_ENV=production (for the security checks) but must set
+// SMILE_ENV=sandbox, or every test verification is a real, billed check.
+export function isSmileProduction(): boolean {
+  const flag = process.env.SMILE_ENV?.trim().toLowerCase();
+  if (flag === "sandbox") return false;
+  if (flag === "production") return true;
+  return process.env.NODE_ENV === "production";
+}
+
 // 0 = sandbox, 1 = production
-const SID_SERVER = process.env.NODE_ENV === "production" ? 1 : 0;
+const SID_SERVER = isSmileProduction() ? 1 : 0;
 
 /**
  * Generate a web token for the Smile Identity hosted widget.
@@ -89,7 +100,7 @@ export async function processSmileCallback(payload: any) {
 
   // Determine which user type this belongs to
   const userType = userId.startsWith("mgr-") ? "manager" : userId.startsWith("lnd-") ? "landlord" : "tenant";
-  const cognitoId = userId.replace(/^(mgr-|lnd-|tnt-)/, "");
+  const authId = userId.replace(/^(mgr-|lnd-|tnt-)/, "");
 
   const isApproved = APPROVED_CODES.has(resultCode);
   const isRetry = RETRY_CODES.has(resultCode);
@@ -110,7 +121,7 @@ export async function processSmileCallback(payload: any) {
 
   if (userType === "tenant") {
     const tenant = await prisma.tenant.update({
-      where: { cognitoId },
+      where: { authId },
       data: {
         ...smileData,
         isVerified: isApproved,
@@ -123,7 +134,7 @@ export async function processSmileCallback(payload: any) {
       },
     });
 
-    emitToUser(cognitoId, "verification_update", {
+    emitToUser(authId, "verification_update", {
       status: isApproved ? "approved" : "rejected",
       userType: "tenant",
     });
@@ -141,7 +152,7 @@ export async function processSmileCallback(payload: any) {
     }
   } else if (userType === "landlord") {
     const landlord = await prisma.landlord.update({
-      where: { cognitoId },
+      where: { authId },
       data: {
         ...smileData,
         isVerified: isApproved,
@@ -154,7 +165,7 @@ export async function processSmileCallback(payload: any) {
       },
     });
 
-    emitToUser(cognitoId, "verification_update", {
+    emitToUser(authId, "verification_update", {
       status: isApproved ? "approved" : "rejected",
       userType: "landlord",
     });
@@ -172,7 +183,7 @@ export async function processSmileCallback(payload: any) {
     }
   } else {
     const manager = await prisma.manager.update({
-      where: { cognitoId },
+      where: { authId },
       data: {
         ...smileData,
         isVerified: isApproved,
@@ -184,7 +195,7 @@ export async function processSmileCallback(payload: any) {
       },
     });
 
-    emitToUser(cognitoId, "verification_update", {
+    emitToUser(authId, "verification_update", {
       status: isApproved ? "approved" : "rejected",
       userType: "manager",
     });

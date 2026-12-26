@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import {
   signIn,
   signOut,
-  resetPassword,
-  confirmResetPassword,
-} from "aws-amplify/auth";
+  requestPasswordReset,
+  confirmPasswordReset,
+} from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Eye, EyeOff, Loader2, ArrowLeft, MailCheck } from "lucide-react";
 
@@ -47,25 +47,13 @@ export default function SignInPage() {
     setError(null);
     setSubmitting(true);
     try {
-      // Amplify v6 throws if a previous session is still active.
+      // Start clean if a previous session is still active.
       await safeSignOut();
 
-      const result = await signIn({
-        username: email.trim().toLowerCase(),
-        password,
-      });
+      await signIn(email, password);
 
-      if (!result.isSignedIn && result.nextStep?.signInStep !== "DONE") {
-        const stepName = result.nextStep?.signInStep;
-        setError(
-          `Additional verification is required (${stepName}). Please contact support.`
-        );
-        await safeSignOut();
-        return;
-      }
-
-      // authProvider listens to Hub events and will redirect to "/" once the
-      // user state propagates. Push as a fallback in case we're still here.
+      // authProvider sees the new session and redirects to "/". Push as a
+      // fallback in case we're still here.
       router.replace("/");
     } catch (err) {
       const message = err instanceof Error ? err.message : "Sign-in failed";
@@ -80,11 +68,8 @@ export default function SignInPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const output = await resetPassword({
-        username: resetEmail.trim().toLowerCase(),
-      });
-      const dest = output.nextStep?.codeDeliveryDetails?.destination;
-      setDeliveryHint(dest || null);
+      await requestPasswordReset(resetEmail);
+      setDeliveryHint(null);
       setStep("forgotConfirm");
     } catch (err) {
       const message =
@@ -106,9 +91,9 @@ export default function SignInPage() {
     }
     setSubmitting(true);
     try {
-      await confirmResetPassword({
-        username: resetEmail.trim().toLowerCase(),
-        confirmationCode: resetCode.trim(),
+      await confirmPasswordReset({
+        email: resetEmail,
+        code: resetCode,
         newPassword,
       });
       setStep("forgotDone");

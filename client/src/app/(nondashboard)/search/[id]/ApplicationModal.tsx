@@ -154,7 +154,7 @@ const ApplicationModal = ({
           applicationDate: new Date().toISOString(),
           status: "Pending",
           propertyId,
-          tenantCognitoId: authUser.cognitoInfo.userId,
+          tenantAuthId: authUser.authInfo.userId,
         } as any).unwrap();
       }
       form.reset();
