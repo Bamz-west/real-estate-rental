@@ -167,16 +167,23 @@ if (process.env.NODE_ENV === "development" && process.env.DEV_AUTH_BYPASS === "t
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow no-origin requests only in development (curl/server-to-server
-      // helpers). In production, require an origin that matches the allow-list.
+      // No Origin header: not a cross-site browser request (direct visits,
+      // host health checks, uptime pingers, curl). CORS does not apply, so let
+      // it through without CORS headers. This is not a security gap: non-browser
+      // clients can forge any Origin anyway. Auth is enforced by bearer tokens,
+      // and /admin/* additionally requires an allowed origin
+      // (adminOriginMiddleware).
       if (!origin) {
-        if (process.env.NODE_ENV !== "production") return callback(null, true);
-        return callback(new Error("Not allowed by CORS"));
+        return callback(null, false);
       }
       if (originAllowed(origin)) {
         return callback(null, true);
       }
-      return callback(new Error("Not allowed by CORS"));
+      // A browser on a site that is not allow-listed: refuse with a 403
+      // rather than a 500, so it is not logged as a server fault.
+      const err = new Error("Not allowed by CORS") as Error & { status: number };
+      err.status = 403;
+      return callback(err);
     },
     credentials: true,
     allowedHeaders: corsAllowedHeaders,
